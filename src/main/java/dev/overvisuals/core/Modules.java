@@ -109,7 +109,10 @@ public final class Modules {
     public static final Module GLOW_AURA = new Module("glowaura", "GlowAura", false,
             Setting.hue("hue", "Цвет", 300), sat(60),
             Setting.slider("radius", "Размер свечения", 32, 8, 80, 1),
-            Setting.slider("power", "Яркость, %", 100, 20, 200, 10));
+            Setting.slider("power", "Яркость, %", 100, 20, 200, 10),
+            Setting.toggle("smoke", "Цветной дым", true),
+            Setting.slider("smokeamt", "Сила дыма, %", 100, 10, 100, 5).when(() -> Modules.GLOW_AURA.on("smoke")),
+            Setting.slider("smokespeed", "Скорость дыма, %", 100, 10, 300, 10).when(() -> Modules.GLOW_AURA.on("smoke")));
 
     public static final Module KILL_EFFECT = new Module("killeffect", "Kill Effect", false,
             Setting.mode("mode", "Эффект", dev.overvisuals.visual.KillEffects.NAMES),

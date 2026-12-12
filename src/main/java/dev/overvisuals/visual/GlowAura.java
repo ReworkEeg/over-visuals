@@ -46,6 +46,7 @@ public final class GlowAura {
     /** В этом кадре силуэт рук и предметов уже снят. */
     public static boolean handReady;
     private static boolean broken, writing;
+    private static float smokeSpeed = 1f;
 
     public static boolean handOn() {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -99,6 +100,11 @@ public final class GlowAura {
 
     /** Наложить ауру снятого силуэта на экран. radius - ширина ореола в пикселях при высоте окна 1080. */
     public static void composite(int color, float radius, float strength) {
+        composite(color, radius, strength, 0f);
+    }
+
+    /** smoke 0..1 - сила эффекта дыма (ореол клубится и поднимается вверх, цвет тот же). */
+    public static void composite(int color, float radius, float strength, float smoke) {
         if (mask == null || broken) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         try {
@@ -134,6 +140,9 @@ public final class GlowAura {
             RenderSystem.setShaderTexture(2, wideB.getColorAttachment());
             set(p, "GlowColor", ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1f);
             set(p, "Strength", strength);
+            set(p, "Smoke", smoke);
+            set(p, "Time", (System.nanoTime() / 1_000_000L % 3_600_000L) / 1000f * Math.max(0.05f, smokeSpeed));
+            set(p, "Aspect", mc.getWindow().getFramebufferWidth() / (float) Math.max(1, mc.getWindow().getFramebufferHeight()));
             quad();
         } catch (Throwable t) {
             broken = true;
@@ -182,6 +191,7 @@ public final class GlowAura {
         switch (v.length) {
             case 1 -> u.set(v[0]);
             case 2 -> u.set(v[0], v[1]);
+            case 3 -> u.set(v[0], v[1], v[2]);
             default -> u.set(v[0], v[1], v[2], v[3]);
         }
     }
@@ -191,7 +201,9 @@ public final class GlowAura {
         if (!handReady) return;
         handReady = false;
         Module m = Modules.GLOW_AURA;
-        composite(m.color(), m.f("radius"), m.f("power") / 100f);
+        smokeSpeed = m.f("smokespeed") / 100f;
+        composite(m.color(), m.f("radius"), m.f("power") / 100f,
+                m.on("smoke") ? m.f("smokeamt") / 100f : 0f);
     }
 
     /** Target ESP «Аура»: свечение вокруг всей модели цели. */
@@ -216,6 +228,8 @@ public final class GlowAura {
             capturing = false;
             end();
         }
-        composite(color, 26f * size, 1f);
+        Module g = Modules.GLOW_AURA; // дым настраивается в GlowAura и работает и здесь
+        smokeSpeed = g.f("smokespeed") / 100f;
+        composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
     }
 }
