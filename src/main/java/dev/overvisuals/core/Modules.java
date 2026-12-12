@@ -108,7 +108,7 @@ public final class Modules {
 
     public static final Module GLOW_AURA = new Module("glowaura", "GlowAura", false,
             Setting.hue("hue", "Цвет", 300), sat(60),
-            Setting.slider("radius", "Размер свечения", 20, 6, 48, 1),
+            Setting.slider("radius", "Размер свечения", 32, 8, 80, 1),
             Setting.slider("power", "Яркость, %", 100, 20, 200, 10));
 
     public static final Module KILL_EFFECT = new Module("killeffect", "Kill Effect", false,

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** GlowAura: перед обычной отрисовкой предметов в руке снимаем их силуэт (без рук) в отдельный буфер. */
+/** GlowAura: перед обычной отрисовкой рук и предметов снимаем их общий силуэт в маску свечения. */
 @Mixin(HeldItemRenderer.class)
 public abstract class GlowHandMixin {
     @Inject(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
@@ -33,15 +33,5 @@ public abstract class GlowHandMixin {
             GlowAura.capturing = false;
             GlowAura.end();
         }
-    }
-
-    @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)
-    private void overvisuals$noArmInGlow(CallbackInfo ci) {
-        if (GlowAura.capturing) ci.cancel();
-    }
-
-    @Inject(method = "renderArm", at = @At("HEAD"), cancellable = true)
-    private void overvisuals$noArmInGlow2(CallbackInfo ci) {
-        if (GlowAura.capturing) ci.cancel();
     }
 }

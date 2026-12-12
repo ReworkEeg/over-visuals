@@ -5,6 +5,7 @@ import dev.overvisuals.core.Module;
 import dev.overvisuals.core.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Defines;
+import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKey;
@@ -18,47 +19,75 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Свечение-«аура» вокруг силуэта: предмет в руке (GlowAura) или цель (Target ESP, режим «Аура»).
- * Силуэт рисуется в отдельный буфер, потом шейдер размывает его края и накладывает цветной ореол с белой каймой.
+ * Свечение-«аура» вокруг силуэта: руки и предметы (GlowAura) или цель (Target ESP, режим «Аура»).
+ *
+ * Как устроено (один цельный ореол, без копий контура):
+ * 1. Силуэт рисуется в маску полного разрешения (руки и предметы вместе - общий контур без шва).
+ * 2. Маска расширяется (dilation) и уменьшается вдвое.
+ * 3. Раздельное гауссово размытие в двух масштабах: узкое (яркая зона у края, 1/2 разрешения)
+ *    и широкое (мягкий ореол, 1/4 разрешения).
+ * 4. Один проход сборки на экран: свечение только снаружи маски, плавный экспоненциальный спад.
  */
 public final class GlowAura {
     private GlowAura() { }
 
-    private static final ShaderProgramKey KEY = new ShaderProgramKey(Identifier.of("overvisuals", "core/ov_glow"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
-    private static SimpleFramebuffer fb;
-    /** Сейчас идёт отрисовка силуэта (руки не рисуем, только предметы). */
+    private static ShaderProgramKey key(String name) {
+        return new ShaderProgramKey(Identifier.of("overvisuals", "core/" + name), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    }
+
+    private static final ShaderProgramKey COMPOSITE = key("ov_glow");
+    private static final ShaderProgramKey DILATE = key("ov_glow_dilate");
+    private static final ShaderProgramKey BLUR = key("ov_glow_blur");
+
+    /** mask - силуэт; dil - расширенная маска (1/2); nearA/nearB - узкое размытие (1/2); wideA/wideB - широкое (1/4). */
+    private static SimpleFramebuffer mask, dil, nearA, nearB, wideA, wideB;
+    /** Сейчас идёт отрисовка силуэта. */
     public static boolean capturing;
-    /** В этом кадре силуэт предметов в руке уже снят. */
+    /** В этом кадре силуэт рук и предметов уже снят. */
     public static boolean handReady;
-    private static boolean broken;
+    private static boolean broken, writing;
 
     public static boolean handOn() {
         MinecraftClient mc = MinecraftClient.getInstance();
         return Modules.GLOW_AURA.enabled && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
     }
 
-    private static void ensure() {
-        var w = MinecraftClient.getInstance().getWindow();
-        int fw = Math.max(1, w.getFramebufferWidth()), fh = Math.max(1, w.getFramebufferHeight());
-        if (fb == null) {
-            fb = new SimpleFramebuffer(fw, fh, true);
-            fb.setClearColor(0, 0, 0, 0);
-        } else if (fb.textureWidth != fw || fb.textureHeight != fh) fb.resize(fw, fh);
-    }
-
-    private static boolean writing;
-
     /** Буфер, в который сейчас должны рисовать слои игры (null - обычный экран). */
-    public static net.minecraft.client.gl.Framebuffer target() {
-        return writing ? fb : null;
+    public static Framebuffer target() {
+        return writing ? mask : null;
     }
 
-    /** Начать рисовать силуэт в свой буфер. */
+    private static SimpleFramebuffer make(SimpleFramebuffer fb, int w, int h, boolean depth) {
+        w = Math.max(1, w);
+        h = Math.max(1, h);
+        if (fb == null) {
+            fb = new SimpleFramebuffer(w, h, depth);
+            fb.setClearColor(0, 0, 0, 0);
+            fb.setTexFilter(depth ? GL11.GL_NEAREST : GL11.GL_LINEAR); // маска резкая, размытия - плавные
+        } else if (fb.textureWidth != w || fb.textureHeight != h) {
+            fb.resize(w, h);
+            fb.setTexFilter(depth ? GL11.GL_NEAREST : GL11.GL_LINEAR);
+        }
+        return fb;
+    }
+
+    private static void ensure() {
+        var win = MinecraftClient.getInstance().getWindow();
+        int fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        mask = make(mask, fw, fh, true);
+        dil = make(dil, fw / 2, fh / 2, false);
+        nearA = make(nearA, fw / 2, fh / 2, false);
+        nearB = make(nearB, fw / 2, fh / 2, false);
+        wideA = make(wideA, fw / 4, fh / 4, false);
+        wideB = make(wideB, fw / 4, fh / 4, false);
+    }
+
+    /** Начать рисовать силуэт в маску. */
     public static void begin() {
         ensure();
-        fb.setClearColor(0, 0, 0, 0);
-        fb.clear();
-        fb.beginWrite(true);
+        mask.setClearColor(0, 0, 0, 0);
+        mask.clear();
+        mask.beginWrite(true);
         writing = true;
     }
 
@@ -68,42 +97,83 @@ public final class GlowAura {
         MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
     }
 
-    /** Наложить свечение снятого силуэта на экран. radius - в пикселях при высоте окна 1080. */
+    /** Наложить ауру снятого силуэта на экран. radius - ширина ореола в пикселях при высоте окна 1080. */
     public static void composite(int color, float radius, float strength) {
-        if (fb == null || broken) return;
+        if (mask == null || broken) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
         try {
-            var win = MinecraftClient.getInstance().getWindow();
-            float scale = Math.max(0.8f, win.getFramebufferHeight() / 1080f);
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            float scale = Math.max(0.75f, mc.getWindow().getFramebufferHeight() / 1080f);
+            float r = Math.max(4f, radius * scale); // ширина ореола в пикселях экрана
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
-            ShaderProgram p = RenderSystem.setShader(KEY);
-            if (p == null) {
-                broken = true;
-                return;
-            }
-            RenderSystem.setShaderTexture(0, fb.getColorAttachment());
+            RenderSystem.disableBlend();
+
+            // 1) расширение маски и уменьшение вдвое
+            pass(dil, DILATE, p -> {
+                set(p, "TexelSize", 1f / mask.textureWidth, 1f / mask.textureHeight);
+                set(p, "Radius", Math.max(1f, r * 0.08f));
+            }, mask.getColorAttachment());
+            // 2) узкое размытие: яркая полоса у края (sigma в пикселях буфера 1/2)
+            float nearSigma = Math.max(1f, r * 0.16f / 2f);
+            blur(dil, nearA, nearSigma, 1, 0);
+            blur(nearA, nearB, nearSigma, 0, 1);
+            // 3) широкое размытие: мягкий ореол (по X из 1/2 в 1/4, по Y внутри 1/4)
+            float wide = r * 0.8f;
+            blur(dil, wideA, Math.max(1f, wide / 2f), 1, 0);
+            blur(wideA, wideB, Math.max(1f, wide / 4f), 0, 1);
+
+            // 4) сборка на экран одним проходом
+            mc.getFramebuffer().beginWrite(true);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            ShaderProgram p = RenderSystem.setShader(COMPOSITE);
+            if (p == null) throw new IllegalStateException("нет шейдера ov_glow");
+            RenderSystem.setShaderTexture(0, mask.getColorAttachment());
+            RenderSystem.setShaderTexture(1, nearB.getColorAttachment());
+            RenderSystem.setShaderTexture(2, wideB.getColorAttachment());
             set(p, "GlowColor", ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1f);
-            set(p, "TexelSize", 1f / fb.textureWidth, 1f / fb.textureHeight);
-            set(p, "Radius", Math.max(1f, radius * scale));
             set(p, "Strength", strength);
-            BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-            b.vertex(-1, -1, 0).texture(0, 0);
-            b.vertex(1, -1, 0).texture(1, 0);
-            b.vertex(1, 1, 0).texture(1, 1);
-            b.vertex(-1, 1, 0).texture(0, 1);
-            BufferRenderer.drawWithGlobalProgram(b.end());
+            quad();
         } catch (Throwable t) {
             broken = true;
             System.err.println("[Over Visuals] GlowAura выключена: " + t);
         } finally {
+            for (int i = 0; i < 3; i++) RenderSystem.setShaderTexture(i, 0);
+            mc.getFramebuffer().beginWrite(true);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
             RenderSystem.enableCull();
             RenderSystem.defaultBlendFunc();
         }
+    }
+
+    private static void blur(SimpleFramebuffer src, SimpleFramebuffer dst, float sigma, float dx, float dy) {
+        pass(dst, BLUR, p -> {
+            set(p, "TexelSize", 1f / src.textureWidth, 1f / src.textureHeight);
+            set(p, "Direction", dx, dy);
+            set(p, "Sigma", sigma);
+        }, src.getColorAttachment());
+    }
+
+    /** Полноэкранный проход без смешивания: целиком перезаписывает буфер dst. */
+    private static void pass(SimpleFramebuffer dst, ShaderProgramKey key, java.util.function.Consumer<ShaderProgram> uniforms, int texture) {
+        dst.beginWrite(true);
+        RenderSystem.disableBlend();
+        ShaderProgram p = RenderSystem.setShader(key);
+        if (p == null) throw new IllegalStateException("нет шейдера " + key);
+        RenderSystem.setShaderTexture(0, texture);
+        uniforms.accept(p);
+        quad();
+    }
+
+    private static void quad() {
+        BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        b.vertex(-1, -1, 0).texture(0, 0);
+        b.vertex(1, -1, 0).texture(1, 0);
+        b.vertex(1, 1, 0).texture(1, 1);
+        b.vertex(-1, 1, 0).texture(0, 1);
+        BufferRenderer.drawWithGlobalProgram(b.end());
     }
 
     private static void set(ShaderProgram p, String name, float... v) {
@@ -116,7 +186,7 @@ public final class GlowAura {
         }
     }
 
-    /** После того как рука нарисована - накладываем свечение предмета. */
+    /** После того как руки нарисованы - накладываем ауру. */
     public static void afterHand() {
         if (!handReady) return;
         handReady = false;
@@ -146,6 +216,6 @@ public final class GlowAura {
             capturing = false;
             end();
         }
-        composite(color, 18f * size, 1f);
+        composite(color, 26f * size, 1f);
     }
 }
