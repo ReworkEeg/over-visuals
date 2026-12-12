@@ -1,0 +1,369 @@
+{
+ "beat_egypt": {
+  "sounds": [
+   {
+    "name": "overvisuals:beat_egypt",
+    "stream": true
+   }
+  ]
+ },
+ "beat_floss": {
+  "sounds": [
+   {
+    "name": "overvisuals:beat_floss",
+    "stream": true
+   }
+  ]
+ },
+ "beat_griddy": {
+  "sounds": [
+   {
+    "name": "overvisuals:beat_griddy",
+    "stream": true
+   }
+  ]
+ },
+ "chime": {
+  "sounds": [
+   "overvisuals:chime"
+  ]
+ },
+ "click": {
+  "sounds": [
+   "overvisuals:click"
+  ]
+ },
+ "close": {
+  "sounds": [
+   "overvisuals:close"
+  ]
+ },
+ "cue": {
+  "sounds": [
+   "overvisuals:cue"
+  ]
+ },
+ "cushion": {
+  "sounds": [
+   "overvisuals:cushion"
+  ]
+ },
+ "door": {
+  "sounds": [
+   "overvisuals:door"
+  ]
+ },
+ "emerge": {
+  "sounds": [
+   "overvisuals:emerge"
+  ]
+ },
+ "grab": {
+  "sounds": [
+   "overvisuals:grab"
+  ]
+ },
+ "hiss": {
+  "sounds": [
+   "overvisuals:hiss"
+  ]
+ },
+ "hole": {
+  "sounds": [
+   "overvisuals:hole"
+  ]
+ },
+ "hurt": {
+  "sounds": [
+   "overvisuals:hurt"
+  ]
+ },
+ "pocket": {
+  "sounds": [
+   "overvisuals:pocket"
+  ]
+ },
+ "pop": {
+  "sounds": [
+   "overvisuals:pop"
+  ]
+ },
+ "shahed": {
+  "sounds": [
+   "overvisuals:shahed"
+  ]
+ },
+ "smoke": {
+  "sounds": [
+   "overvisuals:smoke"
+  ]
+ },
+ "van": {
+  "sounds": [
+   "overvisuals:van"
+  ]
+ },
+ "meteor": {
+  "sounds": [
+   {
+    "name": "overvisuals:meteor"
+   }
+  ]
+ },
+ "impact": {
+  "sounds": [
+   {
+    "name": "overvisuals:impact"
+   }
+  ]
+ },
+ "ufo": {
+  "sounds": [
+   {
+    "name": "overvisuals:ufo"
+   }
+  ]
+ },
+ "beam": {
+  "sounds": [
+   {
+    "name": "overvisuals:beam"
+   }
+  ]
+ },
+ "thunder": {
+  "sounds": [
+   {
+    "name": "overvisuals:thunder"
+   }
+  ]
+ },
+ "wind": {
+  "sounds": [
+   {
+    "name": "overvisuals:wind"
+   }
+  ]
+ },
+ "water": {
+  "sounds": [
+   {
+    "name": "overvisuals:water"
+   }
+  ]
+ },
+ "splash": {
+  "sounds": [
+   {
+    "name": "overvisuals:splash"
+   }
+  ]
+ },
+ "chomp": {
+  "sounds": [
+   {
+    "name": "overvisuals:chomp"
+   }
+  ]
+ },
+ "whistle": {
+  "sounds": [
+   {
+    "name": "overvisuals:whistle"
+   }
+  ]
+ },
+ "clang": {
+  "sounds": [
+   {
+    "name": "overvisuals:clang"
+   }
+  ]
+ },
+ "kill_chime": {
+  "sounds": [
+   {
+    "name": "overvisuals:kill_chime"
+   }
+  ]
+ },
+ "kill_gong": {
+  "sounds": [
+   {
+    "name": "overvisuals:kill_gong"
+   }
+  ]
+ },
+ "hit_soft_bell": {
+  "sounds": [
+   {
+    "name": "overvisuals:hit_soft_bell"
+   }
+  ]
+ },
+ "hit_soft_hit": {
+  "sounds": [
+   {
+    "name": "overvisuals:hit_soft_hit"
+   }
+  ]
+ },
+ "hit_bell": {
+  "sounds": [
+   {
+    "name": "overvisuals:hit_bell"
+   }
+  ]
+ },
+ "hit_neverlose": {
+  "sounds": [
+   {
+    "name": "overvisuals:hit_neverlose"
+   }
+  ]
+ },
+ "hit_soft": {
+  "sounds": [
+   {
+    "name": "overvisuals:hit_soft"
+   }
+  ]
+ },
+ "hit_bell_2": {
+  "sounds": [
+   {
+    "name": "overvisuals:hit_bell_2"
+   }
+  ]
+ },
+ "knife.bknife_look03_ab": {
+  "sounds": [
+   "overvisuals:knife/bknife_look03_ab"
+  ]
+ },
+ "knife.stilletto_draw_01": {
+  "sounds": [
+   "overvisuals:knife/stilletto_draw_01"
+  ]
+ },
+ "knife.bknife_look02_b": {
+  "sounds": [
+   "overvisuals:knife/bknife_look02_b"
+  ]
+ },
+ "knife.knife_push_lookat_start": {
+  "sounds": [
+   "overvisuals:knife/knife_push_lookat_start"
+  ]
+ },
+ "knife.bknife_look01_ab": {
+  "sounds": [
+   "overvisuals:knife/bknife_look01_ab"
+  ]
+ },
+ "knife.knife_push_attack1_heavy_01": {
+  "sounds": [
+   "overvisuals:knife/knife_push_attack1_heavy_01"
+  ]
+ },
+ "knife.bknife_look02_ab": {
+  "sounds": [
+   "overvisuals:knife/bknife_look02_ab"
+  ]
+ },
+ "knife.stilletto_flip_03": {
+  "sounds": [
+   "overvisuals:knife/stilletto_flip_03"
+  ]
+ },
+ "knife.bknife_look03_a": {
+  "sounds": [
+   "overvisuals:knife/bknife_look03_a"
+  ]
+ },
+ "knife.stilletto_flip_02": {
+  "sounds": [
+   "overvisuals:knife/stilletto_flip_02"
+  ]
+ },
+ "knife.knife_slash1": {
+  "sounds": [
+   "overvisuals:knife/knife_slash1"
+  ]
+ },
+ "knife.knife_push_draw": {
+  "sounds": [
+   "overvisuals:knife/knife_push_draw"
+  ]
+ },
+ "knife.bknife_draw01": {
+  "sounds": [
+   "overvisuals:knife/bknife_draw01"
+  ]
+ },
+ "knife.knife_push_lookat_end": {
+  "sounds": [
+   "overvisuals:knife/knife_push_lookat_end"
+  ]
+ },
+ "knife.bknife_look01_b": {
+  "sounds": [
+   "overvisuals:knife/bknife_look01_b"
+  ]
+ },
+ "knife.knife_push_attack1_heavy_03": {
+  "sounds": [
+   "overvisuals:knife/knife_push_attack1_heavy_03"
+  ]
+ },
+ "knife.stilletto_flip_04": {
+  "sounds": [
+   "overvisuals:knife/stilletto_flip_04"
+  ]
+ },
+ "knife.knife_push_attack1_heavy_02": {
+  "sounds": [
+   "overvisuals:knife/knife_push_attack1_heavy_02"
+  ]
+ },
+ "knife.knife_deploy1": {
+  "sounds": [
+   "overvisuals:knife/knife_deploy1"
+  ]
+ },
+ "knife.stilletto_flip_01": {
+  "sounds": [
+   "overvisuals:knife/stilletto_flip_01"
+  ]
+ },
+ "knife.bknife_look02_a": {
+  "sounds": [
+   "overvisuals:knife/bknife_look02_a"
+  ]
+ },
+ "knife.bknife_draw02": {
+  "sounds": [
+   "overvisuals:knife/bknife_draw02"
+  ]
+ },
+ "knife.knife_slash2": {
+  "sounds": [
+   "overvisuals:knife/knife_slash2"
+  ]
+ },
+ "knife.bknife_look01_a": {
+  "sounds": [
+   "overvisuals:knife/bknife_look01_a"
+  ]
+ },
+ "knife.bknife_look03_b": {
+  "sounds": [
+   "overvisuals:knife/bknife_look03_b"
+  ]
+ },
+ "knife.knife_push_attack1_heavy_04": {
+  "sounds": [
+   "overvisuals:knife/knife_push_attack1_heavy_04"
+  ]
+ }
+}

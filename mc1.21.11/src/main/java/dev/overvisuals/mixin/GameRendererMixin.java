@@ -1,0 +1,38 @@
+package dev.overvisuals.mixin;
+
+import dev.overvisuals.core.Modules;
+import dev.overvisuals.visual.KillFx;
+import net.minecraft.client.render.GameRenderer;
+import org.joml.Matrix4f;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(GameRenderer.class)
+public class GameRendererMixin {
+    @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"), cancellable = true)
+    private void overvisuals$aspect(float fov, CallbackInfoReturnable<Matrix4f> cir) {
+        Matrix4f m = cir.getReturnValue();
+        boolean changed = false;
+        if (Modules.ASPECT.enabled) {
+            float k = Modules.ASPECT.f("ratio") / 100f;
+            // растягиваем картинку по горизонтали; HUD не затрагивается
+            m = new Matrix4f().scaling(k, 1f, 1f).mul(m);
+            changed = true;
+        }
+        // Zoom: картинка увеличивается без изменения настроек FOV
+        float zoom = dev.overvisuals.visual.Utilities.inHand ? 1f : dev.overvisuals.visual.Utilities.zoom();
+        if (zoom > 1.001f) {
+            m = new Matrix4f().scaling(zoom, zoom, 1f).mul(m);
+            changed = true;
+        }
+        // тряска от ударов килл-эффектов: сдвиг и лёгкий наклон картинки, только у вас на экране
+        float sx = KillFx.shakeX(), sy = KillFx.shakeY(), roll = KillFx.shakeRoll();
+        if (sx != 0f || sy != 0f || roll != 0f) {
+            m = new Matrix4f().translation(sx, sy, 0f).rotateZ(roll).mul(m);
+            changed = true;
+        }
+        if (changed) cir.setReturnValue(m);
+    }
+}

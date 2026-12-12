@@ -1,0 +1,87 @@
+package dev.overvisuals.ui;
+
+import dev.overvisuals.core.Modules;
+import net.minecraft.client.gui.DrawContext;
+
+/**
+ * Оформление меню и HUD: "Тёмный" (как раньше) или "Liquid Glass" - полупрозрачное стекло
+ * с мягким бликом сверху, светлой кромкой и лёгким оттенком цвета акцента.
+ */
+public final class Theme {
+    public static boolean glass() { return Modules.MENU.i("style") == 1; }
+
+    /** Цвет акцента из настроек меню. */
+    public static int accent() { return Modules.MENU.color(); }
+
+    private static float glassAlpha() { return Modules.MENU.f("glass") / 100f; }
+
+    /** Фон окна меню. */
+    public static int bg() { return glass() ? Draw.alpha(0xFF16181E, 0.35f + glassAlpha() * 0.6f) : 0xF20B0B0C; }
+
+    public static int card() { return glass() ? 0x1CFFFFFF : 0xFF17171A; }
+
+    public static int hover() { return glass() ? 0x30FFFFFF : 0xFF222226; }
+
+    public static int dark() { return glass() ? 0x40FFFFFF : 0xFF35353A; }
+
+    public static int border() { return glass() ? 0x55FFFFFF : 0xFF2C2C31; }
+
+    /** Окно меню (ClickGui, панель настроек). */
+    public static void window(DrawContext ctx, float x, float y, float w, float h, float r, float s) {
+        if (!glass()) {
+            Draw.round(ctx, x - s, y - s, w + 2 * s, h + 2 * s, r + s, 0xFF2C2C31);
+            Draw.round(ctx, x, y, w, h, r, 0xF20B0B0C);
+            return;
+        }
+        glassPanel(ctx, x, y, w, h, r, s, 1f, 0.35f + glassAlpha() * 0.6f);
+    }
+
+    /** Панель HUD с прозрачностью a. */
+    public static void panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, float a) {
+        if (glass()) {
+            glassPanel(ctx, x, y, w, h, r, s, a, (0.38f + glassAlpha() * 0.55f) * a); // чуть плотнее, чтобы текст HUD читался на светлом небе
+            return;
+        }
+        for (int i = 4; i >= 1; i--) {
+            float e = i * 3 * s;
+            Draw.round(ctx, x - e, y - e + 2 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.07f));
+        }
+        Draw.round(ctx, x - s, y - s, w + 2 * s, h + 2 * s, r + s, Draw.alpha(0xFF2E2E34, a));
+        Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF0B0B0C, a));
+        for (int i = 0; i < 5; i++) {
+            Draw.round(ctx, x + s, y + s, w - 2 * s, Math.max(r * 2, h * (0.55f - i * 0.09f)), r, Draw.alpha(0xFFFFFFFF, a * 0.014f));
+        }
+    }
+
+    /**
+     * Стеклянная кнопка/плашка (главное меню и т.п.): настоящее жидкое стекло с подсветкой при наведении.
+     * @param hover 0..1
+     */
+    public static void glassButton(DrawContext ctx, float x, float y, float w, float h, float r, float s, float hover) {
+        int tint = Draw.alpha(Draw.lerpColor(0xFF161A22, accent(), 0.15f + hover * 0.2f), 0.22f + glassAlpha() * 0.25f - hover * 0.08f);
+        if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, tint, 1f)) {
+            if (hover > 0.01f) Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFFFFFFFF, 0.06f * hover));
+            return;
+        }
+        glassPanel(ctx, x, y, w, h, r, s, 1f, 0.35f + glassAlpha() * 0.5f);
+    }
+
+    private static void glassPanel(DrawContext ctx, float x, float y, float w, float h, float r, float s, float a, float fill) {
+        // мягкая тень под стеклом
+        for (int i = 3; i >= 1; i--) {
+            float e = i * 3 * s;
+            Draw.round(ctx, x - e, y - e + 3 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.05f));
+        }
+        // настоящее жидкое стекло: преломление того, что под панелью
+        int lgTint = Draw.alpha(Draw.lerpColor(0xFF141820, accent(), 0.12f), Math.min(0.85f, fill));
+        if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, lgTint, a)) return;
+        // тело стекла с лёгким оттенком акцента снизу
+        int tint = Draw.lerpColor(0xFF1A1D24, accent(), 0.18f);
+        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(0xFF262A33, fill), Draw.alpha(tint, fill));
+        // блик сверху: светлая полоса, плавно уходящая в прозрачность
+        Draw.gradient(ctx, x + s, y + s, w - 2 * s, Math.max(r * 2, h * 0.5f), Math.max(0.5f, r - s),
+                Draw.alpha(0xFFFFFFFF, a * 0.16f), Draw.alpha(0xFFFFFFFF, 0f));
+        // светлая кромка: ярче сверху, почти исчезает снизу
+        Draw.outline(ctx, x, y, w, h, r, Math.max(1f, s), Draw.alpha(0xFFFFFFFF, a * 0.5f), Draw.alpha(0xFFFFFFFF, a * 0.1f));
+    }
+}

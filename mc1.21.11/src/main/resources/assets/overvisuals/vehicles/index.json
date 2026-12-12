@@ -1,0 +1,560 @@
+[
+ {
+  "id": "corvette_c7",
+  "name": "Chevrolet Corvette C7 Stingray",
+  "rarity": "MYTHIC",
+  "order": 1094,
+  "color": "#D91E2A",
+  "rhd": false,
+  "desc": "Американский спорткар Chevrolet Corvette C7 V8 с карбоновой аэродинамикой и 4 выхлопами."
+ },
+ {
+  "id": "lambo_aventador",
+  "name": "Lamborghini Aventador LP700-4",
+  "rarity": "MYTHIC",
+  "order": 1093,
+  "color": "#F5A800",
+  "rhd": false,
+  "desc": "Итальянский флагман Lamborghini Aventador V12 с острыми гранями и агрессивными воздухозаборниками."
+ },
+ {
+  "id": "porsche_918_spyder",
+  "name": "Porsche 918 Spyder Weissach",
+  "rarity": "MYTHIC",
+  "order": 1092,
+  "color": "#D4DCE4",
+  "rhd": false,
+  "desc": "Гибридный гиперкар Porsche 918 Spyder в трек-пакете Weissach с верхним выхлопом."
+ },
+ {
+  "id": "koenigsegg_gemera",
+  "name": "Koenigsegg Gemera Mega-GT",
+  "rarity": "MYTHIC",
+  "order": 1091,
+  "color": "#CBD2DC",
+  "rhd": false,
+  "desc": "Шведский четырёхместный мегакар Koenigsegg Gemera с карбоновым кузовом и желтыми акцентами."
+ },
+ {
+  "id": "ferrari_458",
+  "name": "Ferrari 458 Italia",
+  "rarity": "MYTHIC",
+  "order": 1090,
+  "color": "#D40812",
+  "rhd": false,
+  "desc": "Итальянский V8 среднемоторный суперкар с карбоновым сплиттером и двойным выхлопом."
+ },
+ {
+  "id": "koenigsegg_agera_r",
+  "name": "Koenigsegg Agera R",
+  "rarity": "MYTHIC",
+  "order": 1089,
+  "color": "#E6EAF0",
+  "rhd": false,
+  "desc": "Культовый гиперкар Koenigsegg Agera R с активным антикрылом и контрастной синей полосой."
+ },
+ {
+  "id": "ferrari_f1_75",
+  "name": "Ferrari F1-75 Scuderia",
+  "rarity": "MYTHIC",
+  "order": 1088,
+  "color": "#D40A14",
+  "rhd": false,
+  "desc": "Формульный болид Scuderia Ferrari F1-75 с граунд-эффектом и карбоновыми антикрыльями."
+ },
+ {
+  "id": "amg_gt3_evo",
+  "name": "Mercedes-AMG GT3 Evo",
+  "rarity": "MYTHIC",
+  "order": 1087,
+  "color": "#FFFFFF",
+  "rhd": false,
+  "desc": "Кольцевой гоночный болид Mercedes-AMG GT3 Evo с широким обвесом и боевой ливреей."
+ },
+ {
+  "id": "brabus_g900",
+  "name": "Brabus G900 Rocket Edition",
+  "rarity": "MYTHIC",
+  "order": 1086,
+  "color": "#262930",
+  "rhd": false,
+  "desc": "Заряженный внедорожник Brabus G900 в карбоновом обвесе с расширителями арок."
+ },
+ {
+  "id": "lambo_centenario",
+  "name": "Lamborghini Centenario",
+  "rarity": "MYTHIC",
+  "order": 1085,
+  "color": "#2E323B",
+  "rhd": false,
+  "desc": "Лимитированный гиперкар V12 с агрессивной аэродинамикой и карбоновым диффузором."
+ },
+ {
+  "id": "xiaomi_su7_ultra",
+  "name": "Xiaomi SU7 Ultra Track",
+  "rarity": "MYTHIC",
+  "order": 1084,
+  "color": "#E8C21A",
+  "rhd": false,
+  "desc": "Трёхмоторный электросуперседан Xiaomi SU7 Ultra на 1548 л.с. с карбоновым антикрылом."
+ },
+ {
+  "id": "bmw_m4_gt3",
+  "name": "BMW M4 GT3 Evo Motorsport",
+  "rarity": "MYTHIC",
+  "order": 1083,
+  "color": "#FFFFFF",
+  "rhd": false,
+  "desc": "Заводской гоночный BMW M4 GT3 Evo с широченными крыльями и сплиттером."
+ },
+ {
+  "id": "bmw_m3_gtr_mw",
+  "name": "BMW M3 GTR Most Wanted",
+  "rarity": "MYTHIC",
+  "order": 1082,
+  "color": "#C6CFD9",
+  "rhd": false,
+  "desc": "Легендарный гоночный BMW M3 GTR E46 V8 с высоким антикрылом и широким обвесом."
+ },
+ {
+  "id": "mclaren_f1_lc25",
+  "name": "McLaren F1 LC25 Racing",
+  "rarity": "MYTHIC",
+  "order": 1081,
+  "color": "#FF7A14",
+  "rhd": false,
+  "desc": "Гоночный болид Формулы-1 цвета папайи с детальной подвеской и рулём-штурвалом."
+ },
+ {
+  "id": "bugatti_veyron",
+  "name": "Bugatti Veyron Sport",
+  "rarity": "MYTHIC",
+  "order": 1080,
+  "color": "#1652E8",
+  "rhd": false,
+  "desc": "Культовый гиперкар W16 Quad-Turbo в фирменной двухцветной окраске."
+ },
+ {
+  "id": "f1_2026_lc",
+  "name": "Formula 1 2026 Concept",
+  "rarity": "MYTHIC",
+  "order": 1079,
+  "color": "#16B89A",
+  "rhd": false,
+  "desc": "Болид нового регламента F1 2026 с активной аэродинамикой и карбоновым монококом."
+ },
+ {
+  "id": "lemans_lmdh",
+  "name": "Porsche 963 LMDh Hypercar",
+  "rarity": "MYTHIC",
+  "order": 1078,
+  "color": "#D81B28",
+  "rhd": false,
+  "desc": "Гиперкар класса Ле-Ман 24 часа с плавником на кожухе и карбоновым обвесом."
+ },
+ {
+  "id": "jaguar_xj220",
+  "name": "Jaguar XJ220 Twin-Turbo",
+  "rarity": "MYTHIC",
+  "order": 1077,
+  "color": "#8F9AA8",
+  "rhd": false,
+  "desc": "Культовый британский суперкар 90-х Jaguar XJ220 с обтекаемым длинным кузовом."
+ },
+ {
+  "id": "fittipaldi_ef7",
+  "name": "Fittipaldi EF7 Vision GT",
+  "rarity": "MYTHIC",
+  "order": 1076,
+  "color": "#F0A202",
+  "rhd": false,
+  "desc": "Карбоновый трековый гиперкар Pininfarina Fittipaldi EF7 с экстремальным диффузором."
+ },
+ {
+  "id": "lambo_terzo",
+  "name": "Lamborghini Terzo Millennio",
+  "rarity": "MYTHIC",
+  "order": 1075,
+  "color": "#242730",
+  "rhd": false,
+  "desc": "Футуристичный электрический гиперкар с LED-подсветкой колёсных ободов и обтекаемым кузовом."
+ },
+ {
+  "id": "redbull_rb6_f1",
+  "name": "Red Bull RB6 Championship F1",
+  "rarity": "LEGENDARY",
+  "order": 1074,
+  "color": "#162447",
+  "rhd": false,
+  "desc": "Чемпионский болид Red Bull Racing RB6 V8 с фирменной тёмно-синей ливреей."
+ },
+ {
+  "id": "spinner_bladerunner",
+  "name": "Spinner 2049 Cyberpunk",
+  "rarity": "MYTHIC",
+  "order": 1073,
+  "color": "#222630",
+  "rhd": false,
+  "desc": "Культовый киберпанк-спиннер будущего с реактивными соплами и брутальной бронёй."
+ },
+ {
+  "id": "bmw_m2_g87",
+  "name": "BMW M2 Coupe G87",
+  "rarity": "LEGENDARY",
+  "order": 1072,
+  "color": "#6BB6E8",
+  "rhd": false,
+  "desc": "Заряженное заднеприводное купе BMW M2 G87 с квадратными воздухозаборниками."
+ },
+ {
+  "id": "mercedes_g63_2025",
+  "name": "Mercedes-AMG G63 (2025)",
+  "rarity": "LEGENDARY",
+  "order": 1071,
+  "color": "#1C2026",
+  "rhd": false,
+  "desc": "Новый Гелендваген Mercedes-AMG G63 V8 Biturbo с круглой оптикой и запаской на двери."
+ },
+ {
+  "id": "porsche_911_carrera",
+  "name": "Porsche 911 Carrera 4S",
+  "rarity": "LEGENDARY",
+  "order": 1070,
+  "color": "#C4CCD4",
+  "rhd": false,
+  "desc": "Немецкое купе Porsche 911 Carrera 4S с классическим силуэтом и расширенными арками."
+ },
+ {
+  "id": "xiaomi_su7_max",
+  "name": "Xiaomi SU7 Max",
+  "rarity": "LEGENDARY",
+  "order": 1069,
+  "color": "#2AB8D6",
+  "rhd": false,
+  "desc": "Спортивный электрический фастбэк Xiaomi SU7 Max с активным задним спойлером."
+ },
+ {
+  "id": "xiaomi_yu7",
+  "name": "Xiaomi YU7 Sport SUV",
+  "rarity": "LEGENDARY",
+  "order": 1068,
+  "color": "#2E7D6F",
+  "rhd": false,
+  "desc": "Новейший спортивный кроссовер Xiaomi YU7 с обтекаемым силуэтом и панорамой."
+ },
+ {
+  "id": "audi_q3_tfsi",
+  "name": "Audi Q3 40 TFSI S-Line",
+  "rarity": "LEGENDARY",
+  "order": 1067,
+  "color": "#DDE3EA",
+  "rhd": false,
+  "desc": "Премиальный немецкий кроссовер Audi Q3 S-Line с детализированным салоном."
+ },
+ {
+  "id": "jeep_wrangler_392",
+  "name": "Jeep Wrangler Rubicon 392",
+  "rarity": "LEGENDARY",
+  "order": 1066,
+  "color": "#B81C24",
+  "rhd": false,
+  "desc": "Мощный внедорожник Jeep Wrangler 392 V8 с грязевой резиной и защитным кенгурятником."
+ },
+ {
+  "id": "bmw_m4_comp",
+  "name": "BMW M4 Competition",
+  "rarity": "LEGENDARY",
+  "order": 1065,
+  "color": "#EEF1F6",
+  "rhd": false,
+  "desc": "Заряженное купе BMW M4 Competition в обвесе M Performance с карбоновыми элементами."
+ },
+ {
+  "id": "gourami_saloon",
+  "name": "Luxury Limousine Ghost V12",
+  "rarity": "MYTHIC",
+  "order": 1064,
+  "color": "#1D2028",
+  "rhd": false,
+  "desc": "Ультра-роскошный представительский седан V12 с массивной хромированной решёткой."
+ },
+ {
+  "id": "karlmann_king",
+  "name": "Karlmann King Stealth SUV",
+  "rarity": "MYTHIC",
+  "order": 1063,
+  "color": "#1A1D24",
+  "rhd": false,
+  "desc": "Самый дорогой бронированный внедорожник в мире со стелс-геометрией кузова."
+ },
+ {
+  "id": "carmine_concept_gt",
+  "name": "Polestar Precept Concept GT",
+  "rarity": "LEGENDARY",
+  "order": 1062,
+  "color": "#A8182C",
+  "rhd": false,
+  "desc": "Футуристичный премиум-лифтбэк цвета Carmine с каркасом безопасности и панорамой."
+ },
+ {
+  "id": "mercedes_amg_sl63",
+  "name": "Mercedes-AMG SL63",
+  "rarity": "LEGENDARY",
+  "order": 1060,
+  "color": "#7A838E",
+  "rhd": false,
+  "desc": "Премиальный родстер Mercedes-AMG SL63 V8 Biturbo с детализированным салоном."
+ },
+ {
+  "id": "supra_concept_037",
+  "name": "Toyota Supra Aero Edition",
+  "rarity": "LEGENDARY",
+  "order": 1059,
+  "color": "#1E6AE6",
+  "rhd": false,
+  "desc": "Заниженная стрит-версия Supra с массивным диффузором и широкими крыльями."
+ },
+ {
+  "id": "supra_concept_001",
+  "name": "Coupe GT Street Spec",
+  "rarity": "LEGENDARY",
+  "order": 1058,
+  "color": "#EEF1F6",
+  "rhd": false,
+  "desc": "Спортивное японское купе с 3-спицевыми тормозными суппортами и дисками."
+ },
+ {
+  "id": "infiniti_q60_wb",
+  "name": "Infiniti Q60 Liberty Walk Widebody",
+  "rarity": "LEGENDARY",
+  "order": 1057,
+  "color": "#3A4556",
+  "rhd": false,
+  "desc": "Широкофюзеляжное стэнс-купе Infiniti Q60 на разварках с дактейл-спойлером."
+ },
+ {
+  "id": "vw_scirocco_wb",
+  "name": "VW Scirocco R Widebody",
+  "rarity": "EPIC",
+  "order": 1056,
+  "color": "#267AE8",
+  "rhd": false,
+  "desc": "Хот-хэтч Volkswagen Scirocco в широком тюнинг-обвесе и спортивных дисках."
+ },
+ {
+  "id": "nissan_gtr_r34",
+  "name": "Nissan Skyline GT-R R34",
+  "rarity": "MYTHIC",
+  "order": 1055,
+  "color": "#1848F0",
+  "rhd": true,
+  "desc": "Легендарный JDM-суперкар Nissan Skyline GT-R R34 (правый руль)."
+ },
+ {
+  "id": "goblin_v12",
+  "name": "Goblin V12 Hyper Coupe",
+  "rarity": "LEGENDARY",
+  "order": 1054,
+  "color": "#29A847",
+  "rhd": false,
+  "desc": "Облегчённый суперкар V12 с заниженной посадкой и гладкой аэродинамикой."
+ },
+ {
+  "id": "f1_2040_concept",
+  "name": "F1 2040 Future Prototype",
+  "rarity": "LEGENDARY",
+  "order": 1053,
+  "color": "#1D6CE0",
+  "rhd": false,
+  "desc": "Концепт гоночного болида будущего 2040 года с закрытыми кожухами колёс."
+ },
+ {
+  "id": "racecar_rc13",
+  "name": "Prototype LMP1 RC-13",
+  "rarity": "LEGENDARY",
+  "order": 1052,
+  "color": "#E6EAEF",
+  "rhd": false,
+  "desc": "Спортпрототип Le Mans с карбоновыми закрылками и сликами Michelin."
+ },
+ {
+  "id": "tron_light_gt",
+  "name": "Tron Neon Light Runner",
+  "rarity": "MYTHIC",
+  "order": 1051,
+  "color": "#00E5FF",
+  "rhd": false,
+  "desc": "Светящийся неоновый кибер-гиперкар из цифровой сетки Tron с турбо-ободами."
+ },
+ {
+  "id": "porsche_930_turbo",
+  "name": "Porsche 911 Turbo (930)",
+  "rarity": "LEGENDARY",
+  "order": 1050,
+  "color": "#D41C1C",
+  "rhd": false,
+  "desc": "Классический спорткар Porsche 911 Turbo 930 с широким антикрылом Whale Tail."
+ },
+ {
+  "id": "pontiac_bonneville_58",
+  "name": "Pontiac Bonneville 1958",
+  "rarity": "LEGENDARY",
+  "order": 1049,
+  "color": "#3AC2B8",
+  "rhd": false,
+  "desc": "Американская хромированная классика 50-х с длинными крыльями и двухцветным салоном."
+ },
+ {
+  "id": "buick_riviera_1971",
+  "name": "Buick Riviera Boat-Tail 1971",
+  "rarity": "LEGENDARY",
+  "order": 1048,
+  "color": "#7A1C28",
+  "rhd": false,
+  "desc": "Маслкар-грантуризмо Buick Riviera 1971 со знаменитой кормой Boat-Tail и V8."
+ },
+ {
+  "id": "mercury_montego_1970",
+  "name": "Mercury Montego GT 1970",
+  "rarity": "EPIC",
+  "order": 1047,
+  "color": "#B8561A",
+  "rhd": false,
+  "desc": "Классический американский фастбэк маслкар 1970 года с длинным капотом и хромом."
+ },
+ {
+  "id": "buick_special_1955",
+  "name": "Buick Special Sedan 1955",
+  "rarity": "EPIC",
+  "order": 1046,
+  "color": "#E63946",
+  "rhd": false,
+  "desc": "Ретро-седан 1955 года с массивными хромированными бамперами и диваном."
+ },
+ {
+  "id": "nissan_silvia_s15",
+  "name": "Nissan Silvia S15 Drift",
+  "rarity": "EPIC",
+  "order": 1045,
+  "color": "#F0F2F5",
+  "rhd": true,
+  "desc": "Дрифт-купе Nissan Silvia S15 Spec-R с детализированными линиями кузова (правый руль)."
+ },
+ {
+  "id": "mercury_custom_1949",
+  "name": "Mercury Custom 1949 Lead Sled",
+  "rarity": "EPIC",
+  "order": 1044,
+  "color": "#262936",
+  "rhd": false,
+  "desc": "Заниженный кастом-круизер 1949 года с заваренной линией крыши Lead Sled."
+ },
+ {
+  "id": "pierce_arrow_1933",
+  "name": "Pierce Silver Arrow 1933",
+  "rarity": "LEGENDARY",
+  "order": 1043,
+  "color": "#C6CCD4",
+  "rhd": false,
+  "desc": "Шедевр ар-деко 1933 года Pierce Silver Arrow со спицованными дисками и вайтволлами."
+ },
+ {
+  "id": "hotrod_hcr2",
+  "name": "V8 Custom Hot Rod",
+  "rarity": "EPIC",
+  "order": 1042,
+  "color": "#B81420",
+  "rhd": false,
+  "desc": "Классический открытый хот-род с массивными задними сликами и вынесенным мотором."
+ },
+ {
+  "id": "jaguar_x308",
+  "name": "Jaguar XJ Sport X308",
+  "rarity": "EPIC",
+  "order": 1041,
+  "color": "#16422C",
+  "rhd": true,
+  "desc": "Британский классический седан Jaguar XJ в оттенке British Racing Green."
+ },
+ {
+  "id": "ford_mustang_gt",
+  "name": "Ford Mustang GT",
+  "rarity": "EPIC",
+  "order": 1040,
+  "color": "#B81420",
+  "rhd": false,
+  "desc": "Американский маслкар Ford Mustang GT V8 с агрессивной решёткой радиатора."
+ },
+ {
+  "id": "triumph_dolomite",
+  "name": "Triumph Dolomite Sprint",
+  "rarity": "EPIC",
+  "order": 1039,
+  "color": "#D88218",
+  "rhd": true,
+  "desc": "Раллийный британский спорт-седан 70-х с хромированной оптикой и виниловой крышей."
+ },
+ {
+  "id": "coupeox_gt",
+  "name": "Coupeox GT Vintage",
+  "rarity": "RARE",
+  "order": 1038,
+  "color": "#333942",
+  "rhd": false,
+  "desc": "Ретро-спортивное купе в стиле 80-х с агрессивным обвесом и дисками Star."
+ },
+ {
+  "id": "crown_vic_lapd",
+  "name": "Ford Crown Victoria LAPD",
+  "rarity": "LEGENDARY",
+  "order": 1037,
+  "color": "#FFFFFF",
+  "rhd": false,
+  "desc": "Классический американский патрульный крейсер LAPD Police Interceptor V8 с мигалками."
+ },
+ {
+  "id": "crown_vic_interceptor",
+  "name": "Police Interceptor Heavy Pursuit",
+  "rarity": "EPIC",
+  "order": 1036,
+  "color": "#FFFFFF",
+  "rhd": false,
+  "desc": "Усиленный полицейский перехватчик с расширенной световой балкой и кенгурятником."
+ },
+ {
+  "id": "tesla_model3",
+  "name": "Tesla Model 3 Performance",
+  "rarity": "EPIC",
+  "order": 1035,
+  "color": "#ECEFF4",
+  "rhd": false,
+  "desc": "Электрический спортивный седан Tesla Model 3 Performance с панорамной крышей."
+ },
+ {
+  "id": "vaz_2103_zhiguli",
+  "name": "ВАЗ-2103 Жигули Classic",
+  "rarity": "LEGENDARY",
+  "order": 1034,
+  "color": "#1C68C4",
+  "rhd": false,
+  "desc": "Советская классика ВАЗ-2103 Жигули с двойными хромированными фарами и рулём."
+ },
+ {
+  "id": "kei_mini_truck",
+  "name": "Japanese Kei Mini Truck",
+  "rarity": "RARE",
+  "order": 1033,
+  "color": "#EAECEF",
+  "rhd": true,
+  "desc": "Компактный японский грузовичок Kei-класса с открытым кузовом (правый руль)."
+ },
+ {
+  "id": "zil_131_truck",
+  "name": "ЗИЛ-131 Полноприводный 6x6",
+  "rarity": "LEGENDARY",
+  "order": 1032,
+  "color": "#3D5236",
+  "rhd": false,
+  "desc": "Легендарный советский армейский вездеход ЗИЛ-131 6x6 с бортовой платформой."
+ }
+]

@@ -1,0 +1,64 @@
+package dev.overvisuals;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.util.Identifier;
+
+/** Мелкие отличия API 1.21.11 от 1.21.4 в одном месте. */
+public final class Compat {
+    private Compat() { }
+
+    public static Identifier skin(AbstractClientPlayerEntity p) {
+        return p.getSkin().body().texturePath();
+    }
+
+    public static Identifier skin(java.util.UUID uuid) {
+        return DefaultSkinHelper.getSkinTextures(uuid).body().texturePath();
+    }
+
+    public static Identifier skin(com.mojang.authlib.GameProfile profile) {
+        try {
+            var t = MinecraftClient.getInstance().getSkinProvider().supplySkinTextures(profile, false).get();
+            if (t != null) return t.body().texturePath();
+        } catch (Throwable ignored) { }
+        return DefaultSkinHelper.getSkinTextures(profile).body().texturePath();
+    }
+
+    public static NativeImageBackedTexture texture(NativeImage img) {
+        return new NativeImageBackedTexture(() -> "overvisuals", img);
+    }
+
+    /** Плавная (линейная) фильтрация текстуры. */
+    public static void linear(AbstractTexture tex) {
+        try {
+            ((dev.overvisuals.mixin.AbstractTextureAccessor) tex).overvisuals$setSampler(
+                    RenderSystem.getSamplerCache().get(com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
+                            com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false));
+        } catch (Throwable ignored) { }
+    }
+
+    public static void linear(Identifier id) {
+        linear(MinecraftClient.getInstance().getTextureManager().getTexture(id));
+    }
+
+    /** Значок эффекта зелья. */
+    public static void effectIcon(DrawContext ctx, RegistryEntry<StatusEffect> effect, int x, int y, int size, int color) {
+        Identifier id = effect.getKey().map(k -> k.getValue().withPrefixedPath("mob_effect/")).orElse(null);
+        if (id == null) return;
+        ctx.drawGuiTexture(RenderPipelines.GUI_TEXTURED, id, x, y, size, size, color);
+    }
+
+    public static void texture(DrawContext ctx, Identifier id, int x, int y, float u, float v, int w, int h, int rw, int rh, int tw, int th) {
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, tw, th);
+    }
+}

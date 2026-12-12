@@ -1,0 +1,293 @@
+package dev.overvisuals.visual;
+
+import net.minecraft.util.math.Vec3d;
+
+import java.util.List;
+
+/** Дополнительные режимы Target ESP: свечение, игральные карты, атом, сердца. */
+public final class EspModes {
+    private EspModes() {}
+
+    // ---------------- Призраки ----------------
+    /**
+     * Три потока светящихся частиц летают вокруг середины цели по трём разным наклонным орбитам.
+     * У каждого потока длинный плавный хвост: частицы к концу мельчают и тают. При ударе по цели краснеют.
+     */
+    public static void ghosts(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
+        Vec3d c = base.add(0, h * 0.5, 0);
+        double radius = 0.55 * Math.max(1, r / 0.7) * size;
+        int count = 70;
+        double step = 0.022; // расстояние между частицами хвоста по углу
+        float hurtK = (float) Math.sin(hurt * Math.PI / 25);
+        int tint = Shapes.blend(Fx.white(color, 0.1f), 0xFFFF3030, Math.max(0, hurtK));
+        Vec3d right = Mesh.right(), up = Mesh.up();
+        for (int i = 0; i < count; i++) {
+            double ang = time * 3.3 - i * step;
+            double sn = Math.sin(ang) * radius, cs = Math.cos(ang) * radius;
+            float progress = i / (float) count;
+            double sz = 0.13 * size * Math.pow(1 - progress, 1.1);
+            float a = (1 - progress * progress) * 0.4f;
+            sprite(c.add(sn, cs, -cs), sz, tint, a, right, up);
+            sprite(c.add(-sn, sn, -cs), sz, tint, a, right, up);
+            sprite(c.add(-sn, -sn, cs), sz, tint, a, right, up);
+        }
+    }
+
+    /** Мягкая светящаяся точка: яркий центр, прозрачные края (дешевле, чем орб). */
+    private static void sprite(Vec3d p, double r, int color, float a, Vec3d right, Vec3d up) {
+        if (a <= 0.01f || r <= 0.002) return;
+        int n = 8;
+        int core = Mesh.alpha(color, a), edge = Mesh.alpha(color, 0f);
+        for (int i = 0; i < n; i++) {
+            double a1 = Math.PI * 2 * i / n, a2 = Math.PI * 2 * (i + 1) / n;
+            Vec3d p1 = p.add(right.multiply(Math.cos(a1) * r)).add(up.multiply(Math.sin(a1) * r));
+            Vec3d p2 = p.add(right.multiply(Math.cos(a2) * r)).add(up.multiply(Math.sin(a2) * r));
+            Mesh.glow(p, p1, p2, p2, core, edge, edge, edge);
+        }
+    }
+
+    // ---------------- Квадрат ----------------
+    /**
+     * Плоский прицел на голове цели: четыре толстых скруглённых уголка складываются в ромб, вокруг - мягкое
+     * свечение. Всегда смотрит на камеру, медленно вращается, при ударе по цели вздрагивает и краснеет.
+     */
+    public static void square(Vec3d base, double h, double width, float time, float size, int color, int hurt) {
+        // на верхней части туловища, чуть впереди, чтобы тело его не закрывало
+        Vec3d c = base.add(0, h * 0.62, 0);
+        Vec3d toCam = Mesh.camera().subtract(c);
+        if (toCam.lengthSquared() > 1e-6) c = c.add(toCam.normalize().multiply(Math.max(0.24, width * 0.4)));
+        double scale = Math.max(1, width / 0.6) * size * (1 + hurt * 0.015);
+        // картинка-маркер (4 светящиеся стрелки), медленно вращается и чуть "дышит"; при ударе - красная
+        double half = 0.5 * scale * (1 + 0.05 * Math.sin(time * 3.2));
+        double ang = time * 0.9;
+        Vec3d cr = Mesh.right(), cu = Mesh.up();
+        Vec3d ax = cr.multiply(Math.cos(ang)).add(cu.multiply(Math.sin(ang))).multiply(half);
+        Vec3d ay = cu.multiply(Math.cos(ang)).subtract(cr.multiply(Math.sin(ang))).multiply(half);
+        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
+        Mesh.sprite(SQUARE, c, ax, ay, Fx.white(tint, 0.8f));
+    }
+
+    private static int dim(int c, float k) {
+        return 0xFF000000 | ((int) (((c >> 16) & 255) * k) << 16) | ((int) (((c >> 8) & 255) * k) << 8) | (int) ((c & 255) * k);
+    }
+
+    private static final net.minecraft.util.Identifier SQUARE = net.minecraft.util.Identifier.of("overvisuals", "textures/esp/square.png");
+
+    /** Круглая точка в плоскости экрана (скругление концов линий). */
+    private static void dot(Vec3d c, double r, int color, Vec3d right, Vec3d up) {
+        int n = 10;
+        for (int i = 0; i < n; i++) {
+            double a1 = Math.PI * 2 * i / n, a2 = Math.PI * 2 * (i + 1) / n;
+            Vec3d p1 = c.add(right.multiply(Math.cos(a1) * r)).add(up.multiply(Math.sin(a1) * r));
+            Vec3d p2 = c.add(right.multiply(Math.cos(a2) * r)).add(up.multiply(Math.sin(a2) * r));
+            Mesh.solid(c, p1, p2, p2, color);
+        }
+    }
+
+    private static Vec3d point(Vec3d c, Vec3d ax, Vec3d ay, double x, double y) {
+        return c.add(ax.multiply(x)).add(ay.multiply(y));
+    }
+
+    // ---------------- Свечение ----------------
+    /** Мягкое свечение по контуру тела: несколько всё более широких и прозрачных оболочек. */
+    public static void glow(Vec3d base, List<ModelCapture.Part> parts, float time, float size, int color) {
+        Vec3d camera = Mesh.camera();
+        float pulse = 0.8f + 0.2f * (float) Math.sin(time * 3);
+        double[] grow = {0.0, 0.045 * size, 0.1 * size};
+        float[] alpha = {0.2f, 0.1f, 0.05f};
+        double cy = 0;
+        int count = 0;
+        for (ModelCapture.Part part : parts) {
+            if (part.layer().toString().contains("item")) continue;
+            for (ModelCapture.Vertex[] q : part.quads()) {
+                cy += q[0].pos().y;
+                count++;
+            }
+        }
+        if (count == 0) return;
+        cy /= count;
+        for (int layer = 0; layer < 3; layer++) {
+            int col = Mesh.alpha(color, alpha[layer] * pulse);
+            for (ModelCapture.Part part : parts) {
+                if (part.layer().toString().contains("item")) continue;
+                for (ModelCapture.Vertex[] q : part.quads()) {
+                    Vec3d[] p = new Vec3d[4];
+                    for (int i = 0; i < 4; i++) {
+                        Vec3d v = q[i].pos();
+                        // раздуваем от оси тела, чтобы оболочка обнимала силуэт
+                        Vec3d out = new Vec3d(v.x, (v.y - cy) * 0.6, v.z);
+                        if (out.lengthSquared() > 1e-6) v = v.add(out.normalize().multiply(grow[layer]));
+                        Vec3d w = base.add(v);
+                        Vec3d d = camera.subtract(w);
+                        p[i] = d.lengthSquared() < 1e-6 ? w : w.add(d.normalize().multiply(0.012));
+                    }
+                    Mesh.glow(p[0], p[1], p[2], p[3], col, col, col, col);
+                }
+            }
+        }
+    }
+
+    // ---------------- Плоские фигуры ----------------
+    /** Многоугольник веером из точки (cx, cy) в плоскости right/up. */
+    private static void flat(Vec3d o, Vec3d right, Vec3d up, double scale, double cx, double cy, double[] xs, double[] ys,
+                             int color) {
+        Vec3d c = o.add(right.multiply(cx * scale)).add(up.multiply(cy * scale));
+        for (int i = 0; i < xs.length; i++) {
+            int j = (i + 1) % xs.length;
+            Vec3d a = o.add(right.multiply(xs[i] * scale)).add(up.multiply(ys[i] * scale));
+            Vec3d b = o.add(right.multiply(xs[j] * scale)).add(up.multiply(ys[j] * scale));
+            Mesh.solid(c, a, b, b, color);
+        }
+    }
+
+    private static double[][] heartShape(boolean flip) {
+        int n = 32;
+        double[] xs = new double[n], ys = new double[n];
+        for (int i = 0; i < n; i++) {
+            double t = Math.PI * 2 * i / n;
+            xs[i] = 16 * Math.pow(Math.sin(t), 3) / 17.0;
+            ys[i] = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.0;
+            if (flip) ys[i] = -ys[i];
+        }
+        return new double[][]{xs, ys};
+    }
+
+    private static final double[][] HEART = heartShape(false), SPADE = heartShape(true);
+
+    private static double[][] circle(double r, double cx, double cy) {
+        int n = 18;
+        double[] xs = new double[n], ys = new double[n];
+        for (int i = 0; i < n; i++) {
+            xs[i] = cx + Math.cos(Math.PI * 2 * i / n) * r;
+            ys[i] = cy + Math.sin(Math.PI * 2 * i / n) * r;
+        }
+        return new double[][]{xs, ys};
+    }
+
+    /** Масть: 0 - черви, 1 - пики, 2 - бубны, 3 - трефы. */
+    private static void suit(Vec3d o, Vec3d right, Vec3d up, double size, int kind, int color) {
+        switch (kind) {
+            case 0 -> flat(o, right, up, size, 0, 0.05, HEART[0], HEART[1], color);
+            case 1 -> {
+                flat(o, right, up, size, 0, -0.05, SPADE[0], SPADE[1], color);
+                flat(o, right, up, size, 0, -0.7, new double[]{-0.28, 0.28, 0.05, -0.05}, new double[]{-0.95, -0.95, -0.3, -0.3}, color);
+            }
+            case 2 -> flat(o, right, up, size, 0, 0, new double[]{0, 0.62, 0, -0.62}, new double[]{0.95, 0, -0.95, 0}, color);
+            default -> {
+                double[][] a = circle(0.33, 0, 0.42), b = circle(0.33, -0.38, -0.08), c = circle(0.33, 0.38, -0.08);
+                flat(o, right, up, size, 0, 0.42, a[0], a[1], color);
+                flat(o, right, up, size, -0.38, -0.08, b[0], b[1], color);
+                flat(o, right, up, size, 0.38, -0.08, c[0], c[1], color);
+                flat(o, right, up, size, 0, -0.1, new double[]{-0.2, 0.2, 0.2, -0.2}, new double[]{0.2, 0.2, -0.1, -0.1}, color);
+                flat(o, right, up, size, 0, -0.7, new double[]{-0.28, 0.28, 0.05, -0.05}, new double[]{-0.95, -0.95, -0.2, -0.2}, color);
+            }
+        }
+    }
+
+    /** Скруглённый прямоугольник hw x hh (половины размеров). */
+    private static double[][] roundRect(double hw, double hh, double r) {
+        int seg = 4;
+        double[] xs = new double[4 * (seg + 1)], ys = new double[4 * (seg + 1)];
+        double[][] c = {{hw - r, hh - r, 0}, {-hw + r, hh - r, 90}, {-hw + r, -hh + r, 180}, {hw - r, -hh + r, 270}};
+        int k = 0;
+        for (double[] cc : c) {
+            for (int i = 0; i <= seg; i++) {
+                double a = Math.toRadians(cc[2] + 90.0 * i / seg);
+                xs[k] = cc[0] + Math.cos(a) * r;
+                ys[k] = cc[1] + Math.sin(a) * r;
+                k++;
+            }
+        }
+        return new double[][]{xs, ys};
+    }
+
+    // ---------------- Карты ----------------
+    private static final String[] RANKS = {"A", "K", "Q", "J", "10", "9"};
+
+    /** Шесть маленьких игральных карт кружат вокруг всей модели на разной высоте и плавно переворачиваются. */
+    public static void cards(Vec3d base, double h, double r, float time, float size, int color) {
+        double w = 0.085 * size, hh = 0.12 * size;
+        double[][] body = roundRect(w, hh, 0.018 * size), inner = roundRect(w - 0.007 * size, hh - 0.007 * size, 0.014 * size);
+        double[][] back = roundRect(w - 0.016 * size, hh - 0.016 * size, 0.01 * size);
+        Vec3d up = new Vec3d(0, 1, 0);
+        int count = 6;
+        for (int i = 0; i < count; i++) {
+            // каждая карта на своей высоте, со своей скоростью и направлением
+            double level = 0.12 + 0.8 * i / (count - 1.0);
+            double dir = i % 2 == 0 ? 1 : -1;
+            double a = dir * time * (0.8 + 0.15 * i) + i * 2.1;
+            double radius = r * (0.95 + 0.2 * Math.sin(level * Math.PI)) + 0.08;
+            Vec3d pos = base.add(Math.cos(a) * radius, h * level + Math.sin(time * 1.8 + i * 1.3) * 0.06, Math.sin(a) * radius);
+            double flip = time * 1.6 + i * 0.9;
+            Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a)), side = new Vec3d(-Math.sin(a), 0, Math.cos(a));
+            Vec3d n = out.multiply(Math.cos(flip)).add(side.multiply(Math.sin(flip)));
+            Vec3d right = n.multiply(-1).crossProduct(up).normalize();
+            Vec3d tilt = up.add(n.multiply(0.15)).add(right.multiply(0.12 * Math.sin(time + i))).normalize();
+            Vec3d front = pos.add(n.multiply(0.003)), rear = pos.subtract(n.multiply(0.003));
+            Mesh.orb(pos, 0.2 * size, color, 0.14f);
+            int suit = i % 4;
+            boolean red = suit == 0 || suit == 2;
+            int ink = red ? 0xFFD42A36 : 0xFF17171C;
+            // лицо: серая кайма, белое поле, масть по центру и значение в углу
+            flat(front, right, tilt, 1, 0, 0, body[0], body[1], 0xFFB9B9C0);
+            flat(front.add(n.multiply(0.001)), right, tilt, 1, 0, 0, inner[0], inner[1], 0xFFFAFAF6);
+            Vec3d face = front.add(n.multiply(0.002));
+            suit(face.add(tilt.multiply(-hh * 0.1)), right, tilt, 0.045 * size, suit, ink);
+            WorldText.add(RANKS[i % RANKS.length], face.add(right.multiply(-w * 0.55)).add(tilt.multiply(hh * 0.68)), right, tilt,
+                    0.045 * size, ink);
+            // рубашка цвета ESP
+            Vec3d bRight = right.multiply(-1);
+            flat(rear, bRight, tilt, 1, 0, 0, body[0], body[1], 0xFFF2F2F2);
+            flat(rear.subtract(n.multiply(0.001)), bRight, tilt, 1, 0, 0, back[0], back[1], color);
+            suit(rear.subtract(n.multiply(0.002)), bRight, tilt, 0.035 * size, 2, Mesh.alpha(0xFFFFFFFF, 0.55f));
+        }
+    }
+
+    // ---------------- Атом ----------------
+    /** Три наклонные орбиты с бегущими электронами. */
+    public static void atom(Vec3d base, double h, double r, float time, float size, int color) {
+        Vec3d c = base.add(0, h * 0.55, 0);
+        double radius = (r * 1.2 + 0.15) * size;
+        for (int k = 0; k < 3; k++) {
+            double yaw = k * Math.PI / 3 + time * 0.25, tilt = Math.toRadians(62);
+            Vec3d u = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
+            Vec3d side = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw));
+            Vec3d v = side.multiply(Math.cos(tilt)).add(0, Math.sin(tilt), 0);
+            Vec3d prev = null;
+            for (int i = 0; i <= 40; i++) {
+                double th = Math.PI * 2 * i / 40;
+                Vec3d p = c.add(u.multiply(Math.cos(th) * radius)).add(v.multiply(Math.sin(th) * radius * 0.92));
+                if (prev != null) Mesh.line(prev, p, 0.014 * size, Mesh.alpha(color, 0.45f), true);
+                prev = p;
+            }
+            double e = time * 2.6 + k * 2.1;
+            for (int j = 0; j < 12; j++) {
+                double th = e - j * 0.07;
+                Vec3d p = c.add(u.multiply(Math.cos(th) * radius)).add(v.multiply(Math.sin(th) * radius * 0.92));
+                float f = 1 - j / 12f;
+                Mesh.orb(p, 0.13 * size * f, color, f);
+            }
+        }
+    }
+
+    // ---------------- Сердца ----------------
+    /** Сердечки поднимаются по спирали вокруг цели и тают. */
+    public static void hearts(Vec3d base, double h, double r, float time, float size, int color) {
+        Vec3d right = Mesh.right(), up = Mesh.up();
+        int n = 9;
+        for (int i = 0; i < n; i++) {
+            double k = (time * 0.32 + i / (double) n) % 1.0;
+            double a = i * Math.PI * 2 / n + time * 0.7;
+            double rr = r * 1.15 + 0.08 * Math.sin(time * 2 + i);
+            Vec3d p = base.add(Math.cos(a) * rr, 0.1 + k * h * 1.15, Math.sin(a) * rr);
+            float fade = (float) Math.sin(k * Math.PI);
+            double sz = 0.14 * size * (0.6 + 0.4 * fade);
+            Mesh.orb(p, sz * 3, color, fade * 0.25f);
+            // сердце слегка покачивается
+            double wob = Math.sin(time * 3 + i) * 0.25;
+            Vec3d rr2 = right.multiply(Math.cos(wob)).add(up.multiply(Math.sin(wob)));
+            Vec3d uu2 = up.multiply(Math.cos(wob)).subtract(right.multiply(Math.sin(wob)));
+            flat(p, rr2, uu2, sz, 0, 0.05, HEART[0], HEART[1], Mesh.alpha(color, fade * 0.95f));
+        }
+    }
+}

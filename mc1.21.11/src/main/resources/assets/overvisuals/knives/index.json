@@ -1,0 +1,102 @@
+[
+ {
+  "id": "bayoauto",
+  "model": "bayonet_geo",
+  "tex": "bayoauto"
+ },
+ {
+  "id": "bayonet",
+  "model": "bayonet_geo",
+  "tex": "bayonet"
+ },
+ {
+  "id": "buemerald",
+  "model": "butterfly_geo",
+  "tex": "buemerald"
+ },
+ {
+  "id": "busnowfall",
+  "model": "butterfly_geo",
+  "tex": "busnowfall"
+ },
+ {
+  "id": "butterfly",
+  "model": "butterfly_geo",
+  "tex": "butterfly"
+ },
+ {
+  "id": "css",
+  "model": "css_geo",
+  "tex": "css"
+ },
+ {
+  "id": "karambit",
+  "model": "karambit_geo",
+  "tex": "karambit"
+ },
+ {
+  "id": "karobsidian",
+  "model": "karambit_geo",
+  "tex": "karobsidian"
+ },
+ {
+  "id": "m9",
+  "model": "m9_geo",
+  "tex": "m9"
+ },
+ {
+  "id": "m9amethyst",
+  "model": "m9_geo",
+  "tex": "m9amethyst"
+ },
+ {
+  "id": "m9auto",
+  "model": "m9_geo",
+  "tex": "m9auto"
+ },
+ {
+  "id": "m9emerald",
+  "model": "m9_geo",
+  "tex": "m9emerald"
+ },
+ {
+  "id": "m9sapphire",
+  "model": "m9_geo",
+  "tex": "m9sapphire"
+ },
+ {
+  "id": "push",
+  "model": "push_geo",
+  "tex": "push"
+ },
+ {
+  "id": "skeleton",
+  "model": "skeleton_geo",
+  "tex": "skeleton"
+ },
+ {
+  "id": "stiletto",
+  "model": "stiletto_geo",
+  "tex": "stiletto"
+ },
+ {
+  "id": "stilettosapphire",
+  "model": "stiletto_geo",
+  "tex": "stilettosapphire"
+ },
+ {
+  "id": "stilettott",
+  "model": "stiletto_geo",
+  "tex": "stilettott"
+ },
+ {
+  "id": "tactical",
+  "model": "tactical_geo",
+  "tex": "tactical"
+ },
+ {
+  "id": "talon",
+  "model": "talon_geo",
+  "tex": "talon"
+ }
+]

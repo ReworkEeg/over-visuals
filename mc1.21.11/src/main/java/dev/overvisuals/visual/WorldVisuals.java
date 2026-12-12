@@ -1,0 +1,1013 @@
+package dev.overvisuals.visual;
+
+import dev.overvisuals.core.Module;
+import dev.overvisuals.core.Modules;
+import dev.overvisuals.compat.WorldRenderContext;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.Camera;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.shape.VoxelShape;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Random;
+
+/** Target ESP, частицы, трейлы и подсветка блока. */
+public final class WorldVisuals {
+    private static final class Particle {
+        Vec3d pos, vel;
+        float age, life, spin;
+        String text;
+        int kind; // 0 - искра, 1 - число урона, 2 - вспышка удара
+        float amount;
+        int color;
+    }
+
+    private record Step(Vec3d pos, float height, float yaw, float swing, long time, boolean left) {}
+
+    private record Snapshot(Vec3d pos, List<ModelCapture.Part> parts, long time) {}
+
+    private static WorldRenderContext current;
+
+    private static final Deque<Snapshot> MODELS = new ArrayDeque<>();
+    private static final List<Particle> AMBIENT = new ArrayList<>();
+    private static final List<Particle> HITS = new ArrayList<>();
+    private static final Deque<Step> RIBBON = new ArrayDeque<>();
+    /** Символы у трейла: снежинка, звезда, молния, сердце. */
+    private record Symbol(Vec3d pos, Vec3d vel, long born, int kind, double spin) {}
+    private static final Deque<Symbol> SYMBOLS = new ArrayDeque<>();
+    private static final Deque<Step> PRINTS = new ArrayDeque<>();
+    private static final Random RND = new Random();
+    private static long last = System.nanoTime();
+    private static float clock;
+    private static boolean leftFoot;
+
+    public static void reset() {
+        AMBIENT.clear();
+        MODELS.clear();
+        HITS.clear();
+        RIBBON.clear();
+        PRINTS.clear();
+        DROPS.clear();
+    }
+
+    public static void burst(LivingEntity target) {
+        Module m = Modules.HIT_PARTICLES;
+        Vec3d at = new Vec3d(target.getX(), target.getY() + target.getHeight() * 0.65, target.getZ());
+        Particle flash = new Particle();
+        flash.pos = at;
+        flash.vel = Vec3d.ZERO;
+        flash.life = 0.22f;
+        flash.kind = 2;
+        flash.color = hitColor(m, 0);
+        HITS.add(flash);
+        for (int i = 0; i < m.i("count") && HITS.size() < 600; i++) {
+            Particle p = new Particle();
+            p.pos = at;
+            double speed = 1.5 + RND.nextDouble() * 3.5;
+            Vec3d dir = new Vec3d(RND.nextGaussian(), RND.nextDouble() * 1.4 + 0.2, RND.nextGaussian()).normalize();
+            p.vel = dir.multiply(speed);
+            p.life = 0.45f + RND.nextFloat() * 0.7f;
+            p.spin = RND.nextFloat() * 6.28f;
+            p.color = hitColor(m, (float) i / Math.max(1, m.i("count")));
+            HITS.add(p);
+        }
+    }
+
+    /** Цвет частицы удара: один цвет, переход от выбранного оттенка (+70°) или радуга. */
+    private static int hitColor(Module m, float t) {
+        int palette = m.i("palette");
+        if (palette == 0) return m.color();
+        float sat = palette == 2 ? 0.75f : m.f("sat") / 100f;
+        float hue = palette == 2 ? (RND.nextFloat() + clock * 0.1f) % 1f : (m.f("hue") + 70f * t) / 360f;
+        return java.awt.Color.HSBtoRGB(hue, sat, palette == 2 ? 1f : m.bright()) | 0xFF000000;
+    }
+
+    public static void damage(LivingEntity target, float amount) {
+        if (HITS.size() >= 600) return;
+        Particle p = new Particle();
+        p.pos = new Vec3d(target.getX() + RND.nextGaussian() * 0.3, target.getY() + target.getHeight() * 0.85,
+                target.getZ() + RND.nextGaussian() * 0.3);
+        p.vel = new Vec3d(RND.nextGaussian() * 0.4, 2.2, RND.nextGaussian() * 0.4);
+        p.life = 1.3f;
+        p.kind = 1;
+        p.amount = amount;
+        p.text = "-" + String.format(java.util.Locale.ROOT, "%.1f", amount);
+        HITS.add(p);
+    }
+
+    public static void tick(MinecraftClient mc) {
+        long now = System.currentTimeMillis();
+        if (Modules.PARTICLES.enabled) spawnAmbient(mc);
+        else AMBIENT.clear();
+
+        if (!Modules.TRAILS.enabled) {
+            RIBBON.clear();
+            VAPOUR.clear();
+            PRINTS.clear();
+            MODELS.clear();
+            return;
+        }
+        var player = mc.player;
+        Vec3d pos = new Vec3d(player.getX(), player.getY(), player.getZ());
+        float yaw = player.bodyYaw;
+        float swing = (float) Math.sin(player.limbAnimator.getAnimationProgress() * 0.6662)
+                * Math.min(1f, player.limbAnimator.getSpeed());
+        Step step = new Step(pos, player.getHeight(), yaw, swing, now, leftFoot);
+        int mode = Modules.TRAILS.i("mode");
+        if (mode == 0 || mode == 3 || mode == 4 || mode == 5) {
+            RIBBON.addLast(step);
+            if (mode == 4) spawnDrop(now);
+            if (mode == 5) spawnVapour(player, now);
+        } else if (mode == 2 && player.isOnGround()) {
+            Step prev = PRINTS.peekLast();
+            if (prev == null || prev.pos.distanceTo(pos) > 0.65) {
+                PRINTS.addLast(step);
+                leftFoot = !leftFoot;
+            }
+        }
+        long life = (long) (Modules.TRAILS.f("life") * 1000);
+        prune(RIBBON, now - life);
+        while (!MODELS.isEmpty() && MODELS.peekFirst().time < now - life) MODELS.removeFirst();
+        prune(PRINTS, now - life * 3);
+    }
+
+    private static void prune(Deque<Step> q, long before) {
+        while (!q.isEmpty() && q.peekFirst().time < before) q.removeFirst();
+    }
+
+    private static void spawnAmbient(MinecraftClient mc) {
+        Module m = Modules.PARTICLES;
+        int count = m.i("count");
+        if (m.i("mode") == 2) count = Math.max(10, count / 4);
+        double r = m.f("radius");
+        int add = Math.min(count - AMBIENT.size(), Math.max(1, count / 40));
+        for (int i = 0; i < add; i++) {
+            Particle p = new Particle();
+            p.pos = new Vec3d(mc.player.getX() + (RND.nextDouble() * 2 - 1) * r,
+                    mc.player.getY() + 3 + RND.nextDouble() * 9,
+                    mc.player.getZ() + (RND.nextDouble() * 2 - 1) * r);
+            p.vel = m.i("mode") == 3 ? new Vec3d(0.35 + RND.nextGaussian() * 0.1, -(0.45 + RND.nextDouble() * 0.35), RND.nextGaussian() * 0.12)
+                    : new Vec3d(RND.nextGaussian() * 0.15, -(0.7 + RND.nextDouble() * 0.6), RND.nextGaussian() * 0.15);
+            p.life = 6 + RND.nextFloat() * 6;
+            p.spin = RND.nextFloat() * 6.28f;
+            AMBIENT.add(p);
+        }
+    }
+
+    public static void render(WorldRenderContext context) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return;
+        current = context;
+        Camera camera = context.camera();
+        Mesh.camera(camera.getCameraPos(), camera.getYaw(), camera.getPitch());
+        long now = System.nanoTime();
+        float dt = mc.isPaused() ? 0 : Math.min(0.1f, (now - last) / 1e9f);
+        last = now;
+        clock += dt;
+        float delta = context.tickCounter().getTickProgress(false);
+
+        if (Modules.TARGET_ESP.enabled) {
+            LivingEntity t = Combat.target(mc);
+            if (t != null && !KillEffects.isHidden(t)) targetEsp(t, t.getLerpedPos(delta), delta);
+        }
+        ambient(dt);
+        hits(dt);
+        if (Modules.TRAILS.enabled) trails(mc, delta);
+        Extras.render(mc, delta);
+        Pool.render(mc);
+        Chess.render(mc);
+        Utilities.render(mc, delta);
+        dev.overvisuals.model.ModelSkin.render(mc, delta);
+    }
+
+    public static void flush(WorldRenderContext context) {
+        if (context.matrixStack() == null || context.consumers() == null) return;
+        dev.overvisuals.model.BBRender.flush(context.matrixStack(), context.consumers());
+        try {
+            Pet.draw(MinecraftClient.getInstance(), dev.overvisuals.cos.Cos.copy(context.matrixStack()), context.consumers(),
+                    context.tickCounter().getTickProgress(false));
+        } catch (Throwable t) {
+            dev.overvisuals.cos.Cos.warn(t);
+        }
+    }
+
+    /**
+     * Эффекты рисуются в самом конце кадра, после воды, льда, стекла и других прозрачных блоков:
+     * иначе прозрачные блоки рисовались поверх и "просвечивали" сквозь круги, ESP и частицы.
+     */
+    public static void flushLate(WorldRenderContext context) {
+        VertexConsumerProvider.Immediate imm = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+        MatrixStack matrices = new MatrixStack();
+        Mesh.flush(matrices, imm);
+        WorldText.flush(matrices, imm);
+        imm.draw();
+    }
+
+    private static void targetEsp(LivingEntity t, Vec3d base, float delta) {
+        Module m = Modules.TARGET_ESP;
+        int color = m.color();
+        float time = clock * m.f("speed"), size = m.f("size");
+        double h = t.getHeight(), r = Math.max(0.45, t.getWidth()) * 1.15;
+        switch (m.i("mode")) {
+            case 0 -> { // вертикальные кристаллы
+                for (int i = 0; i < 8; i++) {
+                    double a = time * 0.9 + i * Math.PI * 2 / 8;
+                    double y = h * (0.2 + 0.65 * ((i * 0.618) % 1.0)) + Math.sin(time * 2 + i) * 0.06;
+                    Vec3d c = base.add(Math.cos(a) * r, y, Math.sin(a) * r);
+                    crystal(c, time * 1.5 + i, 0.2 * size, 0.065 * size, color);
+                }
+            }
+            case 1 -> EspModes.ghosts(base, h, r, time, size, color, t.hurtTime); // призраки: потоки светящихся частиц
+            case 2 -> scan(base, ModelCapture.capture(t, delta), time, size, color); // по самой модели
+            case 4 -> EspModes.glow(base, ModelCapture.capture(t, delta), time, size, color);
+            case 5 -> EspModes.cards(base, h, r, time, size, color);
+            case 6 -> EspModes.atom(base, h, r, time, size, color);
+            case 7 -> EspModes.hearts(base, h, r, time, size, color);
+            case 8 -> EspModes.square(base, h, t.getWidth(), time, size, color, t.hurtTime);
+            case 9 -> GlowAura.target(t, delta, color, size);
+            default -> { // круг вверх-вниз со следом (режим 3)
+                double wave = (Math.sin(time * 2.4) + 1) / 2;
+                double y = h * wave;
+                double trail = -Math.cos(time * 2.4) * 0.45;
+                Mesh.ring(base.add(0, y, 0), r * 0.75 * size, 0.018, trail, color, 0.95f);
+            }
+        }
+    }
+
+    /** Один цельный кристалл: насыщенные грани, собственный свет и мягкое сияние без контуров. */
+    private static void crystal(Vec3d c, double spin, double len, double wid, int color) {
+        Vec3d[] mid = new Vec3d[4];
+        for (int i = 0; i < 4; i++) {
+            double a = spin + i * Math.PI / 2;
+            mid[i] = c.add(Math.cos(a) * wid, 0, Math.sin(a) * wid);
+        }
+        Vec3d top = c.add(0, len, 0), bottom = c.add(0, -len, 0);
+        for (int i = 0; i < 4; i++) {
+            Vec3d a = mid[i], b = mid[(i + 1) % 4];
+            int upper = shade(color, i % 2 == 0 ? 1f : 0.82f);
+            int lower = shade(color, i % 2 == 0 ? 0.8f : 0.65f);
+            Mesh.solid(top, a, b, top, upper);
+            Mesh.solid(bottom, b, a, bottom, lower);
+            int light = Mesh.alpha(color, 0.5f), tip = Mesh.alpha(color, 0.9f);
+            Mesh.glow(top, a, b, top, tip, light, light, tip);
+            Mesh.glow(bottom, b, a, bottom, tip, light, light, tip);
+        }
+        // сияние: плавно гаснущий вытянутый ореол
+        int n = 24, in = Mesh.alpha(color, 0.38f), out = Mesh.alpha(color, 0);
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * i / n, b = Math.PI * 2 * (i + 1) / n;
+            Vec3d p = c.add(Mesh.right().multiply(Math.cos(a) * wid * 3.2)).add(Mesh.up().multiply(Math.sin(a) * len * 1.9));
+            Vec3d q = c.add(Mesh.right().multiply(Math.cos(b) * wid * 3.2)).add(Mesh.up().multiply(Math.sin(b) * len * 1.9));
+            Mesh.glow(c, p, q, c, in, out, out, in);
+        }
+    }
+
+    /** Смешивает цвет с белым. */
+    private static int mix(int c, float k) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return 0xFF000000 | ((int) (r + (255 - r) * k) << 16) | ((int) (g + (255 - g) * k) << 8)
+                | (int) (b + (255 - b) * k);
+    }
+
+    private static int shade(int c, float k) {
+        return 0xFF000000 | ((int) (((c >> 16) & 255) * k) << 16) | ((int) (((c >> 8) & 255) * k) << 8)
+                | (int) ((c & 255) * k);
+    }
+
+    /** Сканер: светящаяся полоса по граням модели (предметы в руках не учитываются). */
+    private static void scan(Vec3d base, List<ModelCapture.Part> parts, float time, float size, int color) {
+        List<Vec3d[]> quads = new ArrayList<>();
+        double min = Double.MAX_VALUE, max = -Double.MAX_VALUE;
+        for (ModelCapture.Part part : parts) {
+            if (part.layer().toString().contains("item")) continue;
+            for (ModelCapture.Vertex[] q : part.quads()) {
+                Vec3d[] p = {q[0].pos(), q[1].pos(), q[2].pos(), q[3].pos()};
+                for (Vec3d v : p) {
+                    min = Math.min(min, v.y);
+                    max = Math.max(max, v.y);
+                }
+                quads.add(p);
+            }
+        }
+        if (quads.isEmpty()) return;
+        float phase = (time * 0.7f) % 2f;
+        boolean down = phase <= 1f; // туда и обратно
+        double y = max - (max - min) * (down ? phase : 2f - phase);
+        double trail = 0.45 * size;
+        Vec3d camera = Mesh.camera();
+        for (Vec3d[] q : quads) {
+            List<Vec3d> poly = clip(clip(List.of(q), down ? y : y - trail, true), down ? y + trail : y, false);
+            if (poly.size() >= 3) {
+                Vec3d[] p = new Vec3d[poly.size()];
+                int[] col = new int[p.length];
+                for (int i = 0; i < p.length; i++) {
+                    Vec3d v = poly.get(i);
+                    col[i] = Mesh.alpha(color, (float) (0.65 * (1 - Math.abs(v.y - y) / trail)));
+                    p[i] = lift(base.add(v), camera);
+                }
+                for (int i = 1; i + 1 < p.length; i++) {
+                    Mesh.glow(p[0], p[i], p[i + 1], p[0], col[0], col[i], col[i + 1], col[0]);
+                }
+            }
+            Vec3d first = null;
+            for (int i = 0; i < 4; i++) {
+                Vec3d a = q[i], b = q[(i + 1) % 4];
+                if ((a.y - y) * (b.y - y) >= 0) continue;
+                Vec3d hit = a.add(b.subtract(a).multiply((y - a.y) / (b.y - a.y)));
+                if (first == null) first = hit;
+                else {
+                    Mesh.line(lift(base.add(first), camera), lift(base.add(hit), camera), 0.022 * size,
+                            Mesh.alpha(color, 1), true);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static Vec3d lift(Vec3d p, Vec3d camera) {
+        Vec3d d = camera.subtract(p);
+        return d.lengthSquared() < 1e-6 ? p : p.add(d.normalize().multiply(0.01));
+    }
+
+    private static List<Vec3d> clip(List<Vec3d> poly, double y, boolean keepAbove) {
+        List<Vec3d> out = new ArrayList<>();
+        for (int i = 0; i < poly.size(); i++) {
+            Vec3d a = poly.get(i), b = poly.get((i + 1) % poly.size());
+            boolean inA = keepAbove ? a.y >= y : a.y <= y;
+            boolean inB = keepAbove ? b.y >= y : b.y <= y;
+            if (inA) out.add(a);
+            if (inA != inB) out.add(a.add(b.subtract(a).multiply((y - a.y) / (b.y - a.y))));
+        }
+        return out;
+    }
+
+    /** 3D-копии: одна поза раз в заданное число миллисекунд. */
+    private static void modelTrail(MinecraftClient mc, float delta, Vec3d me, int color, float alpha,
+                                   float life, boolean firstPerson) {
+        if (current.matrixStack() == null || current.consumers() == null) return;
+        long now = System.currentTimeMillis();
+        Snapshot last = MODELS.peekLast();
+        boolean due = last == null || now - last.time >= Modules.TRAILS.i("interval")
+                && last.pos.distanceTo(me) > 0.1;
+        if (due) {
+            MODELS.addLast(new Snapshot(me, ModelCapture.capture(mc.player, delta), now));
+            if (MODELS.size() > 60) MODELS.removeFirst();
+        }
+        for (Snapshot s : MODELS) {
+            if (s.pos.distanceTo(me) < (firstPerson ? 1.4 : 0.6)) continue;
+            float f = alpha * Math.max(0, 1 - (now - s.time) / life);
+            if (f < 0.1f) continue;
+            ModelCapture.draw(current.matrixStack(), current.consumers(), s.parts, s.pos,
+                    Mesh.alpha(color, f), ModelCapture.plainOverlay());
+        }
+    }
+
+    private static void ambient(float dt) {
+        Module m = Modules.PARTICLES;
+        int mode = m.i("mode"), color = m.color();
+        float size = m.f("size"), speed = m.f("speed");
+        Iterator<Particle> it = AMBIENT.iterator();
+        while (it.hasNext()) {
+            Particle p = it.next();
+            p.age += dt;
+            if (p.age > p.life) {
+                it.remove();
+                continue;
+            }
+            p.pos = p.pos.add(p.vel.multiply(dt * speed));
+            float fade = Math.min(1, p.age) * Math.min(1, p.life - p.age);
+            if (mode == 0) {
+                Mesh.orb(p.pos, 0.11 * size, color, fade);
+            } else if (mode == 1) {
+                snowflake(p.pos, 0.1 * size, p.spin + p.age, Mesh.alpha(color, fade));
+            } else if (mode == 3) {
+                sakura(p, size, fade);
+            } else {
+                String text = m.get("text").text;
+                WorldText.billboard(text, p.pos, 0.28 * size, Mesh.alpha(color, Math.max(0.1f, fade)));
+            }
+        }
+    }
+
+    /** Лепесток сакуры: розовый, кружится и покачивается на ветру, с чуть более светлой серединкой. */
+    private static void sakura(Particle p, float size, float fade) {
+        double t = p.age, spin = p.spin + t * (1.4 + (p.spin % 1.0));
+        // покачивание из стороны в сторону поверх падения
+        Vec3d pos = p.pos.add(Math.sin(t * 1.7 + p.spin) * 0.35, 0, Math.cos(t * 1.3 + p.spin * 2) * 0.25);
+        double r = 0.12 * size, flip = 0.35 + 0.65 * Math.abs(Math.cos(t * 2.3 + p.spin));
+        Vec3d rt = Mesh.right(), up = Mesh.up();
+        double c = Math.cos(spin), s = Math.sin(spin);
+        Vec3d ax = rt.multiply(c * r).add(up.multiply(s * r));
+        Vec3d ay = up.multiply(c * r * 0.62 * flip).subtract(rt.multiply(s * r * 0.62 * flip));
+        int edge = Mesh.alpha(p.spin > 3.14f ? 0xFFFFB3CF : 0xFFFFC7DA, fade * 0.95f), mid = Mesh.alpha(0xFFFFE8F0, fade);
+        // форма лепестка: широкий у основания, с выемкой на кончике
+        Vec3d tipL = pos.add(ax).add(ay.multiply(0.35)), tipR = pos.add(ax).subtract(ay.multiply(0.35)), notch = pos.add(ax.multiply(0.8));
+        Vec3d base = pos.subtract(ax.multiply(0.9));
+        Mesh.solid(base, pos.add(ay), tipL, notch, edge, edge, edge, mid);
+        Mesh.solid(notch, tipR, pos.subtract(ay), base, mid, edge, edge, edge);
+        Mesh.solid(notch, tipL, pos.add(ay), base, mid, edge, edge, edge);
+        Mesh.solid(base, pos.subtract(ay), tipR, notch, edge, edge, edge, mid);
+    }
+
+    private static void snowflake(Vec3d c, double r, double spin, int color) {
+        for (int i = 0; i < 6; i++) {
+            double a = spin + i * Math.PI / 3;
+            Vec3d dir = Mesh.right().multiply(Math.cos(a)).add(Mesh.up().multiply(Math.sin(a)));
+            Vec3d tip = c.add(dir.multiply(r));
+            Mesh.line(c, tip, r * 0.12, color, true);
+            Vec3d joint = c.add(dir.multiply(r * 0.55));
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3d branch = Mesh.right().multiply(Math.cos(a + s * 0.8)).add(Mesh.up().multiply(Math.sin(a + s * 0.8)));
+                Mesh.line(joint, joint.add(branch.multiply(r * 0.32)), r * 0.09, color, true);
+            }
+        }
+    }
+
+    private static void hits(float dt) {
+        Module m = Modules.HIT_PARTICLES;
+        float size = m.f("size");
+        Iterator<Particle> it = HITS.iterator();
+        while (it.hasNext()) {
+            Particle p = it.next();
+            p.age += dt;
+            if (p.age > p.life) {
+                it.remove();
+                continue;
+            }
+            int color = p.color != 0 ? p.color : m.color();
+            float fade = Math.min(1, (p.life - p.age) * 2.5f);
+            if (p.kind == 2) { // вспышка в точке удара - в цвете частиц
+                float k = p.age / p.life, a = (1 - k) * (1 - k);
+                Mesh.puff(p.pos, 0.35 * size * (0.6 + k), color, a * 0.6f);
+                Mesh.orb(p.pos, 0.45 * size * (0.6 + k * 1.2), color, a);
+                continue;
+            }
+            if (p.kind == 1) {
+                damageText(p, color, size, fade, dt);
+                continue;
+            }
+            // искра: тормозит в воздухе, падает, оставляет росчерк своего цвета
+            p.vel = p.vel.multiply(Math.exp(-2.2 * dt)).add(0, -6.5 * dt, 0);
+            p.pos = p.pos.add(p.vel.multiply(dt));
+            Vec3d tail = p.pos.subtract(p.vel.multiply(0.045));
+            Mesh.softLine(tail, p.pos, 0.01 * size, 0.05 * size, Mesh.alpha(color, 0), Mesh.alpha(color, fade));
+            // плотное цветное ядро (видно и днём) + мягкое свечение того же цвета
+            Mesh.puff(p.pos, 0.055 * size, color, fade * 0.95f);
+            Mesh.orb(p.pos, 0.08 * size, color, fade * 0.7f);
+            float tw = (float) Math.max(0, Math.sin(p.age * 18 + p.spin));
+            if (tw > 0.85f) Mesh.spark(p.pos, 0.11 * size, color, (tw - 0.85f) * 6 * fade, p.spin);
+        }
+    }
+
+    /** Число урона: выпрыгивает с отскоком, без обводки и подложки; сильный удар - жёлтый, очень сильный - красный. */
+    private static void damageText(Particle p, int color, float size, float fade, float dt) {
+        p.vel = p.vel.add(0, -3 * dt, 0);
+        p.pos = p.pos.add(p.vel.multiply(dt));
+        float k = Math.min(1, p.age / 0.12f);
+        double pop = k < 1 ? k * 1.4 : 1 + 0.4 * Math.exp(-(p.age - 0.12) * 9) * Math.cos((p.age - 0.12) * 20);
+        double h = 0.3 * size * pop;
+        int c = p.amount >= 8 ? 0xFFFF4A3A : p.amount >= 4 ? 0xFFFFC23A : Fx.white(color, 0.15f);
+        Vec3d toCam = Mesh.camera().subtract(p.pos).normalize();
+        WorldText.billboard(p.text, p.pos.add(toCam.multiply(0.004)), h, Mesh.alpha(c, Math.max(0.1f, fade)));
+    }
+
+    private static void trails(MinecraftClient mc, float delta) {
+        Module m = Modules.TRAILS;
+        int color = m.color();
+        float alpha = m.f("alpha") / 100f;
+        long now = System.currentTimeMillis();
+        float life = m.f("life") * 1000;
+        mcPlayerHeight = mc.player.getHeight();
+        boolean firstPerson = mc.options.getPerspective().isFirstPerson();
+        Vec3d me = mc.player.getLerpedPos(delta);
+
+        if (m.i("mode") == 0) {
+            Step prev = null;
+            for (Step s : RIBBON) {
+                // последний отрезок заменяем на текущую позицию, чтобы лента не убегала вперёд
+                if (prev != null && s.pos.distanceTo(prev.pos) < 6 && s.time < now - 50
+                        && (!firstPerson || s.pos.distanceTo(me) > 0.8)) {
+                    float fa = alpha * Math.max(0, 1 - (now - prev.time) / life), fb = alpha * Math.max(0, 1 - (now - s.time) / life);
+                    fa *= fa > 0 ? 1 : 0;
+                    ribbon(prev, s, color, fa, fb, now);
+                }
+                prev = s;
+            }
+        } else if (m.i("mode") == 3) {
+            glowTrail(color, alpha, life, now, firstPerson, me);
+        } else if (m.i("mode") == 4) {
+            liquidTrail(color, alpha, life, now, firstPerson, me);
+        } else if (m.i("mode") == 5) {
+            vapourTrail(color, alpha, life, now, firstPerson, me);
+        } else if (m.i("mode") == 1) {
+            modelTrail(mc, delta, me, color, alpha, life, firstPerson);
+        } else {
+            for (Step s : PRINTS) {
+                float f = alpha * Math.max(0, 1 - (now - s.time) / (life * 3));
+                float yaw = (float) Math.toRadians(s.yaw);
+                double side = s.left ? 0.14 : -0.14;
+                // подошва и пятка: мягкие светящиеся пятна
+                Vec3d fw = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw)), rt = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
+                Vec3d foot = s.pos.add(0, 0.015, 0).add(rt.multiply(side));
+                Fx.groundGlow(foot.add(fw.multiply(0.09)), fw, 0.13, 0.075, color, f);
+                Fx.groundGlow(foot.add(fw.multiply(-0.13)), fw, 0.075, 0.065, color, f);
+            }
+        }
+    }
+
+    /** Светлая изогнутая лента (как полоса света за игроком) и всплывающие символы. */
+    private static void glowTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
+        int white = Fx.white(color, 0.75f);
+        // точки ленты; разрыв при телепорте
+        java.util.List<Vec3d> pts = new java.util.ArrayList<>();
+        java.util.List<Float> fades = new java.util.ArrayList<>();
+        Runnable flush = () -> {
+            glowRibbon(pts, fades, color, white);
+            pts.clear();
+            fades.clear();
+        };
+        Vec3d last = null;
+        for (Step s : RIBBON) {
+            if (last != null && s.pos.distanceTo(last) >= 6) flush.run();
+            last = s.pos;
+            if (firstPerson && s.pos.distanceTo(me) <= 0.8) continue;
+            double h = s.height * (0.48 + 0.06 * Math.sin(s.time / 180.0)); // лента слегка волнится по высоте
+            pts.add(s.pos.add(0, h, 0));
+            fades.add(alpha * Math.max(0, 1 - (now - s.time) / life));
+        }
+        flush.run();
+    }
+
+    /**
+     * "Вода": за игроком тянется прозрачная светящаяся струя жидкости. У игрока она плотная и почти белая,
+     * дальше - прозрачная, с более плотными краями (как у настоящей капли), бликом сверху, бегущими
+     * световыми переливами внутри, пузырьками и редкими каплями, которые срываются и падают.
+     * Форма привязана к самой жидкости (к возрасту точки), поэтому течёт плавно, а не скачет.
+     */
+    private static void liquidTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
+        java.util.List<Vec3d> pts = new java.util.ArrayList<>();
+        java.util.List<Float> fades = new java.util.ArrayList<>();
+        java.util.List<Double> ages = new java.util.ArrayList<>();
+        Vec3d last = null;
+        for (Step s : RIBBON) {
+            if (last != null && s.pos.distanceTo(last) >= 6) {
+                pts.clear();
+                fades.clear();
+                ages.clear();
+            }
+            last = s.pos;
+            pts.add(s.pos.add(0, s.height * 0.5, 0));
+            float k = Math.max(0, 1 - (now - s.time) / life);
+            fades.add(alpha * (float) (k * k * (3 - 2 * k))); // мягкое затухание к хвосту
+            ages.add((now - s.time) / 1000.0);
+        }
+        // голова - текущая (сглаженная по кадрам) позиция игрока
+        if (!pts.isEmpty() && mcPlayerHeight > 0) {
+            Vec3d head = me.add(0, mcPlayerHeight * 0.5, 0);
+            if (head.squaredDistanceTo(pts.get(pts.size() - 1)) > 1e-4) {
+                pts.add(head);
+                fades.add(alpha);
+                ages.add(0.0);
+            }
+        }
+        java.util.Collections.reverse(pts); // от игрока к хвосту
+        java.util.Collections.reverse(fades);
+        java.util.Collections.reverse(ages);
+        liquid(pts, fades, ages, color, now, firstPerson, me);
+        drops(color, alpha, now);
+    }
+
+    private static float mcPlayerHeight = 1.8f;
+
+    // ---------- Glass Vapour ----------
+
+    /** Клуб стеклянного пара или стеклянная чешуйка, сорвавшаяся с него. */
+    private static final class Vapour {
+        Vec3d pos, vel;
+        long born;
+        float life, size, spin, spinV;
+        boolean shard;
+    }
+
+    private static final Deque<Vapour> VAPOUR = new ArrayDeque<>();
+
+    /** Пар отрывается от тела игрока; чем быстрее движение, тем гуще шлейф. */
+    private static void spawnVapour(net.minecraft.entity.player.PlayerEntity player, long now) {
+        Step prev = RIBBON.size() > 1 ? ((ArrayDeque<Step>) RIBBON).toArray(new Step[0])[RIBBON.size() - 2] : null;
+        double speed = prev == null ? 0 : prev.pos.distanceTo(new Vec3d(player.getX(), player.getY(), player.getZ()));
+        int n = speed > 0.05 ? 2 : RND.nextFloat() < 0.35f ? 1 : 0;
+        float lifeK = Modules.TRAILS.f("life") / 1.5f;
+        for (int i = 0; i < n && VAPOUR.size() < 160; i++) {
+            Vapour v = new Vapour();
+            double a = RND.nextDouble() * Math.PI * 2, r = 0.18 + RND.nextDouble() * 0.12;
+            v.pos = new Vec3d(player.getX() + Math.cos(a) * r, player.getY() + 0.15 + RND.nextDouble() * player.getHeight() * 0.85,
+                    player.getZ() + Math.sin(a) * r);
+            v.vel = new Vec3d(Math.cos(a) * 0.12 + RND.nextGaussian() * 0.05, 0.18 + RND.nextDouble() * 0.2, Math.sin(a) * 0.12 + RND.nextGaussian() * 0.05);
+            v.born = now;
+            v.life = (1100 + RND.nextInt(900)) * lifeK;
+            v.size = 0.1f + RND.nextFloat() * 0.08f;
+            v.spin = RND.nextFloat() * 6.28f;
+            v.spinV = (RND.nextFloat() - 0.5f) * 5;
+            v.shard = RND.nextFloat() < 0.22f;
+            VAPOUR.addLast(v);
+        }
+        while (!VAPOUR.isEmpty() && VAPOUR.peekFirst().born + VAPOUR.peekFirst().life < now) VAPOUR.removeFirst();
+    }
+
+    /**
+     * "Glass Vapour": за игроком тает шлейф из прозрачного стеклянного пара. Каждый клуб - матовое молочное облачко
+     * со светлой стеклянной кромкой и бликом сверху-слева; клубы растут, поднимаются и растворяются.
+     * Между ними тонкая светлая струя, а иногда срываются крошечные стеклянные чешуйки, которые вращаются и блестят.
+     */
+    private static void vapourTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
+        int frost = Fx.white(color, 0.7f), rim = Fx.white(color, 0.9f);
+        // тонкая струя пара по пути игрока
+        Step prev = null;
+        for (Step s : RIBBON) {
+            if (prev != null && s.pos.distanceTo(prev.pos) < 6 && !(firstPerson && s.pos.distanceTo(me) < 1.2)) {
+                float fa = alpha * 0.35f * Math.max(0, 1 - (now - prev.time) / life), fb = alpha * 0.35f * Math.max(0, 1 - (now - s.time) / life);
+                double ha = prev.height * 0.55 + 0.05 * Math.sin(prev.time / 210.0), hb = s.height * 0.55 + 0.05 * Math.sin(s.time / 210.0);
+                Mesh.softLine(prev.pos.add(0, ha, 0), s.pos.add(0, hb, 0), 0.22 * fa / Math.max(0.01f, alpha * 0.35f) + 0.04, 0.22 * fb / Math.max(0.01f, alpha * 0.35f) + 0.04,
+                        Mesh.alpha(frost, fa), Mesh.alpha(frost, fb));
+            }
+            prev = s;
+        }
+        Vec3d cam = Mesh.camera();
+        for (Vapour v : VAPOUR) {
+            float t = (now - v.born) / v.life;
+            if (t >= 1 || t < 0) continue;
+            double sec = (now - v.born) / 1000.0;
+            // пар тормозит и всплывает
+            Vec3d p = v.pos.add(v.vel.multiply(1.6 * (1 - Math.exp(-sec / 1.6)))).add(0, 0.05 * Math.sin(sec * 3 + v.spin), 0);
+            if (firstPerson && p.squaredDistanceTo(cam) < 0.9) continue;
+            float in = Math.min(1, t * 6), out = 1 - t;
+            float a = alpha * in * out * out;
+            if (a < 0.01f) continue;
+            if (v.shard) {
+                // стеклянная чешуйка: тонкий треугольник с яркой кромкой, вращается и вспыхивает бликом
+                double ang = v.spin + v.spinV * sec, s = 0.05 + 0.02 * Math.sin(v.spin);
+                Vec3d[] pt = new Vec3d[3];
+                for (int k = 0; k < 3; k++) {
+                    double u = ang + k * 2.1 + (k == 1 ? 0.35 : 0);
+                    pt[k] = p.add(Mesh.right().multiply(Math.cos(u) * s)).add(Mesh.up().multiply(Math.sin(u) * s * (0.4 + 0.6 * Math.abs(Math.cos(ang)))));
+                }
+                int body = Mesh.alpha(frost, a * 0.45f), edge = Mesh.alpha(rim, a);
+                Mesh.glow(pt[0], pt[1], pt[2], pt[2], edge, body, edge, edge);
+                float glint = (float) Math.pow(Math.max(0, Math.cos(ang * 2)), 12);
+                if (glint > 0.05f) Mesh.spark(p, 0.09, 0xFFFFFF, a * glint, ang);
+                continue;
+            }
+            double r = v.size * (1.2 + t * 3.2);
+            // матовое тело пара (обычное смешивание, поэтому мягкое и молочное)
+            Mesh.puff(p, r * 1.25, frost, a * 0.3f);
+            Mesh.puff(p.add(Mesh.up().multiply(r * 0.15)), r * 0.75, Fx.white(color, 0.85f), a * 0.3f);
+            Mesh.orb(p, r * 0.9, color, a * 0.18f);
+            // стеклянная кромка и блик
+            Mesh.glowRingFacing(p, r * 0.92, r * 0.08, rim, a * 0.22f * (1 - t));
+            Vec3d hl = p.add(Mesh.right().multiply(-r * 0.38)).add(Mesh.up().multiply(r * 0.42));
+            Mesh.orb(hl, r * 0.28, 0xFFFFFF, a * 0.45f);
+        }
+    }
+
+    /** Капли, срывающиеся с хвоста жидкости. */
+    private record Drop(Vec3d pos, Vec3d vel, long born, double size) {}
+    private static final Deque<Drop> DROPS = new ArrayDeque<>();
+
+    private static void spawnDrop(long now) {
+        if (RIBBON.size() < 6 || DROPS.size() > 24 || RND.nextFloat() > 0.22f) return;
+        int i = 2 + RND.nextInt(RIBBON.size() - 3), k = 0;
+        for (Step s : RIBBON) if (k++ == i) {
+            DROPS.addLast(new Drop(s.pos.add(RND.nextGaussian() * 0.12, s.height * (0.38 + RND.nextDouble() * 0.15), RND.nextGaussian() * 0.12),
+                    new Vec3d(RND.nextGaussian() * 0.15, -0.2 - RND.nextDouble() * 0.3, RND.nextGaussian() * 0.15), now, 0.03 + RND.nextDouble() * 0.03));
+            break;
+        }
+    }
+
+    private static void drops(int color, float alpha, long now) {
+        while (!DROPS.isEmpty() && DROPS.peekFirst().born < now - 1400) DROPS.removeFirst();
+        for (Drop d : DROPS) {
+            double t = (now - d.born) / 1000.0;
+            Vec3d p = d.pos.add(d.vel.multiply(t)).add(0, -4.9 * t * t, 0);
+            float a = (float) (alpha * Math.min(1, t * 8) * Math.max(0, 1 - t / 1.4));
+            if (a < 0.02f || p.squaredDistanceTo(Mesh.camera()) < 1.0) continue;
+            double stretch = 1 + Math.min(1.5, t * 2.2); // падая, капля вытягивается
+            Vec3d up = new Vec3d(0, d.size * stretch, 0);
+            Vec3d rt = Mesh.right().multiply(d.size);
+            int body = Mesh.alpha(Fx.white(color, 0.55f), a * 0.55f), edge = Mesh.alpha(Fx.white(color, 0.8f), a * 0.85f);
+            for (int i = 0; i < 10; i++) {
+                double u0 = Math.PI * 2 * i / 10, u1 = Math.PI * 2 * (i + 1) / 10;
+                Vec3d e0 = p.add(rt.multiply(Math.cos(u0))).add(up.multiply(Math.sin(u0))), e1 = p.add(rt.multiply(Math.cos(u1))).add(up.multiply(Math.sin(u1)));
+                Mesh.solid(p, p, e1, e0, body, body, edge, edge);
+                Mesh.solid(e0, e1, p, p, edge, edge, body, body);
+            }
+            Mesh.glowRingFacing(p, d.size * 1.05, d.size * 0.35, Fx.white(color, 0.85f), a * 0.7f);
+            Mesh.orb(p.add(rt.multiply(-0.3)).add(up.multiply(0.35)), d.size * 0.5, 0xFFFFFF, a * 0.8f);
+        }
+    }
+
+    private static double smoothstep(double e0, double e1, double x) {
+        double t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+    }
+
+    private static void liquid(java.util.List<Vec3d> pts, java.util.List<Float> fades, java.util.List<Double> ages, int color, long now,
+                               boolean firstPerson, Vec3d me) {
+        int n = pts.size();
+        if (n < 2) return;
+        // сглаженная кривая (Catmull-Rom, по 6 отрезков на шаг)
+        java.util.List<Vec3d> q = new java.util.ArrayList<>();
+        java.util.List<Float> f = new java.util.ArrayList<>();
+        java.util.List<Double> ag = new java.util.ArrayList<>();
+        for (int i = 0; i + 1 < n; i++) {
+            Vec3d p0 = pts.get(Math.max(0, i - 1)), p1 = pts.get(i), p2 = pts.get(i + 1), p3 = pts.get(Math.min(n - 1, i + 2));
+            for (int k = i == 0 ? 0 : 1; k <= 6; k++) {
+                double t = k / 6.0, t2 = t * t, t3 = t2 * t;
+                Vec3d v = p0.multiply(-0.5 * t3 + t2 - 0.5 * t).add(p1.multiply(1.5 * t3 - 2.5 * t2 + 1))
+                        .add(p2.multiply(-1.5 * t3 + 2 * t2 + 0.5 * t)).add(p3.multiply(0.5 * t3 - 0.5 * t2));
+                if (!q.isEmpty() && q.get(q.size() - 1).squaredDistanceTo(v) < 2.5e-4) continue;
+                q.add(v);
+                f.add((float) (fades.get(i) + (fades.get(i + 1) - fades.get(i)) * t));
+                ag.add(ages.get(i) + (ages.get(i + 1) - ages.get(i)) * t);
+            }
+        }
+        int m = q.size();
+        if (m < 3) return;
+        double[] u = new double[m];
+        for (int k = 1; k < m; k++) u[k] = u[k - 1] + q.get(k).distanceTo(q.get(k - 1));
+        double total = u[m - 1];
+        if (total < 0.15) return;
+        double time = now / 1000.0;
+        Vec3d cam = Mesh.camera();
+        // поперечное направление к камере, сглаженное вдоль ленты (без рывков на поворотах)
+        Vec3d[] side = new Vec3d[m];
+        Vec3d prevSide = new Vec3d(0, 1, 0);
+        for (int k = 0; k < m; k++) {
+            Vec3d tan = q.get(Math.min(m - 1, k + 1)).subtract(q.get(Math.max(0, k - 1)));
+            Vec3d sd = tan.crossProduct(cam.subtract(q.get(k)));
+            Vec3d s0 = sd.lengthSquared() < 1e-9 ? prevSide : sd.normalize();
+            if (k > 0 && s0.dotProduct(prevSide) < 0) s0 = s0.multiply(-1);
+            side[k] = k == 0 ? s0 : prevSide.multiply(0.35).add(s0.multiply(0.65)).normalize();
+            prevSide = side[k];
+        }
+        // контур: толщина медленно "дышит" вместе с жидкостью (фаза по возрасту точки), с мягкими перетяжками
+        double front = Math.min(0.3, total * 0.22), cap = Math.min(0.8, total * 0.32);
+        Vec3d[] c = new Vec3d[m], top = new Vec3d[m], bot = new Vec3d[m];
+        double[] w = new double[m];
+        for (int k = 0; k < m; k++) {
+            double x = u[k], age = ag.get(k);
+            double grow = 0.45 + 0.55 * smoothstep(0, 1.2, x);
+            double blob = 1 + 0.24 * Math.sin(age * 3.2 - time * 1.1 + 0.6) + 0.1 * Math.sin(age * 7.1 - time * 1.9)
+                    + 0.05 * Math.sin(age * 13.0 + time * 2.3);
+            double r = 0.34 * grow * Math.max(0.45, blob) * (0.75 + 0.25 * f.get(k) / Math.max(0.05f, f.get(0)));
+            if (x < front) r *= Math.sqrt(Math.max(0, 1 - Math.pow((front - x) / front, 2))) * 0.8 + 0.2;
+            if (x > total - cap) r *= Math.sqrt(Math.max(0, 1 - Math.pow((x - (total - cap)) / cap, 2)));
+            w[k] = r;
+            double settle = smoothstep(0, 1.0, x);
+            double sway = 0.05 * Math.sin(age * 2.4 - time * 0.8) * settle;
+            double sag = -0.06 * smoothstep(0.3, 2.5, age) + 0.03 * Math.sin(age * 1.9 - time * 0.7) * settle; // хвост чуть оседает
+            c[k] = q.get(k).add(side[k].multiply(sway)).add(0, sag, 0);
+            top[k] = c[k].add(side[k].multiply(r));
+            bot[k] = c[k].subtract(side[k].multiply(r));
+        }
+        int deep = Fx.white(color, 0.25f), body = Fx.white(color, 0.5f), rim = Fx.white(color, 0.78f);
+        Vec3d mid = me.add(0, mcPlayerHeight * 0.5, 0);
+        // поперечный профиль: доля радиуса -> непрозрачность (тонкая середина, плотные края - как у капли воды)
+        double[] prof = {0, 0.45, 0.78, 0.93, 1.0};
+        float[] dens = {0.16f, 0.2f, 0.32f, 0.5f, 0.62f};
+        for (int k = 0; k + 1 < m; k++) {
+            if (firstPerson && c[k].distanceTo(mid) < 0.9) continue;
+            float fa = f.get(k), fb = f.get(k + 1);
+            if (fa <= 0.01f && fb <= 0.01f) continue;
+            float hotA = (float) Math.pow(Math.max(0, 1 - u[k] / 1.3), 2), hotB = (float) Math.pow(Math.max(0, 1 - u[k + 1] / 1.3), 2);
+            int colA = Fx.white(body, hotA * 0.8f), colB = Fx.white(body, hotB * 0.8f);
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                Vec3d da = side[k].multiply(sgn * w[k]), db = side[k + 1].multiply(sgn * w[k + 1]);
+                // 1) тело жидкости (обычное смешивание - видно и днём)
+                for (int j = 0; j + 1 < prof.length; j++) {
+                    Vec3d a0 = c[k].add(da.multiply(prof[j])), b0 = c[k + 1].add(db.multiply(prof[j]));
+                    Vec3d a1 = c[k].add(da.multiply(prof[j + 1])), b1 = c[k + 1].add(db.multiply(prof[j + 1]));
+                    int ca0 = Mesh.alpha(colA, fa * (dens[j] + 0.6f * hotA)), cb0 = Mesh.alpha(colB, fb * (dens[j] + 0.6f * hotB));
+                    int ca1 = Mesh.alpha(colA, fa * (dens[j + 1] + 0.55f * hotA)), cb1 = Mesh.alpha(colB, fb * (dens[j + 1] + 0.55f * hotB));
+                    Mesh.solid(a0, b0, b1, a1, ca0, cb0, cb1, ca1);
+                    Mesh.solid(a1, b1, b0, a0, ca1, cb1, cb0, ca0);
+                }
+                // 2) свечение толщи: сильнее к краям
+                Vec3d ma = c[k].add(da.multiply(0.6)), mb = c[k + 1].add(db.multiply(0.6));
+                Mesh.glow(c[k], c[k + 1], mb, ma, Mesh.alpha(deep, fa * (0.05f + 0.6f * hotA)), Mesh.alpha(deep, fb * (0.05f + 0.6f * hotB)),
+                        Mesh.alpha(deep, fb * (0.1f + 0.5f * hotB)), Mesh.alpha(deep, fa * (0.1f + 0.5f * hotA)));
+                Mesh.glow(ma, mb, top(c[k + 1], db), top(c[k], da), Mesh.alpha(deep, fa * (0.1f + 0.5f * hotA)),
+                        Mesh.alpha(deep, fb * (0.1f + 0.5f * hotB)), Mesh.alpha(rim, fb * (0.35f + 0.45f * hotB)), Mesh.alpha(rim, fa * (0.35f + 0.45f * hotA)));
+                // 3) кромка: тонкая яркая линия поверхностного натяжения и мягкий ореол наружу
+                Vec3d ea = c[k].add(da), eb = c[k + 1].add(db);
+                Vec3d ia = c[k].add(da.multiply(0.9)), ib = c[k + 1].add(db.multiply(0.9));
+                Vec3d oa = ea.add(side[k].multiply(sgn * 0.09)), ob = eb.add(side[k + 1].multiply(sgn * 0.09));
+                Mesh.glow(ia, ib, eb, ea, Mesh.alpha(rim, fa * 0.12f), Mesh.alpha(rim, fb * 0.12f),
+                        Mesh.alpha(0xFFFFFF, fb * 0.8f), Mesh.alpha(0xFFFFFF, fa * 0.8f));
+                Mesh.glow(ea, eb, ob, oa, Mesh.alpha(rim, fa * 0.5f), Mesh.alpha(rim, fb * 0.5f), Mesh.alpha(color, 0), Mesh.alpha(color, 0));
+            }
+            // 4) блик: светлая полоса у верхнего края, рвётся и течёт вместе с жидкостью
+            double ga = ag.get(k), gb = ag.get(k + 1);
+            float sa = (float) Math.max(0, Math.sin(ga * 5.0 - time * 0.6) * 0.6 + 0.4), sb = (float) Math.max(0, Math.sin(gb * 5.0 - time * 0.6) * 0.6 + 0.4);
+            Vec3d ha0 = c[k].add(side[k].multiply(w[k] * 0.48)), hb0 = c[k + 1].add(side[k + 1].multiply(w[k + 1] * 0.48));
+            Vec3d ha1 = c[k].add(side[k].multiply(w[k] * 0.7)), hb1 = c[k + 1].add(side[k + 1].multiply(w[k + 1] * 0.7));
+            Vec3d hm0 = ha0.add(ha1).multiply(0.5), hm1 = hb0.add(hb1).multiply(0.5);
+            int hl = 0xFFFFFF;
+            Mesh.glow(ha0, hb0, hm1, hm0, Mesh.alpha(hl, 0), Mesh.alpha(hl, 0), Mesh.alpha(hl, fb * 0.55f * sb), Mesh.alpha(hl, fa * 0.55f * sa));
+            Mesh.glow(hm0, hm1, hb1, ha1, Mesh.alpha(hl, fa * 0.55f * sa), Mesh.alpha(hl, fb * 0.55f * sb), Mesh.alpha(hl, 0), Mesh.alpha(hl, 0));
+            // 5) переливы внутри: мягкие световые волны бегут от игрока к хвосту
+            float ca = (float) Math.pow(Math.max(0, Math.sin(ga * 6.0 - time * 3.0)), 6), cb = (float) Math.pow(Math.max(0, Math.sin(gb * 6.0 - time * 3.0)), 6);
+            if (ca + cb > 0.02f) {
+                Vec3d la = c[k].add(side[k].multiply(-w[k] * 0.55)), lb = c[k + 1].add(side[k + 1].multiply(-w[k + 1] * 0.55));
+                Vec3d ra = c[k].add(side[k].multiply(w[k] * 0.4)), rb = c[k + 1].add(side[k + 1].multiply(w[k + 1] * 0.4));
+                Mesh.glow(la, lb, rb, ra, Mesh.alpha(rim, fa * 0.22f * ca), Mesh.alpha(rim, fb * 0.22f * cb),
+                        Mesh.alpha(rim, fb * 0.22f * cb), Mesh.alpha(rim, fa * 0.22f * ca));
+            }
+        }
+        // пузырьки: медленно всплывают и уплывают с жидкостью
+        java.util.Random r = new java.util.Random(91);
+        int bubbles = (int) Math.min(14, total * 3);
+        for (int i = 0; i < bubbles; i++) {
+            double base = r.nextDouble(), speed = 0.08 + r.nextDouble() * 0.12, side0 = r.nextDouble() * 1.6 - 0.8, rad = 0.016 + r.nextDouble() * 0.018;
+            double x = (base * total + time * speed) % total;
+            int k = 0;
+            while (k + 1 < m && u[k + 1] < x) k++;
+            if (firstPerson && c[k].distanceTo(mid) < 1.2) continue;
+            double rise = ((time * 0.25 + base) % 1.0);
+            Vec3d p = c[k].add(side[k].multiply(w[k] * Math.max(-0.75, Math.min(0.75, side0 + rise * 0.6 - 0.3))));
+            float a = f.get(k) * 0.5f * (float) Math.sin(Math.PI * rise);
+            if (a > 0.02f) {
+                Mesh.glowRingFacing(p, rad, rad * 0.45, Fx.white(color, 0.85f), a);
+                Mesh.orb(p.add(Mesh.right().multiply(-rad * 0.35)).add(Mesh.up().multiply(rad * 0.35)), rad * 0.5, 0xFFFFFF, a * 0.9f);
+            }
+        }
+    }
+
+    private static Vec3d top(Vec3d c, Vec3d d) { return c.add(d); }
+
+    /** Всплывающие символы у трейла (снежинка, звезда, молния, сердце). */
+    private static void symbols(int color, float alpha, long now) {
+        int white = Fx.white(color, 0.75f);
+        for (Symbol sy : SYMBOLS) {
+            double t = (now - sy.born) / 1000.0;
+            float a = (float) (alpha * 1.6 * Math.min(1, t * 6) * Math.max(0, 1 - t / 1.8));
+            if (a <= 0.01) continue;
+            Vec3d c = sy.pos.add(sy.vel.multiply(t));
+            if (c.squaredDistanceTo(Mesh.camera()) < 2.25) continue;
+            double r = 0.11, spin = sy.spin + t * 1.5;
+            switch (sy.kind) {
+                case 0 -> Fx.snowflake(c, r, spin, white, a);
+                case 1 -> star(c, r, spin, white, a);
+                case 2 -> bolt(c, r, white, a);
+                default -> heart(c, r, Fx.white(color, 0.4f), a);
+            }
+        }
+    }
+
+    /**
+     * Плавная кривая (Catmull-Rom) через точки, по 4 отрезка на шаг, одной сплошной полосой, повёрнутой к камере:
+     * мягкое свечение, светлая полоса и белая середина. Края прозрачные, середина яркая.
+     */
+    private static void glowRibbon(java.util.List<Vec3d> pts, java.util.List<Float> fades, int color, int white) {
+        int n = pts.size();
+        if (n < 2) return;
+        java.util.List<Vec3d> q = new java.util.ArrayList<>();
+        java.util.List<Float> f = new java.util.ArrayList<>();
+        for (int i = 0; i + 1 < n; i++) {
+            Vec3d p0 = pts.get(Math.max(0, i - 1)), p1 = pts.get(i), p2 = pts.get(i + 1), p3 = pts.get(Math.min(n - 1, i + 2));
+            for (int k = i == 0 ? 0 : 1; k <= 4; k++) {
+                double t = k / 4.0, t2 = t * t, t3 = t2 * t;
+                Vec3d v = p0.multiply(-0.5 * t3 + t2 - 0.5 * t).add(p1.multiply(1.5 * t3 - 2.5 * t2 + 1))
+                        .add(p2.multiply(-1.5 * t3 + 2 * t2 + 0.5 * t)).add(p3.multiply(0.5 * t3 - 0.5 * t2));
+                if (!q.isEmpty() && q.get(q.size() - 1).squaredDistanceTo(v) < 1e-5) continue;
+                q.add(v);
+                f.add((float) (fades.get(i) + (fades.get(i + 1) - fades.get(i)) * t));
+            }
+        }
+        int m = q.size();
+        if (m < 2) return;
+        Vec3d cam = Mesh.camera();
+        Vec3d[] side = new Vec3d[m];
+        Vec3d last = new Vec3d(0, 1, 0);
+        for (int k = 0; k < m; k++) {
+            Vec3d tan = q.get(Math.min(m - 1, k + 1)).subtract(q.get(Math.max(0, k - 1)));
+            Vec3d sd = tan.crossProduct(cam.subtract(q.get(k)));
+            side[k] = sd.lengthSquared() < 1e-9 ? last : sd.normalize();
+            if (side[k].dotProduct(last) < 0 && k > 0) side[k] = side[k].multiply(-1); // без перекручивания
+            last = side[k];
+        }
+        double[] widths = {0.30, 0.10, 0.035};
+        int[] colors = {color, white, 0xFFFFFFFF};
+        float[] mul = {0.35f, 1f, 1f};
+        for (int l = 0; l < 3; l++) {
+            for (int k = 0; k + 1 < m; k++) {
+                Vec3d a = q.get(k), b = q.get(k + 1);
+                int ca = Mesh.alpha(colors[l], f.get(k) * mul[l]), cb = Mesh.alpha(colors[l], f.get(k + 1) * mul[l]);
+                int ea = Mesh.alpha(colors[l], 0), eb = Mesh.alpha(colors[l], 0);
+                for (int sgn = -1; sgn <= 1; sgn += 2) {
+                    Vec3d oa = a.add(side[k].multiply(sgn * widths[l])), ob = b.add(side[k + 1].multiply(sgn * widths[l]));
+                    Mesh.glow(a, b, ob, oa, ca, cb, eb, ea);
+                }
+            }
+        }
+    }
+
+    private static Vec3d onScreen(Vec3d c, double x, double y) {
+        return c.add(Mesh.right().multiply(x)).add(Mesh.up().multiply(y));
+    }
+
+    private static void star(Vec3d c, double r, double spin, int color, float a) {
+        Mesh.orb(c, r * 0.7, color, a * 0.4f);
+        Vec3d[] p = new Vec3d[10];
+        for (int i = 0; i < 10; i++) {
+            double ang = spin + i * Math.PI / 5, rr = i % 2 == 0 ? r : r * 0.45;
+            p[i] = onScreen(c, Math.cos(ang) * rr, Math.sin(ang) * rr);
+        }
+        for (int i = 0; i < 10; i++) Mesh.softLine(p[i], p[(i + 1) % 10], r * 0.16, r * 0.16, Mesh.alpha(color, a), Mesh.alpha(color, a));
+    }
+
+    private static void bolt(Vec3d c, double r, int color, float a) {
+        double[][] z = {{0.25, 1}, {-0.25, 0.05}, {0.2, 0.05}, {-0.3, -1}};
+        Mesh.orb(c, r * 0.7, color, a * 0.35f);
+        for (int i = 0; i + 1 < z.length; i++)
+            Mesh.softLine(onScreen(c, z[i][0] * r, z[i][1] * r), onScreen(c, z[i + 1][0] * r, z[i + 1][1] * r), r * 0.2, r * 0.2,
+                    Mesh.alpha(color, a), Mesh.alpha(color, a));
+    }
+
+    private static void heart(Vec3d c, double r, int color, float a) {
+        Mesh.orb(c, r * 0.7, color, a * 0.35f);
+        Vec3d last = null;
+        for (int i = 0; i <= 24; i++) {
+            double t = i / 24.0 * Math.PI * 2;
+            double x = 16 * Math.pow(Math.sin(t), 3) / 17.0, y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17.0;
+            Vec3d p = onScreen(c, x * r, y * r);
+            if (last != null) Mesh.softLine(last, p, r * 0.18, r * 0.18, Mesh.alpha(color, a), Mesh.alpha(color, a));
+            last = p;
+        }
+    }
+
+    /** Отрезок ленты: снизу прозрачная, кверху ярче, по верху светящаяся кромка и редкие искорки. */
+    private static void ribbon(Step a, Step b, int color, float fa, float fb, long now) {
+        Vec3d a0 = a.pos, b0 = b.pos, a1 = a0.add(0, a.height * 0.55, 0), b1 = b0.add(0, b.height * 0.55, 0);
+        Vec3d a2 = a0.add(0, a.height, 0), b2 = b0.add(0, b.height, 0);
+        Mesh.glow(a0, b0, b1, a1, Mesh.alpha(color, 0), Mesh.alpha(color, 0), Mesh.alpha(color, fb * 0.35f), Mesh.alpha(color, fa * 0.35f));
+        Mesh.glow(a1, b1, b2, a2, Mesh.alpha(color, fa * 0.35f), Mesh.alpha(color, fb * 0.35f),
+                Mesh.alpha(color, fb * 0.75f), Mesh.alpha(color, fa * 0.75f));
+        Mesh.softLine(a2, b2, 0.07, 0.07, Mesh.alpha(Fx.white(color, 0.4f), fa), Mesh.alpha(Fx.white(color, 0.4f), fb));
+        double seed = (a.time % 100000) * 0.013;
+        if (Fx.hash(seed) < 0.18) {
+            double age = (now - a.time) / 1000.0;
+            Vec3d p = a0.add(0, a.height * (0.35 + 0.6 * Fx.hash(seed + 1)) + age * 0.25, 0);
+            Mesh.spark(p, 0.09, Fx.white(color, 0.5f), fa * (float) Math.abs(Math.sin(age * 6 + seed)), seed);
+        }
+    }
+
+    private static void flat(Step s, float yaw, double side, double z1, double z2, double half, int color) {
+        Vec3d f = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw)), r = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
+        Vec3d o = s.pos.add(0, 0.015, 0).add(r.multiply(side));
+        Mesh.glow(o.add(f.multiply(z1)).add(r.multiply(-half)), o.add(f.multiply(z1)).add(r.multiply(half)),
+                o.add(f.multiply(z2)).add(r.multiply(half)), o.add(f.multiply(z2)).add(r.multiply(-half)),
+                color, color, color, color);
+    }
+
+    public static void blockOverlay(WorldRenderContext context, WorldRenderContext.BlockOutlineContext outline) {
+        if (context.matrixStack() == null || context.consumers() == null) return;
+        Module m = Modules.BLOCK_OVERLAY;
+        BlockPos pos = outline.blockPos();
+        BlockState state = outline.blockState();
+        VoxelShape shape = state.getOutlineShape(context.world(), pos);
+        if (shape.isEmpty()) return;
+        int color = m.color();
+        int fill = Mesh.alpha(color, m.f("fill") / 100f);
+        double width = m.f("line") * 0.008;
+        Camera camera = context.camera();
+        Mesh.camera(camera.getCameraPos(), camera.getYaw(), camera.getPitch());
+        for (Box b : shape.getBoundingBoxes()) {
+            Vec3d o = new Vec3d(pos.getX(), pos.getY(), pos.getZ());
+            double e = 0.002;
+            double x1 = b.minX - e, y1 = b.minY - e, z1 = b.minZ - e, x2 = b.maxX + e, y2 = b.maxY + e, z2 = b.maxZ + e;
+            Vec3d[] v = new Vec3d[8];
+            for (int i = 0; i < 8; i++) {
+                v[i] = o.add((i & 1) == 0 ? x1 : x2, (i & 2) == 0 ? y1 : y2, (i & 4) == 0 ? z1 : z2);
+            }
+            int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 5, 7, 3}, {0, 1, 5, 4}, {2, 3, 7, 6}};
+            for (int[] q : faces) Mesh.solid(v[q[0]], v[q[1]], v[q[2]], v[q[3]], fill);
+            if (width <= 0) continue;
+            for (int i = 0; i < 8; i++) {
+                for (int bit = 1; bit <= 4; bit <<= 1) {
+                    if ((i & bit) == 0) Mesh.line(v[i], v[i | bit], width, Mesh.alpha(color, 1), false);
+                }
+            }
+        }
+        // рисуется вместе со всеми эффектами в конце кадра (flushLate)
+    }
+}
