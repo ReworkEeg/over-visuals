@@ -112,6 +112,7 @@ public final class WorldVisuals {
 
         if (!Modules.TRAILS.enabled) {
             RIBBON.clear();
+            VAPOUR.clear();
             PRINTS.clear();
             MODELS.clear();
             return;
@@ -123,9 +124,10 @@ public final class WorldVisuals {
                 * Math.min(1f, player.limbAnimator.getSpeed());
         Step step = new Step(pos, player.getHeight(), yaw, swing, now, leftFoot);
         int mode = Modules.TRAILS.i("mode");
-        if (mode == 0 || mode == 3 || mode == 4) {
+        if (mode == 0 || mode == 3 || mode == 4 || mode == 5) {
             RIBBON.addLast(step);
             if (mode == 4) spawnDrop(now);
+            if (mode == 5) spawnVapour(player, now);
         } else if (mode == 2 && player.isOnGround()) {
             Step prev = PRINTS.peekLast();
             if (prev == null || prev.pos.distanceTo(pos) > 0.65) {
@@ -505,6 +507,8 @@ public final class WorldVisuals {
             glowTrail(color, alpha, life, now, firstPerson, me);
         } else if (m.i("mode") == 4) {
             liquidTrail(color, alpha, life, now, firstPerson, me);
+        } else if (m.i("mode") == 5) {
+            vapourTrail(color, alpha, life, now, firstPerson, me);
         } else if (m.i("mode") == 1) {
             modelTrail(mc, delta, me, color, alpha, life, firstPerson);
         } else {
@@ -584,6 +588,96 @@ public final class WorldVisuals {
     }
 
     private static float mcPlayerHeight = 1.8f;
+
+    // ---------- Glass Vapour ----------
+
+    /** Клуб стеклянного пара или стеклянная чешуйка, сорвавшаяся с него. */
+    private static final class Vapour {
+        Vec3d pos, vel;
+        long born;
+        float life, size, spin, spinV;
+        boolean shard;
+    }
+
+    private static final Deque<Vapour> VAPOUR = new ArrayDeque<>();
+
+    /** Пар отрывается от тела игрока; чем быстрее движение, тем гуще шлейф. */
+    private static void spawnVapour(net.minecraft.entity.player.PlayerEntity player, long now) {
+        Step prev = RIBBON.size() > 1 ? ((ArrayDeque<Step>) RIBBON).toArray(new Step[0])[RIBBON.size() - 2] : null;
+        double speed = prev == null ? 0 : prev.pos.distanceTo(new Vec3d(player.getX(), player.getY(), player.getZ()));
+        int n = speed > 0.05 ? 2 : RND.nextFloat() < 0.35f ? 1 : 0;
+        float lifeK = Modules.TRAILS.f("life") / 1.5f;
+        for (int i = 0; i < n && VAPOUR.size() < 160; i++) {
+            Vapour v = new Vapour();
+            double a = RND.nextDouble() * Math.PI * 2, r = 0.18 + RND.nextDouble() * 0.12;
+            v.pos = new Vec3d(player.getX() + Math.cos(a) * r, player.getY() + 0.15 + RND.nextDouble() * player.getHeight() * 0.85,
+                    player.getZ() + Math.sin(a) * r);
+            v.vel = new Vec3d(Math.cos(a) * 0.12 + RND.nextGaussian() * 0.05, 0.18 + RND.nextDouble() * 0.2, Math.sin(a) * 0.12 + RND.nextGaussian() * 0.05);
+            v.born = now;
+            v.life = (1100 + RND.nextInt(900)) * lifeK;
+            v.size = 0.1f + RND.nextFloat() * 0.08f;
+            v.spin = RND.nextFloat() * 6.28f;
+            v.spinV = (RND.nextFloat() - 0.5f) * 5;
+            v.shard = RND.nextFloat() < 0.22f;
+            VAPOUR.addLast(v);
+        }
+        while (!VAPOUR.isEmpty() && VAPOUR.peekFirst().born + VAPOUR.peekFirst().life < now) VAPOUR.removeFirst();
+    }
+
+    /**
+     * "Glass Vapour": за игроком тает шлейф из прозрачного стеклянного пара. Каждый клуб - матовое молочное облачко
+     * со светлой стеклянной кромкой и бликом сверху-слева; клубы растут, поднимаются и растворяются.
+     * Между ними тонкая светлая струя, а иногда срываются крошечные стеклянные чешуйки, которые вращаются и блестят.
+     */
+    private static void vapourTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
+        int frost = Fx.white(color, 0.7f), rim = Fx.white(color, 0.9f);
+        // тонкая струя пара по пути игрока
+        Step prev = null;
+        for (Step s : RIBBON) {
+            if (prev != null && s.pos.distanceTo(prev.pos) < 6 && !(firstPerson && s.pos.distanceTo(me) < 1.2)) {
+                float fa = alpha * 0.35f * Math.max(0, 1 - (now - prev.time) / life), fb = alpha * 0.35f * Math.max(0, 1 - (now - s.time) / life);
+                double ha = prev.height * 0.55 + 0.05 * Math.sin(prev.time / 210.0), hb = s.height * 0.55 + 0.05 * Math.sin(s.time / 210.0);
+                Mesh.softLine(prev.pos.add(0, ha, 0), s.pos.add(0, hb, 0), 0.22 * fa / Math.max(0.01f, alpha * 0.35f) + 0.04, 0.22 * fb / Math.max(0.01f, alpha * 0.35f) + 0.04,
+                        Mesh.alpha(frost, fa), Mesh.alpha(frost, fb));
+            }
+            prev = s;
+        }
+        Vec3d cam = Mesh.camera();
+        for (Vapour v : VAPOUR) {
+            float t = (now - v.born) / v.life;
+            if (t >= 1 || t < 0) continue;
+            double sec = (now - v.born) / 1000.0;
+            // пар тормозит и всплывает
+            Vec3d p = v.pos.add(v.vel.multiply(1.6 * (1 - Math.exp(-sec / 1.6)))).add(0, 0.05 * Math.sin(sec * 3 + v.spin), 0);
+            if (firstPerson && p.squaredDistanceTo(cam) < 0.9) continue;
+            float in = Math.min(1, t * 6), out = 1 - t;
+            float a = alpha * in * out * out;
+            if (a < 0.01f) continue;
+            if (v.shard) {
+                // стеклянная чешуйка: тонкий треугольник с яркой кромкой, вращается и вспыхивает бликом
+                double ang = v.spin + v.spinV * sec, s = 0.05 + 0.02 * Math.sin(v.spin);
+                Vec3d[] pt = new Vec3d[3];
+                for (int k = 0; k < 3; k++) {
+                    double u = ang + k * 2.1 + (k == 1 ? 0.35 : 0);
+                    pt[k] = p.add(Mesh.right().multiply(Math.cos(u) * s)).add(Mesh.up().multiply(Math.sin(u) * s * (0.4 + 0.6 * Math.abs(Math.cos(ang)))));
+                }
+                int body = Mesh.alpha(frost, a * 0.45f), edge = Mesh.alpha(rim, a);
+                Mesh.glow(pt[0], pt[1], pt[2], pt[2], edge, body, edge, edge);
+                float glint = (float) Math.pow(Math.max(0, Math.cos(ang * 2)), 12);
+                if (glint > 0.05f) Mesh.spark(p, 0.09, 0xFFFFFF, a * glint, ang);
+                continue;
+            }
+            double r = v.size * (1.2 + t * 3.2);
+            // матовое тело пара (обычное смешивание, поэтому мягкое и молочное)
+            Mesh.puff(p, r * 1.25, frost, a * 0.3f);
+            Mesh.puff(p.add(Mesh.up().multiply(r * 0.15)), r * 0.75, Fx.white(color, 0.85f), a * 0.3f);
+            Mesh.orb(p, r * 0.9, color, a * 0.18f);
+            // стеклянная кромка и блик
+            Mesh.glowRingFacing(p, r * 0.92, r * 0.08, rim, a * 0.22f * (1 - t));
+            Vec3d hl = p.add(Mesh.right().multiply(-r * 0.38)).add(Mesh.up().multiply(r * 0.42));
+            Mesh.orb(hl, r * 0.28, 0xFFFFFF, a * 0.45f);
+        }
+    }
 
     /** Капли, срывающиеся с хвоста жидкости. */
     private record Drop(Vec3d pos, Vec3d vel, long born, double size) {}

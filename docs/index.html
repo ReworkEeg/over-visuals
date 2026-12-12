@@ -7,16 +7,17 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="glow"></div>
+<div class="bgfx"><i></i><i></i><i></i></div>
 <header class="nav">
   <a class="brand" href="#">
-    <svg viewBox="0 0 40 40" class="hex"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11"/><text x="20" y="25">OV</text></svg>
+    <svg viewBox="0 0 40 40" class="hex"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11"/><circle cx="20" cy="20" r="6.5"/></svg>
     <span>Over Visuals</span>
   </a>
   <nav>
     <a href="#features">Функции</a>
+    <a href="#gallery">Скриншоты</a>
     <a href="#download">Скачать</a>
-    <button class="btn ghost" id="navLogin">Войти</button>
+    <button class="btn ghost small" id="navLogin">Войти</button>
     <div class="user" id="navUser" hidden>
       <span class="uid" id="navUid"></span>
       <span id="navName"></span>
@@ -27,36 +28,72 @@
 
 <main>
   <section class="hero">
-    <div class="badge">Тестовая версия • Minecraft 1.21.4 • Fabric</div>
+    <div class="badge"><b>v75</b> · Minecraft 1.21.4 и 1.21.11 · Fabric</div>
     <h1>Визуалы, которые<br><span>выглядят дорого</span></h1>
-    <p>Меню с поиском и избранным, ножи CS вместо мечей, тысячи вещей в гардеробе, питомцы,
-      трейлы, Target HUD, туман без солнца, Motion Blur и FPS Boost без потери качества.</p>
+    <p>Liquid Glass для меню и HUD, ауры со свечением, трейлы, Target HUD, гардероб с косметикой,
+      ножи и своё главное меню. Ставится одной кнопкой через лаунчер.</p>
     <div class="row">
-      <a class="btn" href="#download">Скачать лаунчер</a>
-      <button class="btn ghost" id="heroRegister">Создать аккаунт</button>
+      <a class="btn big" href="#download">Скачать лаунчер</a>
+      <a class="btn ghost big" href="#download">Только мод (.jar)</a>
+    </div>
+    <div class="shot hero-shot"><img src="img/menu.jpg" alt="Главное меню Over Visuals"></div>
+  </section>
+
+  <section id="features">
+    <h2 class="title">Что внутри</h2>
+    <div class="grid">
+      <div class="card"><div class="ic">◈</div><h3>Liquid Glass</h3><p>Настоящее жидкое стекло: окно меню, панели HUD и кнопки преломляют то, что за ними.</p></div>
+      <div class="card"><div class="ic">✧</div><h3>Анимации меню</h3><p>Плавная, «Разбитое стекло» и «Разрыв бумаги». Инвентарь выезжает, ячейки впрыгивают волной.</p></div>
+      <div class="card"><div class="ic">≋</div><h3>Трейлы</h3><p>Glass Vapour, вода, светлая лента, следы и копии модели за игроком.</p></div>
+      <div class="card"><div class="ic">◎</div><h3>Target HUD и ESP</h3><p>Панель цели с бронёй и здоровьем. Метки ESP: кристаллы, атом, сердца, аура.</p></div>
+      <div class="card"><div class="ic">☁</div><h3>Ауры и небо</h3><p>Свечение вокруг рук, предметов и цели, дымка. Шейдерные небеса: волны света, звёзды, каустика.</p></div>
+      <div class="card"><div class="ic">✦</div><h3>Гардероб</h3><p>Шапки, плащи, крылья, рюкзаки и питомцы с анимациями. Сразу видно в 3D-превью.</p></div>
     </div>
   </section>
 
-  <section id="features" class="grid">
-    <div class="card"><div class="ic">☰</div><h3>Новое меню</h3><p>Разделы, поиск функций, фильтры и избранное. Настройки открываются правой кнопкой.</p></div>
-    <div class="card"><div class="ic">✦</div><h3>Гардероб</h3><p>Шапки, плащи, рюкзаки, персонажи и питомцы с анимациями. Всё видно в 3D-превью.</p></div>
-    <div class="card"><div class="ic">◆</div><h3>Ножи CS</h3><p>20 ножей со своими анимациями, звуками и осмотром на R вместо обычных мечей.</p></div>
-    <div class="card"><div class="ic">◎</div><h3>Target HUD и ESP</h3><p>Компактная панель цели с бронёй и предметом, куб с дугами вокруг противника.</p></div>
-    <div class="card"><div class="ic">≋</div><h3>Трейлы и небо</h3><p>Светлая лента с символами, туман вместо солнца и луны, Motion Blur.</p></div>
-    <div class="card"><div class="ic">⚡</div><h3>FPS Boost</h3><p>Не рисуется то, что скрыто за стенами и слишком далеко. Картинка та же, кадров больше.</p></div>
+  <section id="gallery">
+    <h2 class="title">Скриншоты</h2>
+    <div class="gallery">
+      <figure><img src="img/gui.jpg" alt=""><figcaption>Меню в стиле Liquid Glass</figcaption></figure>
+      <figure><img src="img/glass.jpg" alt=""><figcaption>Анимация «Разбитое стекло»</figcaption></figure>
+      <figure><img src="img/paper.jpg" alt=""><figcaption>Анимация «Разрыв бумаги»</figcaption></figure>
+      <figure><img src="img/vapour.jpg" alt=""><figcaption>Трейл Glass Vapour</figcaption></figure>
+      <figure><img src="img/hud.jpg" alt=""><figcaption>HUD: зелья и хотбар из стекла</figcaption></figure>
+      <figure><img src="img/menu.jpg" alt=""><figcaption>Стеклянные кнопки главного меню</figcaption></figure>
+    </div>
   </section>
 
   <section id="download" class="download">
-    <div class="card wide">
-      <h2>Скачать</h2>
-      <p class="muted" id="dlHint">Войдите в аккаунт, чтобы скачать лаунчер. В лаунчере нужен тот же логин и пароль.</p>
-      <div class="row" id="dlButtons" hidden>
-        <a class="btn" id="dlLauncher" href="#">Лаунчер (.exe)</a>
-        <a class="btn ghost" id="dlJar" href="#">Мод (.jar)</a>
+    <h2 class="title">Скачать</h2>
+    <div class="dl">
+      <div class="card dlcard main">
+        <div class="tag">Рекомендуем</div>
+        <h3>Лаунчер Over Visuals</h3>
+        <p class="muted">Сам ставит Minecraft, Fabric, Java и мод. Ничего, кроме Windows 10 или 11, не нужно.
+          Версию игры (1.21.4 или 1.21.11) выбираете прямо в лаунчере, там же память, размер окна и своя Java.</p>
+        <a class="btn big full" id="dlLauncher" href="#">Скачать лаунчер (.exe)</a>
+        <ol class="steps">
+          <li>Запустите <b>OverVisualsLauncher.exe</b></li>
+          <li>Выберите версию, впишите ник и нажмите <b>Играть</b></li>
+          <li>Первый запуск качает около 600 МБ, дальше игра стартует сразу</li>
+        </ol>
+      </div>
+      <div class="card dlcard">
+        <h3>Только мод (.jar)</h3>
+        <p class="muted">Для своего лаунчера с Fabric Loader. Нужен ещё мод Fabric API для той же версии игры.</p>
+        <a class="btn ghost full" id="dlJar4" href="#"><span>Minecraft 1.21.4</span><small>Fabric · стабильная</small></a>
+        <a class="btn ghost full" id="dlJar11" href="#"><span>Minecraft 1.21.11</span><small>Fabric · новая</small></a>
+        <p class="note">Джарку можно положить рядом с лаунчером: тогда лаунчер возьмёт её вместо загрузки.</p>
+      </div>
+    </div>
+    <div class="card account" id="accountCard">
+      <div>
+        <h3>Аккаунт Over Visuals</h3>
+        <p class="muted" id="accHint">Необязателен: с ним в лаунчере и в игре ваш ник и UID. Можно играть и просто с ником.</p>
       </div>
       <div class="row" id="dlLocked">
-        <button class="btn" id="dlLogin">Войти</button>
-        <button class="btn ghost" id="dlRegister">Регистрация</button>
+        <button class="btn ghost" id="dlLogin">Войти</button>
+        <button class="btn" id="dlRegister">Регистрация</button>
       </div>
       <div class="profile" id="profile" hidden>
         <div><span class="muted">UID</span><b id="pUid"></b></div>
@@ -68,9 +105,11 @@
 </main>
 
 <footer>
-  Over Visuals — тестовая версия сайта. Аккаунты хранятся в репозитории GitHub в виде хэшей паролей (PBKDF2),
-  поэтому используйте отдельный пароль, который нигде больше не нужен.
+  Over Visuals - сторонний клиентский мод, не связан с Mojang и Microsoft. Аккаунты сайта хранятся в репозитории GitHub
+  в виде хэшей паролей (PBKDF2), поэтому выберите отдельный пароль, который больше нигде не используется.
 </footer>
+
+<div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""></div>
 
 <div class="modal" id="modal" hidden>
   <div class="dialog">

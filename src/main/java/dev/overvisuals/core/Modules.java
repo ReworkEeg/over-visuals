@@ -92,6 +92,8 @@ public final class Modules {
     public static final Module MENU = new Module("menu", "Настройки меню", true,
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
             Setting.mode("mtheme", "Тема главного меню", "Обычная", "Новогодняя", "Хэллоуин"),
+            Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги"),
+            Setting.toggle("invanim", "Анимация инвентаря", true),
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
@@ -177,7 +179,7 @@ public final class Modules {
             Setting.slider("ratio", "Растяг по ширине, %", 130, 50, 200, 5));
 
     public static final Module TRAILS = new Module("trails", "Trails", false,
-            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода"),
+            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода", "Glass Vapour"),
             Setting.hue("hue", "Цвет", 190), sat(60),
             Setting.slider("life", "Длительность, сек", 1.5, 0.3, 6, 0.1),
             Setting.slider("alpha", "Непрозрачность, %", 50, 10, 100, 5),

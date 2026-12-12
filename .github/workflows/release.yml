@@ -18,13 +18,16 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.12'
+          gradle-version: '8.14.3'
       - run: gradle build
-      - run: cp "$(ls build/libs/*.jar | grep -v sources | head -n 1)" over-visuals.jar
+      - run: cp "$(ls build/libs/*.jar | grep -v sources | head -n 1)" over-visuals-1.21.4.jar
+      # вторая сборка - под Minecraft 1.21.11 (свои исходники в папке mc1.21.11)
+      - run: cd mc1.21.11 && gradle build
+      - run: cp "$(ls mc1.21.11/build/libs/*.jar | grep -v sources | head -n 1)" over-visuals-1.21.11.jar
       - uses: actions/upload-artifact@v4
         with:
           name: jar
-          path: over-visuals.jar
+          path: over-visuals-*.jar
   launcher:
     runs-on: windows-latest
     steps:
@@ -33,12 +36,13 @@ jobs:
         shell: pwsh
         run: |
           # репозиторий вшивается в лаунчер: из него берутся аккаунты и обновления
-          (Get-Content launcher/OverVisualsLauncher.cs -Raw).Replace('__OV_REPO__', $env:GITHUB_REPOSITORY) |
-            Set-Content launcher/OverVisualsLauncher.cs -Encoding utf8
+          (Get-Content launcher/Core.cs -Raw).Replace('__OV_REPO__', $env:GITHUB_REPOSITORY) |
+            Set-Content launcher/Core.cs -Encoding utf8
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /target:winexe /out:OverVisualsLauncher.exe /win32icon:launcher\launcher.ico `
             /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll `
-            /r:System.IO.Compression.FileSystem.dll /r:System.Security.dll /codepage:65001 /optimize+ launcher\OverVisualsLauncher.cs
+            /r:System.IO.Compression.FileSystem.dll /r:System.Security.dll /resource:launcher\hero.jpg,hero.jpg `
+            /codepage:65001 /optimize+ launcher\Core.cs launcher\Ui.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
@@ -58,4 +62,5 @@ jobs:
           make_latest: true
           files: |
             OverVisualsLauncher.exe
-            over-visuals.jar
+            over-visuals-1.21.4.jar
+            over-visuals-1.21.11.jar

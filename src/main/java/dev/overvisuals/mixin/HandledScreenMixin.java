@@ -37,7 +37,11 @@ public abstract class HandledScreenMixin extends Screen {
             target = "Lnet/minecraft/client/gui/screen/ingame/HandledScreen;drawBackground(Lnet/minecraft/client/gui/DrawContext;FII)V"))
     private void overvisuals$background(HandledScreen<?> self, DrawContext ctx, float delta, int mouseX, int mouseY) {
         if (CustomInventory.active(this)) CustomInventory.background(this, ctx, x, y, backgroundWidth, backgroundHeight, handler, mouseX, mouseY);
-        else drawBackground(ctx, delta, mouseX, mouseY);
+        else if (dev.overvisuals.ui.InvAnim.enabled(this)) {
+            dev.overvisuals.ui.InvAnim.push(this, ctx, x, y, backgroundWidth, backgroundHeight);
+            drawBackground(ctx, delta, mouseX, mouseY);
+            ctx.getMatrices().pop();
+        } else drawBackground(ctx, delta, mouseX, mouseY);
     }
 
     /** Ячейки и предметы двигаются вместе с окном во время анимации открытия. */
@@ -45,12 +49,35 @@ public abstract class HandledScreenMixin extends Screen {
     private void overvisuals$animStart(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         overvisuals$pushed = CustomInventory.active(this);
         if (overvisuals$pushed) CustomInventory.pushAnim(this, ctx, x, y, backgroundWidth, backgroundHeight);
+        else if (dev.overvisuals.ui.InvAnim.enabled(this)) {
+            overvisuals$pushed = true;
+            dev.overvisuals.ui.InvAnim.push(this, ctx, x, y, backgroundWidth, backgroundHeight);
+        }
     }
 
     @Inject(method = "render", at = @At("RETURN"))
     private void overvisuals$animEnd(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (overvisuals$pushed) ctx.getMatrices().pop();
         overvisuals$pushed = false;
+    }
+
+    @Inject(method = "init", at = @At("HEAD"))
+    private void overvisuals$animInit(CallbackInfo ci) {
+        dev.overvisuals.ui.InvAnim.reset(this);
+    }
+
+    @Unique private boolean overvisuals$slotPushed;
+
+    @Inject(method = "drawSlot", at = @At("HEAD"))
+    private void overvisuals$slotStart(DrawContext ctx, Slot slot, CallbackInfo ci) {
+        overvisuals$slotPushed = dev.overvisuals.ui.InvAnim.enabled(this);
+        if (overvisuals$slotPushed) dev.overvisuals.ui.InvAnim.pushSlot(this, ctx, slot);
+    }
+
+    @Inject(method = "drawSlot", at = @At("RETURN"))
+    private void overvisuals$slotEnd(DrawContext ctx, Slot slot, CallbackInfo ci) {
+        if (overvisuals$slotPushed) ctx.getMatrices().pop();
+        overvisuals$slotPushed = false;
     }
 
     @Inject(method = "drawSlotHighlightBack", at = @At("HEAD"), cancellable = true)

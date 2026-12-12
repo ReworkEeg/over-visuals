@@ -44,7 +44,6 @@ function render() {
   const s = session.get();
   $("navLogin").hidden = !!s;
   $("navUser").hidden = !s;
-  $("dlButtons").hidden = !s;
   $("dlLocked").hidden = !!s;
   $("profile").hidden = !s;
   if (s) {
@@ -53,13 +52,14 @@ function render() {
     $("pUid").textContent = s.uid;
     $("pLogin").textContent = s.login;
     $("pDate").textContent = s.created ? new Date(s.created).toLocaleDateString("ru-RU") : "—";
-    $("dlHint").textContent = "Готово! Скачайте лаунчер и войдите тем же логином и паролем.";
+    $("accHint").textContent = "Вы вошли. В лаунчере нажмите «Войти» и введите тот же логин и пароль.";
   } else {
-    $("dlHint").textContent = "Войдите в аккаунт, чтобы скачать лаунчер. В лаунчере нужен тот же логин и пароль.";
+    $("accHint").textContent = "Необязателен: с ним в лаунчере и в игре ваш ник и UID. Можно играть и просто с ником.";
   }
-  const rel = REPO ? "https://github.com/" + REPO + "/releases/latest/download/" : "#";
+  const rel = "https://github.com/" + (REPO || "ReworkEeg/over-visuals") + "/releases/latest/download/";
   $("dlLauncher").href = rel + "OverVisualsLauncher.exe";
-  $("dlJar").href = rel + "over-visuals.jar";
+  $("dlJar4").href = rel + "over-visuals-1.21.4.jar";
+  $("dlJar11").href = rel + "over-visuals-1.21.11.jar";
 }
 
 // ---------- окно входа ----------
@@ -129,8 +129,13 @@ $("close").onclick = () => ($("modal").hidden = true);
 $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") $("modal").hidden = true; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("modal").hidden = true; });
 $("navLogin").onclick = $("dlLogin").onclick = () => openModal("login");
-$("heroRegister").onclick = $("dlRegister").onclick = () => openModal("register");
+$("dlRegister").onclick = () => openModal("register");
 $("logout").onclick = () => { session.clear(); render(); };
+document.querySelectorAll(".gallery img").forEach((img) => img.addEventListener("click", () => {
+  $("lbImg").src = img.src;
+  $("lightbox").hidden = false;
+}));
+$("lightbox").onclick = () => ($("lightbox").hidden = true);
 if (location.hash === "#register") openModal("register");
 if (location.hash === "#login") openModal("login");
 render();

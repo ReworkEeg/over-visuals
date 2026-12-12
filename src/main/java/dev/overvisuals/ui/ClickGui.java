@@ -51,8 +51,12 @@ public class ClickGui extends Screen {
     /** Центр плашки (по Y), к которой привязано окошко настроек. */
     private float anchorY = -1;
 
+    /** Для проверки на скриншотах: застывшая фаза анимации (0..1), -1 - выкл. */
+    public static float DEBUG_FX = -1;
+
     public ClickGui() {
         super(Text.literal("Over Visuals"));
+        GuiFx.reseed();
     }
 
     /** Для автоматических скриншотов: открыть панель цвета у выбранной функции. */
@@ -178,6 +182,9 @@ public class ClickGui extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         LiquidGlass.newFrame();
         renderBackground(ctx, mouseX, mouseY, delta);
+        int fx = Modules.MENU.i("anim");
+        boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
+        if (fxOn) GuiFx.begin(ctx);
         colors();
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
@@ -193,7 +200,8 @@ public class ClickGui extends Screen {
         mx = (float) (mouseX * gs);
         my = (float) (mouseY * gs);
 
-        shown = Math.max(0f, Math.min(1f, shown + (closing ? -dt / 0.16f : dt / 0.24f)));
+        float openTime = fx == 0 ? 0.24f : 0.55f, closeTime = fx == 0 ? 0.16f : fx == 1 ? 0.75f : 0.65f;
+        shown = Math.max(0f, Math.min(1f, shown + (closing ? -dt / closeTime : dt / openTime)));
         if (closing && shown <= 0f) {
             Draw.fade = 1f;
             super.close();
@@ -203,6 +211,11 @@ public class ClickGui extends Screen {
         Draw.begin(ctx);
         Draw.fade = ease(shown);
         float zoom = 0.9f + 0.1f * e;
+        if (fxOn) { // окно рисуется целым, анимацию делают куски снимка
+            zoom = 1;
+            e = 1;
+            Draw.fade = 1;
+        }
         ctx.getMatrices().push();
         ctx.getMatrices().translate(pw / 2f, ph / 2f + (1 - e) * 22 * s, 0);
         ctx.getMatrices().scale(zoom, zoom, 1f);
@@ -235,6 +248,14 @@ public class ClickGui extends Screen {
         if (colorPanel.open) colorPanel.anchor(popX() + (POP + GAP) * s, popY());
         if (colorPanel.open) colorPanel.render(ctx, s, mx, my, dt, pw, ph, font(), Fonts.get(Math.round(12 * s)));
         ctx.getMatrices().pop();
+        if (fxOn) {
+            float wx = left(), wy = top(), wr = wx + W * s, wb = wy + H * s;
+            if (popK > 0.01f && popModule != null) { wr = Math.max(wr, popX() + POP * s); wb = Math.max(wb, popY() + popH()); wy = Math.min(wy, popY()); }
+            float t = 1 - shown;
+            if (!closing) t = t * t;
+            if (DEBUG_FX >= 0) t = DEBUG_FX; // при открытии куски подлетают и плавно встают на место
+            GuiFx.end(ctx, fx, t, wx - 2, wy - 2, wr - wx + 4, wb - wy + 4);
+        }
         Draw.end(ctx);
         Draw.fade = 1f;
     }
@@ -268,7 +289,7 @@ public class ClickGui extends Screen {
         Hud.logo(ctx, lx, ly, 7 * s, s, INK);
         Fonts.Atlas big = Fonts.get(Math.round(16 * s)), f10 = Fonts.get(Math.round(10 * s));
         Draw.text(ctx, big, "Over Visuals", x + 58 * s, ly - big.lineHeight / 2f - 6 * s, WHITE);
-        Draw.text(ctx, f10, "версия 74", x + 58 * s, ly + 4 * s, GREY);
+        Draw.text(ctx, f10, "версия 75", x + 58 * s, ly + 4 * s, GREY);
 
         Draw.text(ctx, f10, "ФУНКЦИИ", x + 24 * s, y + 80 * s, Draw.alpha(GREY, 0.7f));
         Draw.text(ctx, f10, "ДОПОЛНИТЕЛЬНО", x + 24 * s, y + 224 * s, Draw.alpha(GREY, 0.7f));
