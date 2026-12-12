@@ -31,6 +31,7 @@ public final class Hud {
     }
 
     public static void render(DrawContext ctx) {
+        LiquidGlass.newFrame();
         MinecraftClient mc = MinecraftClient.getInstance();
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - last) / 1e9f);

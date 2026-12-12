@@ -125,6 +125,7 @@ public class MainMenu extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        LiquidGlass.newFrame();
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
@@ -204,6 +205,10 @@ public class MainMenu extends Screen {
     }
 
     private void glass(DrawContext ctx, float x, float y, float w, float h, float r, float hover) {
+        if (Theme.glass()) {
+            Theme.glassButton(ctx, x, y, w, h, r, s, hover);
+            return;
+        }
         Draw.round(ctx, x, y, w, h, r, Draw.lerpColor(panel(), Draw.alpha(Draw.lerpColor(panel(), 0xFF3A4060, 0.35f), 0.9f), hover));
         Draw.outline(ctx, x, y, w, h, r, Math.max(1f, 0.8f * s), Draw.lerpColor(border(), accent(), hover * 0.6f),
                 Draw.lerpColor(border(), accent(), hover * 0.3f));
