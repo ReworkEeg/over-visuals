@@ -19,7 +19,8 @@ final class ModernIsland {
     private static float w = -1, nw = -1, noteK, lyricK;
     private static int lastLine = -2;
     private static long lineAt, frame = System.nanoTime();
-    private static String prevLine = "";
+    private static String prevLine = "", lastTrack = "";
+    private static List<Lyrics.Line> lastLines = List.of();
 
     static void render(DrawContext ctx, MinecraftClient mc, Module m, float s) {
         Island.watch();
@@ -132,31 +133,67 @@ final class ModernIsland {
 
         // ---- текст песни
         List<Lyrics.Line> lines = music && m.on("lyrics") ? Lyrics.get(Media.artist, Media.title, Media.duration) : List.of();
+        String track = Media.artist + "|" + Media.title;
+        if (!track.equals(lastTrack) || lines != lastLines) { // другой трек или текст только что загрузился
+            lastTrack = track;
+            lastLines = lines;
+            lastLine = -2;
+            prevLine = "";
+            lineAt = 0;
+        }
         int idx = lines.isEmpty() ? -1 : Lyrics.index(lines, Media.now());
         String cur = idx >= 0 ? lines.get(idx).text() : "";
-        String next = idx + 1 < lines.size() && !lines.isEmpty() ? lines.get(idx + 1).text() : "";
+        String next = idx + 1 < lines.size() ? lines.get(idx + 1).text() : "";
+        if (idx >= 0 && cur.isEmpty()) cur = "• • •"; // проигрыш без слов
         if (idx != lastLine) {
-            prevLine = lastLine >= 0 && lastLine < lines.size() ? lines.get(lastLine).text() : "";
+            // по порядку - плавная смена; перемотка или первый кадр - сразу, без анимации
+            boolean step = lastLine >= -1 && idx == lastLine + 1;
+            prevLine = step && lastLine >= 0 ? text(lines.get(lastLine).text()) : "";
+            lineAt = step ? now : 0;
             lastLine = idx;
-            lineAt = now;
         }
-        boolean show = !lines.isEmpty() && !(cur.isEmpty() && next.isEmpty());
+        boolean show = !lines.isEmpty() && (idx >= 0 || !next.isEmpty());
         lyricK += ((show ? 1 : 0) - lyricK) * Math.min(1, dt * 8);
         if (lyricK > 0.01f) {
-            Fonts.Atlas fl = Fonts.get(Math.round(12.5f * s));
-            float p = ease(Math.min(1, (now - lineAt) / 350f));
+            float maxW = Math.max(220 * s, w * 1.6f);
+            Fonts.Atlas fl = fit(cur, 12.5f * s, maxW);
+            Fonts.Atlas fn = fit(next, 10.5f * s, maxW);
+            float p = ease(Math.min(1, (now - lineAt) / 320f));
             float lh = fl.lineHeight + 3 * s;
             float ly = below + 2 * s;
             float old = Draw.fade;
             Draw.fade = old * lyricK;
             Draw.begin(ctx);
-            // старая строка уходит вверх, новая поднимается на её место, следующая проявляется снизу
-            if (p < 1 && !prevLine.isEmpty()) shadowText(ctx, fl, prevLine, cx, ly - lh * 0.6f * p, Draw.alpha(WHITE, 1 - p), s);
-            if (!cur.isEmpty()) shadowText(ctx, fl, cur, cx, ly + lh * (1 - p), Draw.lerpColor(GREY, WHITE, p), s);
-            if (!next.isEmpty()) shadowText(ctx, fs, next, cx, ly + lh + 1 * s + 6 * s * (1 - p), Draw.alpha(GREY, 0.8f * p), s);
+            // старая строка уходит вверх и гаснет, новая поднимается на её место, следующая проявляется снизу
+            if (p < 1 && !prevLine.isEmpty())
+                shadowText(ctx, fit(prevLine, 12.5f * s, maxW), clip(prevLine, maxW, fl), cx, ly - lh * 0.5f * p, Draw.alpha(WHITE, 1 - p), s);
+            if (!cur.isEmpty())
+                shadowText(ctx, fl, clip(cur, maxW, fl), cx, ly + lh * 0.5f * (1 - p), Draw.alpha(Draw.lerpColor(GREY, WHITE, p), 0.35f + 0.65f * p), s);
+            if (!next.isEmpty())
+                shadowText(ctx, fn, clip(next, maxW, fn), cx, ly + lh + 1 * s + 5 * s * (1 - p), Draw.alpha(GREY, 0.85f * p), s);
             Draw.end(ctx);
             Draw.fade = old;
         }
+    }
+
+    private static String text(String t) {
+        return t.isEmpty() ? "• • •" : t;
+    }
+
+    /** Шрифт, при котором строка влезает по ширине (не мельче 9 px). */
+    private static Fonts.Atlas fit(String t, float px, float maxW) {
+        Fonts.Atlas f = Fonts.get(Math.round(px));
+        if (t.isEmpty() || f.width(t) <= maxW) return f;
+        int size = Math.max(9, (int) Math.floor(px * maxW / f.width(t)));
+        return Fonts.get(size);
+    }
+
+    /** Если и мелким шрифтом не влезло - обрезаем с многоточием. */
+    private static String clip(String t, float maxW, Fonts.Atlas f) {
+        if (f.width(t) <= maxW) return t;
+        int n = t.length();
+        while (n > 1 && f.width(t.substring(0, n) + "...") > maxW) n--;
+        return t.substring(0, n).trim() + "...";
     }
 
     private static void shadowText(DrawContext ctx, Fonts.Atlas f, String t, float cx, float y, int color, float s) {

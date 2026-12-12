@@ -309,6 +309,7 @@ public class CosmeticsScreen extends Screen {
         // 3D-превью поверх плиток
         if (tab < slots.length && show > 0.3f) {
             loadsThisFrame = 0;
+            previews.clear();
             double time = Cos.time();
             for (int i = 0; i < perPage() && from + i < count; i++) {
                 float[] r = tile(i);
@@ -316,8 +317,13 @@ public class CosmeticsScreen extends Screen {
                 icon(ctx, list.get(from + i), r[0] + r[2] / 2, r[1] - h * 3 * s + (r[3] - 22 * s) / 2 + 4 * s,
                         Math.min(r[2], r[3] - 40 * s) * 0.42f * (1 + 0.06f * h), time * 0.8 + i * 0.7);
             }
+            if (!previews.isEmpty())
+                ctx.state.addSpecialElement(new dev.overvisuals.compat.CosPreview.State(
+                        new java.util.ArrayList<>(previews), ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight()));
         }
     }
+
+    private final java.util.List<dev.overvisuals.compat.CosPreview.Item> previews = new java.util.ArrayList<>();
 
     private void icon(DrawContext ctx, Cos.Entry e, float cx, float cy, float half, double time) {
         if (!Cos.cached(e)) {
@@ -328,7 +334,7 @@ public class CosmeticsScreen extends Screen {
         float[] b = Cos.bounds(e);
         float ext = Math.max(b[2] - b[0], b[3] - b[1]) / 16f;
         float k = half * 2 / Math.max(0.05f, ext);
-        // 1.21.11: 3D-превью вещей в интерфейсе пока не рисуется (нужен отдельный рендер в текстуру)
+        previews.add(new dev.overvisuals.compat.CosPreview.Item(e, cx, cy, half, time));
     }
 
     // ---------- ввод ----------
