@@ -38,7 +38,7 @@ public final class Modules {
             Setting.text("source", "Источник музыки", "").hide()));
 
     public static final Module TARGET_HUD = new Module("targethud", "Target HUD", true, with(place(62, 58),
-            Setting.mode("style", "Вид", "Компакт", "Кольцо")));
+            Setting.mode("style", "Вид", "Компакт", "Кольцо", "Голограмма").def(2)));
 
     public static final Module INVENTORY = new Module("inventory", "Inventory", true, with(place(1, 70),
             Setting.toggle("title", "Заголовок", true)));

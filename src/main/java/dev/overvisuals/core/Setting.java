@@ -45,6 +45,12 @@ public class Setting {
         return s.as(Type.TOGGLE);
     }
 
+    /** Значение по умолчанию (для режима - номер варианта). */
+    public Setting def(double v) {
+        value = v;
+        return this;
+    }
+
     public static Setting mode(String id, String name, String... modes) {
         Setting s = slider(id, name, 0, 0, modes.length - 1, 1).as(Type.MODE);
         s.modes = modes;

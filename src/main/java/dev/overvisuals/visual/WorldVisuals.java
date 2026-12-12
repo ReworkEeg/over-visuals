@@ -166,6 +166,7 @@ public final class WorldVisuals {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;
         current = context;
+        Projector.capture(context);
         Camera camera = context.camera();
         Mesh.camera(camera.getPos(), camera.getYaw(), camera.getPitch());
         long now = System.nanoTime();

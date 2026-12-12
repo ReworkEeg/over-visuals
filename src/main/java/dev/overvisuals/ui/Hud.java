@@ -157,11 +157,112 @@ public final class Hud {
     }
 
     private static void targetHud(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
-        if (Modules.TARGET_HUD.i("style") == 0) {
+        int style = Modules.TARGET_HUD.i("style");
+        // голограмма висит у самой цели; себя (чат, редактор HUD) показываем обычной панелью
+        if (style == 2 && t != mc.player && holoHud(ctx, mc, t, dt)) return;
+        if (style == 0 || style == 2) {
             compactHud(ctx, mc, t, dt);
             return;
         }
         targetRing(ctx, mc, t, dt);
+    }
+
+    private static float holoX = Float.NaN, holoY;
+
+    /**
+     * Голограмма: полупрозрачная панель висит в мире справа от цели на уровне груди и двигается вместе с ней.
+     * Размер зависит от расстояния. Стекло, светящаяся кромка, сканлинии, лёгкое мерцание, линия к цели.
+     * @return false, если цель не видна (за камерой) - тогда рисуется обычная панель.
+     */
+    private static boolean holoHud(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
+        Module m = Modules.TARGET_HUD;
+        float delta = mc.getRenderTickCounter().getTickDelta(false);
+        net.minecraft.util.math.Vec3d base = t.getLerpedPos(delta);
+        double dist = Math.max(0.5, base.add(0, t.getHeight() * 0.6, 0).distanceTo(dev.overvisuals.visual.Projector.camera()));
+        net.minecraft.util.math.Vec3d right = dev.overvisuals.visual.Projector.right();
+        net.minecraft.util.math.Vec3d anchor = base.add(right.multiply(t.getWidth() * 0.5 + 0.35)).add(0, t.getHeight() * 0.62, 0);
+        net.minecraft.util.math.Vec3d body = base.add(right.multiply(t.getWidth() * 0.35)).add(0, t.getHeight() * 0.55, 0);
+        float[] sp = dev.overvisuals.visual.Projector.toScreen(anchor), bp = dev.overvisuals.visual.Projector.toScreen(body);
+        if (sp == null || bp == null) return false;
+        // плавность против дрожания
+        if (Float.isNaN(holoX) || shownFor != t) { holoX = sp[0]; holoY = sp[1]; }
+        float k = Math.min(1, dt * 25);
+        holoX += (sp[0] - holoX) * k;
+        holoY += (sp[1] - holoY) * k;
+
+        float s = scale(mc, m) * (float) Math.max(0.68, Math.min(1.5, 4.0 / dist));
+        Fonts.Atlas f = Fonts.get(Math.round(14 * s)), small = Fonts.get(Math.round(11 * s));
+        String name = t.getName().getString();
+        float hp = Math.max(0, t.getHealth()), max = Math.max(1, t.getMaxHealth());
+        if (shownFor != t) { shownFor = t; shownHealth = lagHealth = hp; }
+        shownHealth += (hp - shownHealth) * Math.min(1, dt * 12);
+        lagHealth = Math.max(shownHealth, lagHealth + (hp - lagHealth) * Math.min(1, dt * 3));
+        if (t.hurtTime > 0 && t.hurtTime >= t.maxHurtTime - 1) hurtFlash = 1;
+        hurtFlash = Math.max(0, hurtFlash - dt * 3.5f);
+
+        String hpText = String.format(java.util.Locale.ROOT, hp >= 10 ? "%.0f" : "%.1f", hp);
+        String info = String.format(java.util.Locale.ROOT, "%s HP  •  %.1fм", hpText, dist);
+        float mine = mc.player.getHealth(), diff = mine - hp;
+        String status = Math.abs(diff) < 1 ? "Силы равны" : diff > 0 ? "Ты выигрываешь" : "Ты проигрываешь";
+        int stColor = Math.abs(diff) < 1 ? 0xFFE8D36A : diff > 0 ? 0xFF6EEA8C : 0xFFFF6B6B;
+
+        float hs = 36 * s, pad = 8 * s;
+        float w = Math.max(190 * s, hs + pad * 3 + Math.max(f.width(name), small.width(info)));
+        float h = hs + pad * 2, sh = 20 * s, gap = 4 * s;
+        float x = holoX, y = holoY - (h + gap + sh) / 2;
+        int accent = Modules.TARGET_ESP.enabled ? Modules.TARGET_ESP.color() : 0xFF7FD8FF;
+        float time = (System.nanoTime() / 1_000_000L % 100_000L) / 1000f;
+        float flicker = 0.92f + 0.08f * (float) Math.sin(time * 23) * (float) Math.sin(time * 7.3);
+        float show = 1 - (1 - appear) * (1 - appear);
+        float a = m.f("alpha") / 100f;
+
+        Draw.begin(ctx);
+        Draw.fade = show * flicker;
+        // привязка: тонкая линия от тела цели к панели и точка на теле
+        Draw.line(ctx, bp[0], bp[1], x, y + h / 2, 1.2f * s, Draw.alpha(accent, 0.55f));
+        Draw.circle(ctx, bp[0], bp[1], 2.4f * s, Draw.alpha(accent, 0.9f));
+        // свечение под панелью
+        for (int i = 4; i >= 1; i--)
+            Draw.round(ctx, x - i * 2.5f * s, y - i * 2.5f * s, w + i * 5 * s, h + i * 5 * s, 12 * s + i * 2.5f * s, Draw.alpha(accent, 0.035f));
+        // стекло
+        Draw.gradient(ctx, x, y, w, h, 10 * s, Draw.alpha(0xFF15181F, Math.max(0.55f, a) * 0.85f), Draw.alpha(0xFF0A0C10, Math.max(0.6f, a) * 0.9f));
+        // сканлинии, медленно бегут вниз
+        float step = 3 * s, off = (time * 12 * s) % step;
+        for (float ly = y + 3 * s + off; ly < y + h - 3 * s; ly += step)
+            Draw.round(ctx, x + 4 * s, ly, w - 8 * s, Math.max(1, 0.8f * s), 0, Draw.alpha(accent, 0.05f));
+        // светящаяся кромка
+        Draw.outline(ctx, x, y, w, h, 10 * s, 1.2f * s, Draw.alpha(accent, 0.85f), Draw.alpha(accent, 0.25f));
+        // голова
+        float hx = x + pad, hy = y + pad;
+        if (t instanceof AbstractClientPlayerEntity p) {
+            net.minecraft.util.Identifier skin = p.getSkinTextures().texture();
+            for (int layer = 0; layer < 2; layer++) {
+                float u0 = layer == 0 ? 8 / 64f : 40 / 64f;
+                Draw.image(ctx, skin, hx, hy, hs, hs, 7 * s, (px, py) -> new float[]{u0 + (px - hx) / hs * 8 / 64f, 8 / 64f + (py - hy) / hs * 8 / 64f},
+                        0xFFFFFFFF);
+            }
+        } else Draw.round(ctx, hx, hy, hs, hs, 7 * s, 0xFF202430);
+        if (hurtFlash > 0) Draw.round(ctx, hx, hy, hs, hs, 7 * s, Draw.alpha(0xFFE02828, hurtFlash * 0.5f));
+        Draw.outline(ctx, hx, hy, hs, hs, 7 * s, 1 * s, Draw.alpha(accent, 0.7f), Draw.alpha(accent, 0.2f));
+        float tx = hx + hs + pad;
+        Draw.text(ctx, f, name, tx, y + pad - 1 * s, WHITE);
+        Draw.text(ctx, small, info, tx, y + pad + f.lineHeight + 1 * s, hurtFlash > 0.3f ? 0xFFFF8A8A : 0xFFB8C2D0);
+        // полоска здоровья
+        float bx = tx, bw = x + w - pad - tx, by = y + h - pad - 4 * s, bh = 4 * s;
+        Draw.round(ctx, bx, by, bw, bh, bh / 2, 0x80262A33);
+        float lag = Math.min(1, lagHealth / max), cur = Math.min(1, shownHealth / max);
+        if (lag > 0.01f) Draw.round(ctx, bx, by, bw * lag, bh, bh / 2, 0xFFB8434A);
+        if (cur > 0.01f) Draw.gradient(ctx, bx, by, Math.max(bh, bw * cur), bh, bh / 2, Draw.lerpColor(0xFFFFFFFF, accent, 0.35f), accent);
+        // строка состояния под панелью
+        float sy = y + h + gap;
+        Draw.round(ctx, x, sy, w, sh, sh / 2, Draw.alpha(0xFF0E1015, 0.8f));
+        Draw.outline(ctx, x, sy, w, sh, sh / 2, 1 * s, Draw.alpha(stColor, 0.6f), Draw.alpha(stColor, 0.2f));
+        Draw.circle(ctx, x + sh / 2, sy + sh / 2, 4.5f * s, stColor);
+        Draw.text(ctx, small, status, x + sh, sy + (sh - small.lineHeight) / 2f, 0xFFE6EAF0);
+        Draw.end(ctx);
+        Draw.fade = 1f;
+        RECTS.put(m, new float[]{x, y, w, h + gap + sh});
+        return true;
     }
 
     /** Компактный вид: голова, имя, сердце с HP, полоска здоровья; над панелью - предмет в руке и броня. */
