@@ -218,6 +218,7 @@ public final class GlowAura {
             var cam = mc.gameRenderer.getCamera().getPos();
             var pos = t.getLerpedPos(delta);
             var disp = mc.getEntityRenderDispatcher();
+            disp.setRenderShadows(false); // тень под ногами не должна попадать в силуэт ауры
             disp.render(t, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, delta,
                     new net.minecraft.client.util.math.MatrixStack(), imm, disp.getLight(t, delta));
             imm.draw();
@@ -225,6 +226,7 @@ public final class GlowAura {
             broken = true;
             System.err.println("[Over Visuals] Аура цели выключена: " + e);
         } finally {
+            mc.getEntityRenderDispatcher().setRenderShadows(mc.options.getEntityShadows().getValue());
             capturing = false;
             end();
         }
