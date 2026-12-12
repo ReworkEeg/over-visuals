@@ -34,9 +34,19 @@ public final class Island {
     private static boolean notePositive = true;
     private static long noteUntil, noteStart;
     private static final Map<Module, Boolean> STATES = new HashMap<>();
+    /** Имя модуля последнего уведомления (пусто - обычный текст). */
+    static String noteModule = "";
+
+    static String note() { return note; }
+    static boolean notePositive() { return notePositive; }
+    static long noteStart() { return noteStart; }
+    static long noteUntil() { return noteUntil; }
+    static void watch() { watchModules(); }
+    static Identifier coverTexture(MinecraftClient mc) { return cover(mc); }
 
     /** Показать уведомление в острове. */
     public static void notify(String text, boolean positive) {
+        noteModule = "";
         note = text;
         notePositive = positive;
         noteStart = System.currentTimeMillis() + 280;
@@ -48,7 +58,10 @@ public final class Island {
         for (Module m : Modules.ALL) {
             Boolean was = STATES.put(m, m.enabled);
             if (was != null && was != m.enabled && m != Modules.WATERMARK && !m.hidden)
+            {
                 notify(m.name + (m.enabled ? " включён" : " выключен"), m.enabled);
+                noteModule = m.name;
+            }
         }
     }
 

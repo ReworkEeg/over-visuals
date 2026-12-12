@@ -289,7 +289,7 @@ public class ClickGui extends Screen {
         Hud.logo(ctx, lx, ly, 7 * s, s, INK);
         Fonts.Atlas big = Fonts.get(Math.round(16 * s)), f10 = Fonts.get(Math.round(10 * s));
         Draw.text(ctx, big, "Over Visuals", x + 58 * s, ly - big.lineHeight / 2f - 6 * s, WHITE);
-        Draw.text(ctx, f10, "версия 75", x + 58 * s, ly + 4 * s, GREY);
+        Draw.text(ctx, f10, "версия 76", x + 58 * s, ly + 4 * s, GREY);
 
         Draw.text(ctx, f10, "ФУНКЦИИ", x + 24 * s, y + 80 * s, Draw.alpha(GREY, 0.7f));
         Draw.text(ctx, f10, "ДОПОЛНИТЕЛЬНО", x + 24 * s, y + 224 * s, Draw.alpha(GREY, 0.7f));

@@ -26,7 +26,7 @@ public final class Modules {
     }
 
     public static final Module WATERMARK = new Module("watermark", "Watermark", true, with(place(50, 1),
-            Setting.mode("style", "Вид", "Остров", "Полный", "Компактный", "Только логотип"),
+            Setting.mode("style", "Вид", "Остров", "Полный", "Компактный", "Только логотип", "Modern Island"),
             Setting.text("title", "Надпись", "Over Visuals"),
             Setting.toggle("nick", "Ник и голова", true),
             Setting.toggle("fps", "FPS", true),
@@ -34,6 +34,7 @@ public final class Modules {
             Setting.toggle("time", "Время", false),
             Setting.toggle("server", "Адрес сервера", false),
             Setting.toggle("music", "Плашка «Сейчас играет»", true),
+            Setting.toggle("lyrics", "Текст песни", true).when(() -> Modules.WATERMARK.i("style") == 4),
             Setting.toggle("glow", "Мягкое свечение", true),
             Setting.text("source", "Источник музыки", "").hide()));
 

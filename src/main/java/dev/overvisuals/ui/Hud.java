@@ -79,6 +79,10 @@ public final class Hud {
     private static void watermark(DrawContext ctx, MinecraftClient mc) {
         Module m = Modules.WATERMARK;
         float s = scale(mc, m);
+        if (m.i("style") == 4) {
+            ModernIsland.render(ctx, mc, m, s);
+            return;
+        }
         if (m.i("style") == 0) {
             Island.render(ctx, mc, m, s);
             return;
