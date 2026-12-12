@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "package": "dev.overvisuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "WorldRendererCarMixin",
+    "CloudRendererMixin",
+    "SpriteAtlasAnimMixin",
+    "MouseZoomMixin",
+    "GameRendererHandMixin",
+    "ClientWorldMixin",
+    "WorldWeatherMixin",
+    "PlayerEntityRendererMixin",
+    "ChatScreenMixin",
+    "HeldItemFeatureRendererMixin",
+    "BackgroundRendererMixin",
+    "SkyRenderingMixin",
+    "GameRendererMixin",
+    "EntityRenderDispatcherMixin",
+    "SessionAccessor",
+    "LivingEntityRendererMixin",
+    "BipedEntityModelMixin",
+    "HeldItemRendererMixin",
+    "CameraMixin",
+    "EntityRendererMixin",
+    "GameOptionsMixin",
+    "SyncedClientOptionsAccessor",
+    "PlayerEntityAccessor",
+    "ItemRendererMixin",
+    "HandledScreenMixin",
+    "InventoryScreenMixin",
+    "InGameHudMixin",
+    "CreativeScreenAccessor",
+    "CreativeInventoryScreenMixin",
+    "BlockEntityRenderDispatcherMixin",
+    "ParticleManagerMixin",
+    "ParticleAccessor",
+    "InactivityFpsLimiterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

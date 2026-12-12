@@ -1,0 +1,110 @@
+package dev.overvisuals.mixin;
+
+import dev.overvisuals.core.Module;
+import dev.overvisuals.core.Modules;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.RotationAxis;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.item.ModelTransformationMode;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.registry.tag.ItemTags;
+import dev.overvisuals.visual.Weapons;
+
+@Mixin(HeldItemRenderer.class)
+public class HeldItemRendererMixin {
+    private static final String TARGET = "renderFirstPersonItem";
+
+    /** Режим "Сам машина": рук от первого лица нет. */
+    @Inject(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V",
+            at = @At("HEAD"), cancellable = true)
+    private void overvisuals$carHands(float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate consumers,
+                                      net.minecraft.client.network.ClientPlayerEntity player, int light, CallbackInfo ci) {
+        if (dev.overvisuals.car.Cars.hidePlayer()) ci.cancel();
+    }
+
+    /** Для своих анимаций отключаем обычный взмах. */
+    @ModifyVariable(method = TARGET, at = @At("HEAD"), ordinal = 2, argsOnly = true)
+    private float overvisuals$noVanillaSwing(float swing) {
+        return Modules.SWING.enabled && Modules.SWING.i("mode") > 0 ? 0f : swing;
+    }
+
+    @Inject(method = TARGET, at = @At("HEAD"))
+    private void overvisuals$transform(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
+                                       float swing, ItemStack item, float equip, MatrixStack matrices,
+                                       VertexConsumerProvider consumers, int light, CallbackInfo ci) {
+        Weapons.view = new org.joml.Matrix4f(matrices.peek().getPositionMatrix());
+        Weapons.viewNormal = new org.joml.Matrix3f(matrices.peek().getNormalMatrix());
+        matrices.push();
+        float side = hand == Hand.MAIN_HAND ? 1f : -1f;
+        if (Modules.VIEW_MODEL.enabled) {
+            Module m = Modules.VIEW_MODEL;
+            matrices.translate(m.f("x") * side, m.f("y"), m.f("z"));
+        }
+        // поворот и масштаб вокруг точки, где лежит предмет
+        matrices.translate(0.56f * side, -0.52f, -0.72f);
+        if (Modules.VIEW_MODEL.enabled) {
+            Module m = Modules.VIEW_MODEL;
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(m.f("rx")));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(m.f("ry") * side));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(m.f("rz") * side));
+            float k = m.f("scale") / 100f;
+            matrices.scale(k, k, k);
+        }
+        int mode = Modules.SWING.enabled ? Modules.SWING.i("mode") : 0;
+        if (mode > 0 && hand == player.preferredHand) {
+            float p = player.getHandSwingProgress(tickDelta);
+            float wave = (float) Math.sin(p * Math.PI);
+            float snap = (float) Math.sin(Math.sqrt(p) * Math.PI);
+            switch (mode) {
+                case 1 -> { // плавная
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-35f * wave * side));
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-45f * snap));
+                }
+                case 2 -> { // удар сверху
+                    matrices.translate(0f, 0.15f * wave, 0f);
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-100f * snap));
+                }
+                case 3 -> matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-360f * p)); // вертушка
+                case 5 -> { // горизонтальный взмах: клинок ложится плашмя и легко проходит справа налево
+                    float k = Math.min(1f, wave * 2.2f);
+                    float sweep = (float) Math.cos(p * Math.PI); // 1 -> -1
+                    matrices.translate(0.12f * sweep * side * k - 0.08f * side * k, 0.06f * k, -0.08f * k);
+                    matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(50f * side * k));
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(28f * sweep * side * k));
+                }
+                default -> matrices.translate(-0.2f * wave * side, 0.05f * wave, -0.45f * snap); // тычок
+            }
+        }
+        if (hand == player.preferredHand && item.isIn(ItemTags.SWORDS)) Weapons.inspectTransform(matrices, side);
+        matrices.translate(-0.56f * side, 0.52f, 0.72f);
+    }
+
+    /** Скин на меч от первого лица: вместо обычной модели рисуем свою. */
+    @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private void overvisuals$weaponSkin(LivingEntity entity, ItemStack stack, ModelTransformationMode mode, boolean leftHanded,
+                                        MatrixStack matrices, VertexConsumerProvider consumers, int light, CallbackInfo ci) {
+        if (!mode.isFirstPerson() || !Weapons.replaces(stack)) return;
+        if (entity != net.minecraft.client.MinecraftClient.getInstance().player) return;
+        try {
+            if (Weapons.firstPerson(dev.overvisuals.cos.Cos.copy(matrices), consumers, light, leftHanded, stack)) ci.cancel();
+        } catch (Throwable t) {
+            dev.overvisuals.cos.Cos.warn(t);
+        }
+    }
+
+    @Inject(method = TARGET, at = @At("RETURN"))
+    private void overvisuals$restore(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
+                                     float swing, ItemStack item, float equip, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light, CallbackInfo ci) {
+        matrices.pop();
+    }
+}

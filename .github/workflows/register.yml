@@ -1,0 +1,39 @@
+name: register
+# Заявка на аккаунт с сайта: Issue с заголовком "register: <логин>".
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: accounts
+  cancel-in-progress: false
+jobs:
+  register:
+    if: startsWith(github.event.issue.title, 'register:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add account
+        id: add
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          RESULT_FILE: ${{ runner.temp }}/result.md
+        run: |
+          if python3 -I tools/accounts/register.py; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+      - name: Commit
+        if: steps.add.outputs.ok == '1'
+        run: |
+          git config user.name "over-visuals-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/accounts.json
+          git commit -m "Новый аккаунт (заявка #${{ github.event.issue.number }})"
+          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep $((i * 3)); done
+      - name: Reply and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "${{ runner.temp }}/result.md"
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY"

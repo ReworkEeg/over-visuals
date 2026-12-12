@@ -1,0 +1,4 @@
+.gradle/
+.gradle-dist/
+build/
+run/

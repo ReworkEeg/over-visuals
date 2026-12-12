@@ -1,0 +1,168 @@
+package dev.overvisuals;
+
+import dev.overvisuals.core.Config;
+import dev.overvisuals.core.Modules;
+import dev.overvisuals.ui.ClickGui;
+import dev.overvisuals.ui.Hud;
+import dev.overvisuals.ui.MainMenu;
+import net.minecraft.client.gui.screen.TitleScreen;
+import dev.overvisuals.visual.Combat;
+import dev.overvisuals.visual.Extras;
+import dev.overvisuals.visual.Pet;
+import dev.overvisuals.visual.Emotes;
+import dev.overvisuals.visual.Pool;
+import dev.overvisuals.visual.FakePlayer;
+import dev.overvisuals.visual.KillEffects;
+import dev.overvisuals.visual.WorldVisuals;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.ActionResult;
+
+public class OverVisuals implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        Config.load();
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {
+            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) helper.register(new dev.overvisuals.cos.CosFeature(pr));
+        });
+        KeyBinding open = KeyBindingHelper.registerKeyBinding(
+                new KeyBinding("key.overvisuals.menu", InputUtil.Type.KEYSYM, 344, "Over Visuals")); // 344 = правый Shift
+        KeyBinding emote = KeyBindingHelper.registerKeyBinding(
+                new KeyBinding("key.overvisuals.emote", InputUtil.Type.KEYSYM, 66, "Over Visuals")); // 66 = B
+        KeyBinding inspect = KeyBindingHelper.registerKeyBinding(
+                new KeyBinding("key.overvisuals.inspect", InputUtil.Type.KEYSYM, 82, "Over Visuals")); // 82 = R
+        KeyBinding zoom = KeyBindingHelper.registerKeyBinding(
+                new KeyBinding("key.overvisuals.zoom", InputUtil.Type.KEYSYM, 67, "Over Visuals")); // 67 = C
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            dev.overvisuals.core.Accounts.fromLauncher();
+            if (client.world != null) MainMenu.vanilla = false;
+            if (client.currentScreen instanceof TitleScreen && !MainMenu.vanilla) client.setScreen(new MainMenu());
+            while (open.wasPressed()) {
+                if (client.currentScreen == null) client.setScreen(new ClickGui());
+            }
+            if (client.world == null || client.player == null) {
+                Combat.reset();
+                FakePlayer.reset();
+                Extras.reset();
+                WorldVisuals.reset();
+                Pool.reset();
+                dev.overvisuals.visual.Chess.reset();
+                Emotes.reset();
+                return;
+            }
+            Modules.COSMETICS.enabled = true;
+            Modules.PET.enabled = true;
+            Emotes.tick(client, emote);
+            // клавиша C занята в игре ("сохранить хотбар"), поэтому состояние читаем напрямую с клавиатуры
+            dev.overvisuals.visual.Utilities.zoomKey(client.currentScreen == null && held(client, zoom));
+            while (inspect.wasPressed()) dev.overvisuals.visual.Weapons.inspect();
+            dev.overvisuals.visual.ClickPearl.tick(client);
+            dev.overvisuals.visual.Weapons.tick(client);
+            dev.overvisuals.car.Cars.tick(client);
+            dev.overvisuals.ui.Island.Tps.tick(client);
+            dev.overvisuals.visual.Utilities.tick(client);
+            if (client.isPaused()) return;
+            FakePlayer.tick(client);
+            Combat.tick(client);
+            Extras.tick(client);
+            Pet.tick(client);
+            WorldVisuals.tick(client);
+        });
+
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient && (Pool.blocking() || dev.overvisuals.visual.Chess.blocking())) return ActionResult.FAIL;
+            if (world.isClient) {
+                // FAIL: удар по манекену не уходит на сервер
+                if (FakePlayer.hit(entity)) return ActionResult.FAIL;
+                Combat.onAttack(entity);
+            }
+            return ActionResult.PASS;
+        });
+
+        // пока вы целитесь кием, ЛКМ не ломает блоки
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) ->
+                world.isClient && (Pool.blocking() || dev.overvisuals.visual.Chess.blocking()) ? ActionResult.FAIL : ActionResult.PASS);
+
+        // сообщаем серверу с Over Visuals, что у нас тоже мод, и получаем список таких игроков
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                dev.overvisuals.net.OvNetwork.Users.ID, (payload, context) -> dev.overvisuals.net.OvUsers.set(payload.uuids()));
+        // шахматы: ходы через сервер с модом или скрытыми личными сообщениями
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                dev.overvisuals.net.OvNetwork.ChessMsg.ID, (payload, context) -> dev.overvisuals.visual.Chess.receive(payload.from(), payload.data()));
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_CHAT.register(
+                (message, signed, sender, params, time) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register(
+                (message, overlay) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            dev.overvisuals.net.OvUsers.clear();
+            if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(dev.overvisuals.net.OvNetwork.Hello.ID)) {
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new dev.overvisuals.net.OvNetwork.Hello());
+            }
+        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> dev.overvisuals.net.OvUsers.clear());
+
+        HudRenderCallback.EVENT.register((context, counter) -> {
+            // поверх чата, заголовков и уведомлений: поднимаем HUD мода выше по глубине
+            context.getMatrices().push();
+            context.getMatrices().translate(0, 0, 5000);
+            try {
+                Hud.render(context);
+                Pool.hud(context, net.minecraft.client.MinecraftClient.getInstance());
+            } finally {
+                context.getMatrices().pop();
+            }
+        });
+
+        // /browser [адрес] - браузер внутри игры
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
+                dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("browser")
+                        .executes(c -> {
+                            openBrowser(null);
+                            return 1;
+                        })
+                        .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
+                                .argument("url", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(c -> {
+                                    openBrowser(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "url"));
+                                    return 1;
+                                }))));
+
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            WorldVisuals.render(context);
+            KillEffects.render(context);
+            dev.overvisuals.car.Cars.render(context);
+            WorldVisuals.flush(context);
+        });
+        WorldRenderEvents.LAST.register(WorldVisuals::flushLate);
+
+        WorldRenderEvents.BLOCK_OUTLINE.register((context, outline) -> {
+            if (!Modules.BLOCK_OVERLAY.enabled) return true;
+            WorldVisuals.blockOverlay(context, outline);
+            return false;
+        });
+    }
+
+    /** Открыть браузер после того, как закроется чат с командой. */
+    public static void openBrowser(String url) {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        mc.send(() -> mc.setScreen(new dev.overvisuals.ui.BrowserScreen(url)));
+    }
+
+    /** Зажата ли клавиша бинда (клавиатура или мышь), даже если её же использует другой бинд. */
+    private static boolean held(net.minecraft.client.MinecraftClient mc, KeyBinding kb) {
+        InputUtil.Key k = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(kb);
+        if (k.getCode() < 0) return false;
+        long w = mc.getWindow().getHandle();
+        if (k.getCategory() == InputUtil.Type.MOUSE) return org.lwjgl.glfw.GLFW.glfwGetMouseButton(w, k.getCode()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        return InputUtil.isKeyPressed(w, k.getCode());
+    }
+}

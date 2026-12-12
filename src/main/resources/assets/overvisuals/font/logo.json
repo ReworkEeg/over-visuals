@@ -1,0 +1,5 @@
+{
+  "providers": [
+    { "type": "bitmap", "file": "overvisuals:font/ov_logo.png", "height": 9, "ascent": 8, "chars": [""] }
+  ]
+}

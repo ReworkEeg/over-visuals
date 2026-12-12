@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Over Visuals</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow"></div>
+<header class="nav">
+  <a class="brand" href="#">
+    <svg viewBox="0 0 40 40" class="hex"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11"/><text x="20" y="25">OV</text></svg>
+    <span>Over Visuals</span>
+  </a>
+  <nav>
+    <a href="#features">Функции</a>
+    <a href="#download">Скачать</a>
+    <button class="btn ghost" id="navLogin">Войти</button>
+    <div class="user" id="navUser" hidden>
+      <span class="uid" id="navUid"></span>
+      <span id="navName"></span>
+      <button class="btn ghost small" id="logout">Выйти</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="badge">Тестовая версия • Minecraft 1.21.4 • Fabric</div>
+    <h1>Визуалы, которые<br><span>выглядят дорого</span></h1>
+    <p>Меню с поиском и избранным, ножи CS вместо мечей, тысячи вещей в гардеробе, питомцы,
+      трейлы, Target HUD, туман без солнца, Motion Blur и FPS Boost без потери качества.</p>
+    <div class="row">
+      <a class="btn" href="#download">Скачать лаунчер</a>
+      <button class="btn ghost" id="heroRegister">Создать аккаунт</button>
+    </div>
+  </section>
+
+  <section id="features" class="grid">
+    <div class="card"><div class="ic">☰</div><h3>Новое меню</h3><p>Разделы, поиск функций, фильтры и избранное. Настройки открываются правой кнопкой.</p></div>
+    <div class="card"><div class="ic">✦</div><h3>Гардероб</h3><p>Шапки, плащи, рюкзаки, персонажи и питомцы с анимациями. Всё видно в 3D-превью.</p></div>
+    <div class="card"><div class="ic">◆</div><h3>Ножи CS</h3><p>20 ножей со своими анимациями, звуками и осмотром на R вместо обычных мечей.</p></div>
+    <div class="card"><div class="ic">◎</div><h3>Target HUD и ESP</h3><p>Компактная панель цели с бронёй и предметом, куб с дугами вокруг противника.</p></div>
+    <div class="card"><div class="ic">≋</div><h3>Трейлы и небо</h3><p>Светлая лента с символами, туман вместо солнца и луны, Motion Blur.</p></div>
+    <div class="card"><div class="ic">⚡</div><h3>FPS Boost</h3><p>Не рисуется то, что скрыто за стенами и слишком далеко. Картинка та же, кадров больше.</p></div>
+  </section>
+
+  <section id="download" class="download">
+    <div class="card wide">
+      <h2>Скачать</h2>
+      <p class="muted" id="dlHint">Войдите в аккаунт, чтобы скачать лаунчер. В лаунчере нужен тот же логин и пароль.</p>
+      <div class="row" id="dlButtons" hidden>
+        <a class="btn" id="dlLauncher" href="#">Лаунчер (.exe)</a>
+        <a class="btn ghost" id="dlJar" href="#">Мод (.jar)</a>
+      </div>
+      <div class="row" id="dlLocked">
+        <button class="btn" id="dlLogin">Войти</button>
+        <button class="btn ghost" id="dlRegister">Регистрация</button>
+      </div>
+      <div class="profile" id="profile" hidden>
+        <div><span class="muted">UID</span><b id="pUid"></b></div>
+        <div><span class="muted">Логин</span><b id="pLogin"></b></div>
+        <div><span class="muted">С нами с</span><b id="pDate"></b></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Over Visuals — тестовая версия сайта. Аккаунты хранятся в репозитории GitHub в виде хэшей паролей (PBKDF2),
+  поэтому используйте отдельный пароль, который нигде больше не нужен.
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="dialog">
+    <button class="close" id="close">✕</button>
+    <div class="tabs">
+      <button data-tab="login" class="active">Вход</button>
+      <button data-tab="register">Регистрация</button>
+    </div>
+    <form id="loginForm">
+      <label>Логин или UID<input id="lLogin" autocomplete="username" required></label>
+      <label>Пароль<input id="lPass" type="password" autocomplete="current-password" required></label>
+      <button class="btn full" type="submit">Войти</button>
+      <p class="msg" id="lMsg"></p>
+    </form>
+    <form id="registerForm" hidden>
+      <label>Логин (он же ник в игре)<input id="rLogin" pattern="[A-Za-z0-9_]{3,16}" title="Латиница, цифры и _, 3-16 символов" required></label>
+      <label>Пароль (от 8 символов)<input id="rPass" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Повторите пароль<input id="rPass2" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Свой UID (необязательно)<input id="rUid" type="number" min="1" max="999999" placeholder="любое число 1-999999, если свободно"></label>
+      <button class="btn full" type="submit">Создать аккаунт</button>
+      <p class="msg" id="rMsg"></p>
+      <p class="note">Заявка уходит через GitHub Issue (нужен аккаунт GitHub). Пароль не отправляется:
+        в заявке только соль и хэш, их считает ваш браузер. Через минуту бот добавит аккаунт и ответит в заявке с вашим UID.</p>
+    </form>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+package dev.overvisuals.core;
+
+import java.util.List;
+
+public final class Modules {
+    private static Setting sat(double def) { return Setting.slider("sat", "Насыщенность", def, 0, 100, 1); }
+
+    /** Настройка с другим значением по умолчанию (для режимов, где по умолчанию не первый пункт). */
+    private static Setting def(Setting s, double value) {
+        s.value = value;
+        return s;
+    }
+
+    /** Позиция и размер HUD-элемента (их же двигает редактор HUD). */
+    private static Setting[] place(double x, double y) {
+        return new Setting[]{Setting.slider("x", "Позиция X, %", x, 0, 100, 0.1),
+                Setting.slider("y", "Позиция Y, %", y, 0, 100, 0.1),
+                Setting.slider("size", "Размер", 100, 50, 200, 5),
+                Setting.slider("alpha", "Непрозрачность", 85, 20, 100, 5)};
+    }
+
+    private static Setting[] with(Setting[] a, Setting... b) {
+        Setting[] r = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
+    }
+
+    public static final Module WATERMARK = new Module("watermark", "Watermark", true, with(place(50, 1),
+            Setting.mode("style", "Вид", "Остров", "Полный", "Компактный", "Только логотип"),
+            Setting.text("title", "Надпись", "Over Visuals"),
+            Setting.toggle("nick", "Ник и голова", true),
+            Setting.toggle("fps", "FPS", true),
+            Setting.toggle("ping", "Пинг", true),
+            Setting.toggle("time", "Время", false),
+            Setting.toggle("server", "Адрес сервера", false),
+            Setting.toggle("music", "Плашка «Сейчас играет»", true),
+            Setting.toggle("glow", "Мягкое свечение", true),
+            Setting.text("source", "Источник музыки", "").hide()));
+
+    public static final Module TARGET_HUD = new Module("targethud", "Target HUD", true, with(place(62, 58),
+            Setting.mode("style", "Вид", "Компакт", "Кольцо")));
+
+    public static final Module INVENTORY = new Module("inventory", "Inventory", true, with(place(1, 70),
+            Setting.toggle("title", "Заголовок", true)));
+
+    public static final Module POTIONS = new Module("potions", "Potions", true, with(place(1, 30),
+            Setting.toggle("bar", "Полоска времени", true)));
+
+    public static final Module ARMOR = new Module("armor", "Armor HUD", true, with(place(42, 82),
+            Setting.toggle("hands", "Предметы в руках", true),
+            Setting.toggle("percent", "Прочность в %", true)));
+
+    public static final Module KEYSTROKES = new Module("keystrokes", "Keystrokes", true, with(place(1, 45),
+            Setting.toggle("mouse", "Кнопки мыши и CPS", true),
+            Setting.toggle("space", "Пробел", true)));
+
+    public static final Module COORDS = new Module("coords", "Coordinates", true, with(place(1, 92),
+            Setting.toggle("nether", "Координаты в Аду/мире", true),
+            Setting.toggle("facing", "Направление", true)));
+
+    public static final Module ARRAY_LIST = new Module("arraylist", "ArrayList", true, with(place(100, 1),
+            Setting.hue("hue", "Цвет полоски", 210), sat(60)));
+
+    public static final Module INFO = new Module("info", "Info", true, with(place(1, 6),
+            Setting.toggle("attach", "Рядом с Watermark", true),
+            Setting.toggle("fps", "FPS", true),
+            Setting.toggle("ping", "Пинг", true),
+            Setting.toggle("speed", "Скорость, блоков/с", true),
+            Setting.toggle("time", "Время", true),
+            Setting.toggle("coords", "Координаты", true),
+            Setting.toggle("online", "Игроков онлайн", false)));
+
+    public static final Module COMBO = new Module("combo", "Combo Counter", true, with(place(50, 60),
+            Setting.slider("window", "Пауза до сброса, сек", 1.5, 0.5, 4, 0.1)));
+
+    public static final Module STATS = new Module("stats", "Session Stats", true, with(place(1, 55),
+            Setting.toggle("kd", "K/D", true),
+            Setting.toggle("streak", "Серия убийств", true),
+            Setting.toggle("time", "Время сессии", true)));
+
+    public static final Module LOW_HP = new Module("lowhp", "Low HP Warning", true,
+            Setting.slider("hp", "Порог, сердец", 3, 1, 10, 0.5),
+            Setting.slider("strength", "Яркость, %", 70, 20, 100, 5),
+            Setting.toggle("pulse", "Пульсация как сердцебиение", true));
+
+    public static final Module HITMARKER = new Module("hitmarker", "Hitmarker", true,
+            Setting.slider("size", "Размер", 100, 50, 250, 5),
+            Setting.toggle("kill", "Красный при убийстве", true),
+            Setting.hue("hue", "Цвет", 0), sat(0));
+
+    /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
+    public static final Module MENU = new Module("menu", "Настройки меню", true,
+            Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
+            Setting.mode("mtheme", "Тема главного меню", "Обычная", "Новогодняя", "Хэллоуин"),
+            Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),
+            Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
+            Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
+            Setting.hue("hue", "Цвет акцента", 0), sat(0),
+            Setting.button("editor", "Открыть редактор HUD", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .setScreen(new dev.overvisuals.ui.HudEditor())),
+            Setting.text("favs", "Избранное", "").hide());
+
+    public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат"),
+            Setting.hue("hue", "Цвет", 200), sat(100),
+            Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
+            Setting.slider("size", "Размер", 1, 0.5, 2, 0.1));
+
+    public static final Module KILL_EFFECT = new Module("killeffect", "Kill Effect", false,
+            Setting.mode("mode", "Эффект", dev.overvisuals.visual.KillEffects.NAMES),
+            Setting.slider("pieces", "Кусков тела", 26, 10, 60, 2).when(() -> Modules.KILL_EFFECT.i("mode") != 6),
+            Setting.slider("speed", "Скорость", 1, 0.5, 2, 0.1),
+            Setting.slider("volume", "Громкость, %", 70, 0, 100, 5),
+            Setting.toggle("mobs", "Работает на мобах", true),
+            Setting.slider("fx", "Частицы, %", 100, 25, 200, 25),
+            Setting.toggle("shake", "Тряска камеры", true),
+            Setting.hue("hue", "Цвет", 210).hide(), sat(30).hide());
+
+    public static final Module HIT_SOUND = new Module("hitsound", "Hit Sound", false,
+            Setting.mode("sound", "Звук удара", "Soft Bell", "Soft Hit", "Bell", "Neverlose", "Soft", "Bell 2",
+                    "Minecraft: колокольчик", "Minecraft: опыт", "Minecraft: стрела"),
+            Setting.mode("kill", "Звук убийства", "Нет", "Перелив", "Гонг", "Как удар, но выше"),
+            Setting.slider("volume", "Громкость, %", 80, 0, 100, 5),
+            Setting.slider("pitch", "Высота, %", 100, 50, 200, 5),
+            Setting.toggle("random", "Чуть разная высота", true));
+
+    public static final Module DEATH_POINT = new Module("deathpoint", "Death Point", false,
+            Setting.toggle("clear", "Убрать, когда дойдёшь", true),
+            Setting.hue("hue", "Цвет", 0), sat(70));
+
+    public static final Module ITEM_HIGHLIGHT = new Module("items", "Item Highlight", false,
+            Setting.slider("radius", "Радиус, блоков", 24, 8, 48, 1),
+            Setting.toggle("names", "Названия и количество", true),
+            Setting.hue("hue", "Цвет", 190), sat(40));
+
+    public static final Module WEATHER = new Module("weather", "Weather", false,
+            Setting.toggle("clear", "Убрать дождь, снег и грозу (визуально)", true),
+            Setting.mode("mode", "Своя погода", "Снег", "Сакура", "Листья", "Звёзды", "Дождь", "Нет"),
+            Setting.slider("amount", "Количество", 100, 20, 300, 10).when(() -> Modules.WEATHER.i("mode") != 5));
+
+    public static final Module BLOCK_OVERLAY = new Module("blockoverlay", "Block Overlay", false,
+            Setting.hue("hue", "Цвет", 0), sat(0),
+            Setting.slider("fill", "Заливка, %", 25, 0, 90, 5),
+            Setting.slider("line", "Толщина линии", 2, 0, 6, 0.5));
+
+    public static final Module SKYBOX = new Module("skybox", "Skybox", false,
+            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние"),
+            Setting.mode("apal", "Цвета сияния", "Зелёное", "Зелёно-розовое", "Синее", "Цвет неба").when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.slider("aint", "Яркость сияния, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.slider("aspeed", "Скорость сияния, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.toggle("astars", "Звёзды", true).when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.toggle("anight", "Ночное освещение мира", true).when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.toggle("aclouds", "Облака", false).when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("apal") == 3), sat(60),
+            Setting.slider("bright", "Яркость, %", 70, 5, 100, 5),
+            Setting.slider("horizon", "Оттенок горизонта", 30, -180, 180, 5).when(() -> Modules.SKYBOX.i("style") == 0),
+            Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") == 0),
+            Setting.toggle("fog", "Туман", true),
+            Setting.slider("fogdist", "Дальность тумана, %", 45, 5, 100, 5).when(() -> Modules.SKYBOX.on("fog")),
+            Setting.slider("fogsky", "Туман в небе, %", 35, 0, 100, 5).when(() -> Modules.SKYBOX.on("fog")));
+
+    public static final Module MOTION_BLUR = new Module("motionblur", "Motion Blur", false,
+            Setting.slider("strength", "Сила размытия, %", 55, 10, 90, 5));
+
+    public static final Module ASPECT = new Module("aspect", "Aspect Ratio", false,
+            Setting.slider("ratio", "Растяг по ширине, %", 130, 50, 200, 5));
+
+    public static final Module TRAILS = new Module("trails", "Trails", false,
+            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода"),
+            Setting.hue("hue", "Цвет", 190), sat(60),
+            Setting.slider("life", "Длительность, сек", 1.5, 0.3, 6, 0.1),
+            Setting.slider("alpha", "Непрозрачность, %", 50, 10, 100, 5),
+            Setting.slider("interval", "Копия раз в, мс", 250, 50, 1000, 50).when(() -> Modules.TRAILS.i("mode") == 1));
+
+    public static final Module PARTICLES = new Module("particles", "Particles", false,
+            Setting.mode("mode", "Режим", "Шарики", "Снежинки", "Текст", "Сакура"),
+            Setting.text("text", "Текст", "Over Visuals").when(() -> Modules.PARTICLES.i("mode") == 2),
+            Setting.slider("count", "Количество", 150, 20, 600, 10),
+            Setting.slider("radius", "Радиус", 16, 6, 40, 1),
+            Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
+            Setting.slider("speed", "Скорость падения", 1, 0.2, 4, 0.1),
+            Setting.hue("hue", "Цвет", 200).when(() -> Modules.PARTICLES.i("mode") != 3), sat(40));
+
+    public static final Module HIT_PARTICLES = new Module("hitparticles", "Hit Particles", false,
+            Setting.mode("mode", "Режим", "Шарики", "Урон (HP)"),
+            Setting.slider("count", "Количество шариков", 20, 5, 80, 1).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
+            Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
+            Setting.mode("palette", "Окраска", "Один цвет", "Переход цвета", "Радуга").when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
+            Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 0 && Modules.HIT_PARTICLES.i("palette") < 2),
+            sat(80).when(() -> Modules.HIT_PARTICLES.i("palette") < 2));
+
+    public static final Module FAKE_PLAYER = new Module("fakeplayer", "Fake Player", false,
+            Setting.toggle("armor", "Копировать вашу броню", true),
+            Setting.slider("hp", "Здоровье", 20, 2, 20, 2),
+            Setting.slider("respawn", "Появление после смерти, сек", 8, 1, 30, 1));
+
+    public static final Module FULLBRIGHT = new Module("fullbright", "Fullbright", false);
+
+    public static final Module CHINA_HAT = new Module("chinahat", "China Hat", false,
+            Setting.hue("hue", "Цвет", 0), sat(80),
+            Setting.slider("size", "Размер, %", 100, 50, 200, 5),
+            Setting.slider("alpha", "Непрозрачность, %", 60, 15, 100, 5)).asMisc();
+
+    public static final Module VIEW_MODEL = new Module("viewmodel", "View Model", false,
+            Setting.slider("x", "Сдвиг вбок", 0, -1, 1, 0.1),
+            Setting.slider("y", "Сдвиг вверх", 0, -1, 1, 0.1),
+            Setting.slider("z", "Сдвиг вглубь", 0, -1, 1, 0.1),
+            Setting.slider("rx", "Поворот X", 0, -180, 180, 5),
+            Setting.slider("ry", "Поворот Y", 0, -180, 180, 5),
+            Setting.slider("rz", "Поворот Z", 0, -180, 180, 5),
+            Setting.slider("scale", "Размер, %", 100, 30, 200, 5)).asMisc();
+
+    public static final Module SWING = new Module("swing", "Swing Animation", false,
+            Setting.mode("mode", "Анимация", "Обычная", "Плавная", "Удар сверху", "Вертушка", "Тычок",
+                    "Горизонтальный взмах")).asMisc();
+
+    public static final Module JUMP_CIRCLES = new Module("jumpcircles", "Jump Circles", false,
+            Setting.hue("hue", "Цвет", 200), sat(80),
+            Setting.slider("radius", "Радиус", 1.4, 0.5, 3, 0.1),
+            Setting.slider("width", "Толщина", 0.16, 0.04, 0.5, 0.02),
+            Setting.slider("life", "Длительность, сек", 0.9, 0.3, 2, 0.1)).asMisc();
+
+    public static final Module PET = new Module("pet", "Pet", false,
+            Setting.slider("size", "Размер, %", 100, 25, 1000, 5),
+            Setting.slider("distance", "Дистанция, блоков", 1.8, 1, 5, 0.2),
+            Setting.button("choose", "Выбрать питомца", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .setScreen(new dev.overvisuals.ui.CosmeticsScreen(dev.overvisuals.cos.Cos.Slot.PET)))).asMisc().asHidden();
+
+    public static final Module BROWSER = new Module("browser", "Browser", false,
+            Setting.button("open", "Открыть браузер (/browser)", () -> dev.overvisuals.OverVisuals.openBrowser(null))).asMisc();
+
+    public static final Module CAR = new Module("car", "Car", false,
+            Setting.mode("mode", "Режим", "За рулём", "Сам машина", "Садиться и выходить", "Просто модель"),
+            Setting.bind("enter", "Сесть / выйти", org.lwjgl.glfw.GLFW.GLFW_KEY_G).when(() -> Modules.CAR.i("mode") == 2),
+            Setting.button("place", "Поставить машину рядом со мной", dev.overvisuals.car.Cars::placeHere)
+                    .when(() -> Modules.CAR.i("mode") >= 2),
+            Setting.mode("car", "Машина", dev.overvisuals.car.CarModel.names()),
+            Setting.toggle("factory", "Заводской цвет", true),
+            Setting.hue("hue", "Цвет кузова", 0).when(() -> !Modules.CAR.on("factory")),
+            sat(80).when(() -> !Modules.CAR.on("factory")),
+            Setting.slider("height", "Высота подвески, см", 0, -10, 15, 1),
+            Setting.slider("stiff", "Жёсткость подвески, %", 55, 10, 100, 5),
+            Setting.slider("travel", "Ход подвески, см", 12, 2, 30, 1),
+            Setting.slider("camber", "Развал колёс, °", 0, -15, 10, 1),
+            Setting.slider("track", "Вынос колёс, см", 0, -10, 15, 1),
+            Setting.slider("wheel", "Размер колёс, %", 100, 70, 140, 5),
+            Setting.slider("scale", "Размер машины, %", 100, 50, 150, 5),
+            Setting.toggle("steering", "Крутить руль", true)).asMisc();
+
+    public static final Module ITEMS_3D = new Module("items3d", "3D Items", false,
+            Setting.mode("shape", "Форма", "Объёмная", "Плоская"),
+            Setting.slider("puff", "Объём", 1, 0.4, 1.5, 0.1),
+            Setting.toggle("third", "В руках от 3-го лица", true),
+            Setting.toggle("ground", "Выброшенные и в рамках", false));
+
+    public static final Module CUSTOM_INV = new Module("custominv", "Custom Inventory", false,
+            Setting.toggle("anim", "Анимация открытия", true),
+            Setting.toggle("rarity", "Подсветка редкости", true),
+            Setting.toggle("accent", "Цвет акцента у курсора", true),
+            Setting.toggle("chests", "Сундуки и шалкеры", true),
+            Setting.toggle("creative", "Креативный инвентарь", true),
+            Setting.toggle("hotbar", "Кастомный хотбар", true));
+
+    public static final Module FPS_BOOST = new Module("fpsboost", "FPS Boost", false,
+            Setting.mode("power", "Сила", "Обычная", "Сильная", "Максимальная"),
+            Setting.toggle("texanim", "Анимация воды, лавы и огня", true),
+            Setting.button("ultra", "Ультра-настройки игры", dev.overvisuals.visual.FpsBoost::applyUltraSettings),
+            Setting.slider("entities", "Сущности, блоков", 64, 16, 160, 8),
+            Setting.slider("items", "Предметы на земле, блоков", 32, 8, 96, 8),
+            Setting.toggle("players", "Игроки всегда видны", true),
+            Setting.toggle("occlusion", "Не рисовать скрытое за стенами", true),
+            Setting.slider("blocks", "Сундуки и таблички, блоков", 48, 16, 128, 8),
+            Setting.slider("particles", "Частицы, %", 60, 0, 100, 10),
+            Setting.slider("pdist", "Частицы, блоков", 32, 8, 64, 4),
+            Setting.toggle("background", "Меньше FPS в фоне", true),
+            Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background")),
+            Setting.button("fast", "Быстрая графика", dev.overvisuals.visual.FpsBoost::applyFastSettings)).asMisc();
+
+    public static final Module CLICK_PEARL = new Module("clickpearl", "Click Pearl", false,
+            Setting.bind("key", "Клавиша", Setting.mouse(2)),
+            Setting.toggle("back", "Вернуть прежний слот", true),
+            Setting.toggle("msg", "Сообщение, если жемчуга нет", true)).asMisc();
+
+    public static final Module EMOTES = new Module("emotes", "Emotes", false,
+            Setting.mode("mode", "Танец", "Get Griddy", "Rampage", "Floss"),
+            Setting.toggle("camera", "Вид от 3-го лица", true),
+            Setting.slider("dist", "Отдаление камеры, блоков", 5, 2, 12, 0.5),
+            Setting.toggle("kill", "Танец после убийства", false),
+            Setting.slider("time", "Танец после убийства, сек", 4, 1, 12, 0.5),
+            Setting.slider("volume", "Громкость музыки, %", 60, 0, 100, 5)).asMisc();
+
+    public static final Module POOL = new Module("pool", "Pool", false,
+            Setting.slider("volume", "Громкость, %", 80, 0, 100, 5)).asMisc();
+
+    public static final Module ZOOM = new Module("zoom", "Zoom", true,
+            Setting.mode("mode", "Клавиша зума (C)", "Удерживать", "Нажать - вкл/выкл"),
+            Setting.slider("factor", "Увеличение", 4, 1.5, 10, 0.5),
+            Setting.toggle("smooth", "Плавно", true)).asMisc();
+
+    public static final Module TOGGLE_SPRINT = new Module("sprint", "Toggle Sprint", false).asMisc();
+
+    public static final Module CHESS = new Module("chess", "Chess", false,
+            Setting.mode("bot", "Сложность бота", "Лёгкий", "Средний", "Сложный"),
+            Setting.mode("color", "Играть за", "Белых", "Чёрных", "Случайно"),
+            Setting.toggle("hints", "Подсказки ходов", true),
+            Setting.slider("volume", "Громкость, %", 80, 0, 100, 5),
+            Setting.hue("hue", "Цвет подсветки", 190), sat(70)).asMisc();
+
+    public static final Module COSMETICS = new Module("cosmetics", "Cosmetics", false,
+            Setting.text("head", "Голова", "").hide(), Setting.text("body", "Одежда", "").hide(),
+            Setting.text("cape", "Плащ", "").hide(), Setting.text("back", "Спина", "").hide(),
+            Setting.text("neck", "Ожерелье", "").hide(), Setting.text("wrist", "Часы", "").hide(),
+            Setting.text("character", "Персонаж", "").hide(), Setting.text("pet", "Питомец", "").hide(),
+            Setting.text("weapon_cos", "Оружие", "").hide(), Setting.text("bow", "Лук", "").hide(),
+            Setting.text("elytra", "Элитры", "").hide(), Setting.text("edits", "Правки моделей", "").hide(),
+            Setting.text("skin_axe", "", "").hide(), Setting.text("skin_pickaxe", "", "").hide(), Setting.text("skin_shovel", "", "").hide(),
+            Setting.text("skin_hoe", "", "").hide(), Setting.text("skin_mace", "", "").hide(), Setting.text("skin_trident", "", "").hide(),
+            Setting.text("skin_shield", "", "").hide(), Setting.text("skin_totem", "", "").hide(), Setting.text("skin_gapple", "", "").hide(),
+            Setting.text("skin_egapple", "", "").hide(), Setting.text("skin_crystal", "", "").hide(), Setting.text("skin_anchor", "", "").hide(),
+            Setting.text("skin_rod", "", "").hide(), Setting.text("skin_brush", "", "").hide(), Setting.text("skin_shears", "", "").hide(),
+            Setting.text("skin_firework", "", "").hide(), Setting.text("skin_bow", "", "").hide(), Setting.text("skin_crossbow", "", "").hide(),
+            Setting.mode("weapon", "Нож вместо меча", dev.overvisuals.visual.Weapons.NAMES),
+            Setting.button("wardrobe", "Открыть гардероб", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .setScreen(new dev.overvisuals.ui.CosmeticsScreen()))).asMisc().asHidden();
+
+    public static final Module MODEL = new Module("model", "Model", false,
+            Setting.mode("file", "Модель", dev.overvisuals.model.BBRender.names()),
+            Setting.slider("scale", "Размер, %", 100, 20, 300, 5)).asMisc();
+
+    public static final Module SPIN = new Module("spin", "Spin", false,
+            Setting.slider("speed", "Скорость, °/сек", 360, 30, 1440, 30),
+            Setting.mode("dir", "Направление", "По часовой", "Против часовой")).asMisc();
+
+    public static final Module SELF_NAMETAG = new Module("selfnametag", "Self Nametag", false,
+            Setting.toggle("logo", "Значок OV у игроков с модом", true)).asMisc();
+
+    static {
+        SELF_NAMETAG.enabled = true; // включено по умолчанию, пока не выключите
+        MENU.enabled = true;
+    }
+
+    public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
+            ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
+            BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
+            FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG);
+}

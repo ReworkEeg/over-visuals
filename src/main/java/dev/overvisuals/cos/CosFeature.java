@@ -1,0 +1,24 @@
+package dev.overvisuals.cos;
+
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.feature.FeatureRenderer;
+import net.minecraft.client.render.entity.feature.FeatureRendererContext;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.util.math.MatrixStack;
+
+/** Слой косметики поверх модели игрока. */
+public class CosFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
+    public CosFeature(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> ctx) {
+        super(ctx);
+    }
+
+    @Override
+    public void render(MatrixStack ms, VertexConsumerProvider vcp, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
+        try {
+            Cos.renderPlayer(Cos.copy(ms), vcp, light, state, getContextModel());
+        } catch (Throwable t) {
+            Cos.warn(t); // косметика не должна ронять игру
+        }
+    }
+}

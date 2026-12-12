@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "overvisuals",
+  "version": "${version}",
+  "name": "Over Visuals",
+  "description": "Client-side visuals: HUD, target ESP, kill effects, trails, particles, skybox.",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.overvisuals.net.OvNetwork"], "client": ["dev.overvisuals.OverVisuals"] },
+  "mixins": ["overvisuals.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.4", "java": ">=21", "fabric-api": "*" }
+}
