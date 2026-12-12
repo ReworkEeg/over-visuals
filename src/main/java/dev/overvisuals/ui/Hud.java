@@ -170,9 +170,10 @@ public final class Hud {
     private static float holoX = Float.NaN, holoY;
 
     /**
-     * Голограмма: полупрозрачная панель висит в мире справа от цели на уровне груди и двигается вместе с ней.
-     * Размер зависит от расстояния. Стекло, светящаяся кромка, сканлинии, лёгкое мерцание, линия к цели.
-     * @return false, если цель не видна (за камерой) - тогда рисуется обычная панель.
+     * Голограмма: аккуратная панель висит в мире справа от цели (у плеча) и двигается вместе с ней.
+     * Размер почти постоянный - текст всегда чёткий и читаемый. Тёмное стекло, мягкое свечение
+     * цвета Target ESP, крупная голова, ник, дистанция, HP и полоска здоровья; ниже - строка состояния боя.
+     * @return false, если цель за камерой - тогда рисуется обычная панель.
      */
     private static boolean holoHud(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
         Module m = Modules.TARGET_HUD;
@@ -180,18 +181,20 @@ public final class Hud {
         net.minecraft.util.math.Vec3d base = t.getLerpedPos(delta);
         double dist = Math.max(0.5, base.add(0, t.getHeight() * 0.6, 0).distanceTo(dev.overvisuals.visual.Projector.camera()));
         net.minecraft.util.math.Vec3d right = dev.overvisuals.visual.Projector.right();
-        net.minecraft.util.math.Vec3d anchor = base.add(right.multiply(t.getWidth() * 0.5 + 0.35)).add(0, t.getHeight() * 0.62, 0);
-        net.minecraft.util.math.Vec3d body = base.add(right.multiply(t.getWidth() * 0.35)).add(0, t.getHeight() * 0.55, 0);
-        float[] sp = dev.overvisuals.visual.Projector.toScreen(anchor), bp = dev.overvisuals.visual.Projector.toScreen(body);
-        if (sp == null || bp == null) return false;
-        // плавность против дрожания
+        net.minecraft.util.math.Vec3d anchor = base.add(right.multiply(t.getWidth() * 0.5 + 0.25)).add(0, t.getHeight() * 0.78, 0);
+        float[] sp = dev.overvisuals.visual.Projector.toScreen(anchor);
+        if (sp == null) return false;
         if (Float.isNaN(holoX) || shownFor != t) { holoX = sp[0]; holoY = sp[1]; }
-        float k = Math.min(1, dt * 25);
+        float k = Math.min(1, dt * 30);
         holoX += (sp[0] - holoX) * k;
         holoY += (sp[1] - holoY) * k;
 
-        float s = scale(mc, m) * (float) Math.max(0.68, Math.min(1.5, 4.0 / dist));
-        Fonts.Atlas f = Fonts.get(Math.round(14 * s)), small = Fonts.get(Math.round(11 * s));
+        // почти постоянный размер: чуть крупнее вблизи, но никогда не мелкий
+        float s = scale(mc, m) * (float) Math.max(0.9, Math.min(1.12, 3.0 / dist));
+        float show = 1 - (1 - appear) * (1 - appear);
+        float pop = 0.92f + 0.08f * show; // лёгкое появление с увеличением
+        s *= pop;
+        Fonts.Atlas fName = Fonts.get(Math.round(15 * s)), fSub = Fonts.get(Math.round(11 * s)), fHp = Fonts.get(Math.round(13 * s));
         String name = t.getName().getString();
         float hp = Math.max(0, t.getHealth()), max = Math.max(1, t.getMaxHealth());
         if (shownFor != t) { shownFor = t; shownHealth = lagHealth = hp; }
@@ -201,64 +204,79 @@ public final class Hud {
         hurtFlash = Math.max(0, hurtFlash - dt * 3.5f);
 
         String hpText = String.format(java.util.Locale.ROOT, hp >= 10 ? "%.0f" : "%.1f", hp);
-        String info = String.format(java.util.Locale.ROOT, "%s HP  •  %.1fм", hpText, dist);
+        String sub = String.format(java.util.Locale.ROOT, "%.1f м", dist);
         float mine = mc.player.getHealth(), diff = mine - hp;
         String status = Math.abs(diff) < 1 ? "Силы равны" : diff > 0 ? "Ты выигрываешь" : "Ты проигрываешь";
-        int stColor = Math.abs(diff) < 1 ? 0xFFE8D36A : diff > 0 ? 0xFF6EEA8C : 0xFFFF6B6B;
+        int stColor = Math.abs(diff) < 1 ? 0xFFF2C94C : diff > 0 ? 0xFF4ADE80 : 0xFFFF5C5C;
+        int accent = Modules.TARGET_ESP.enabled ? Modules.TARGET_ESP.color() : 0xFF8AB4FF;
 
-        float hs = 36 * s, pad = 8 * s;
-        float w = Math.max(190 * s, hs + pad * 3 + Math.max(f.width(name), small.width(info)));
-        float h = hs + pad * 2, sh = 20 * s, gap = 4 * s;
-        float x = holoX, y = holoY - (h + gap + sh) / 2;
-        int accent = Modules.TARGET_ESP.enabled ? Modules.TARGET_ESP.color() : 0xFF7FD8FF;
-        float time = (System.nanoTime() / 1_000_000L % 100_000L) / 1000f;
-        float flicker = 0.92f + 0.08f * (float) Math.sin(time * 23) * (float) Math.sin(time * 7.3);
-        float show = 1 - (1 - appear) * (1 - appear);
-        float a = m.f("alpha") / 100f;
+        float hs = 40 * s, pad = 10 * s, r = 12 * s;
+        float hpW = fHp.width(hpText) + 16 * s;
+        float w = Math.round(Math.max(210 * s, hs + pad * 3 + Math.max(fName.width(name) + hpW + 8 * s, fSub.width(sub))));
+        float h = Math.round(hs + pad * 2);
+        float sh = Math.round(24 * s), gap = Math.round(5 * s);
+        float x = Math.round(holoX), y = Math.round(holoY - h / 2f);
+        float a = Math.max(0.6f, m.f("alpha") / 100f);
 
         Draw.begin(ctx);
-        Draw.fade = show * flicker;
-        // привязка: тонкая линия от тела цели к панели и точка на теле
-        Draw.line(ctx, bp[0], bp[1], x, y + h / 2, 1.2f * s, Draw.alpha(accent, 0.55f));
-        Draw.circle(ctx, bp[0], bp[1], 2.4f * s, Draw.alpha(accent, 0.9f));
-        // свечение под панелью
-        for (int i = 4; i >= 1; i--)
-            Draw.round(ctx, x - i * 2.5f * s, y - i * 2.5f * s, w + i * 5 * s, h + i * 5 * s, 12 * s + i * 2.5f * s, Draw.alpha(accent, 0.035f));
-        // стекло
-        Draw.gradient(ctx, x, y, w, h, 10 * s, Draw.alpha(0xFF15181F, Math.max(0.55f, a) * 0.85f), Draw.alpha(0xFF0A0C10, Math.max(0.6f, a) * 0.9f));
-        // сканлинии, медленно бегут вниз
-        float step = 3 * s, off = (time * 12 * s) % step;
-        for (float ly = y + 3 * s + off; ly < y + h - 3 * s; ly += step)
-            Draw.round(ctx, x + 4 * s, ly, w - 8 * s, Math.max(1, 0.8f * s), 0, Draw.alpha(accent, 0.05f));
-        // светящаяся кромка
-        Draw.outline(ctx, x, y, w, h, 10 * s, 1.2f * s, Draw.alpha(accent, 0.85f), Draw.alpha(accent, 0.25f));
+        Draw.fade = show;
+        // мягкая тень и свечение цвета акцента (плавный градиент, без резких слоёв)
+        for (int i = 8; i >= 1; i--) {
+            float e = i * 1.6f * s;
+            Draw.round(ctx, x - e, y - e + 2 * s, w + e * 2, h + sh + gap + e * 2, r + e, Draw.alpha(0xFF000000, 0.035f));
+        }
+        for (int i = 6; i >= 1; i--) {
+            float e = i * 1.4f * s;
+            Draw.round(ctx, x - e, y - e, w + e * 2, h + e * 2, r + e, Draw.alpha(accent, 0.018f));
+        }
+        // основная панель: тёмное стекло с лёгким градиентом и тонкой светлой кромкой
+        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(0xFF1A1D24, a * 0.92f), Draw.alpha(0xFF0D0F14, a * 0.95f));
+        Draw.outline(ctx, x, y, w, h, r, Math.max(1f, 1f * s), Draw.alpha(0xFFFFFFFF, 0.16f), Draw.alpha(0xFFFFFFFF, 0.04f));
+        // полоска-акцент слева
+        Draw.round(ctx, x + 3 * s, y + h * 0.25f, 2.5f * s, h * 0.5f, 1.25f * s, Draw.alpha(accent, 0.9f));
         // голова
-        float hx = x + pad, hy = y + pad;
+        float hx = Math.round(x + pad), hy = Math.round(y + pad), hr = 9 * s;
+        Draw.round(ctx, hx - 1.5f * s, hy - 1.5f * s, hs + 3 * s, hs + 3 * s, hr + 1.5f * s, Draw.alpha(accent, 0.35f));
         if (t instanceof AbstractClientPlayerEntity p) {
             net.minecraft.util.Identifier skin = p.getSkinTextures().texture();
             for (int layer = 0; layer < 2; layer++) {
                 float u0 = layer == 0 ? 8 / 64f : 40 / 64f;
-                Draw.image(ctx, skin, hx, hy, hs, hs, 7 * s, (px, py) -> new float[]{u0 + (px - hx) / hs * 8 / 64f, 8 / 64f + (py - hy) / hs * 8 / 64f},
+                Draw.image(ctx, skin, hx, hy, hs, hs, hr, (px, py) -> new float[]{u0 + (px - hx) / hs * 8 / 64f, 8 / 64f + (py - hy) / hs * 8 / 64f},
                         0xFFFFFFFF);
             }
-        } else Draw.round(ctx, hx, hy, hs, hs, 7 * s, 0xFF202430);
-        if (hurtFlash > 0) Draw.round(ctx, hx, hy, hs, hs, 7 * s, Draw.alpha(0xFFE02828, hurtFlash * 0.5f));
-        Draw.outline(ctx, hx, hy, hs, hs, 7 * s, 1 * s, Draw.alpha(accent, 0.7f), Draw.alpha(accent, 0.2f));
-        float tx = hx + hs + pad;
-        Draw.text(ctx, f, name, tx, y + pad - 1 * s, WHITE);
-        Draw.text(ctx, small, info, tx, y + pad + f.lineHeight + 1 * s, hurtFlash > 0.3f ? 0xFFFF8A8A : 0xFFB8C2D0);
-        // полоска здоровья
-        float bx = tx, bw = x + w - pad - tx, by = y + h - pad - 4 * s, bh = 4 * s;
-        Draw.round(ctx, bx, by, bw, bh, bh / 2, 0x80262A33);
+        } else Draw.round(ctx, hx, hy, hs, hs, hr, 0xFF262A33);
+        if (hurtFlash > 0) Draw.round(ctx, hx, hy, hs, hs, hr, Draw.alpha(0xFFFF3B3B, hurtFlash * 0.55f));
+        // ник (полужирный) и дистанция
+        float tx = Math.round(hx + hs + pad), ny = Math.round(y + pad + 1 * s);
+        Draw.text(ctx, fName, name, tx, ny, WHITE);
+        Draw.text(ctx, fName, name, tx + Math.max(1, Math.round(0.6f * s)), ny, WHITE);
+        Draw.text(ctx, fSub, sub, tx, Math.round(ny + fName.lineHeight + 1 * s), 0xFF9AA3B2);
+        // сердце и HP справа
+        float hpx = x + w - pad - fHp.width(hpText), hpy = ny + 1 * s;
+        int red = 0xFFFF4D5E;
+        float cr = 3.6f * s, ccx = hpx - 9 * s, ccy = hpy + fHp.lineHeight / 2f - 0.5f * s;
+        Draw.circle(ctx, ccx - cr * 0.55f, ccy - cr * 0.25f, cr * 0.62f, red);
+        Draw.circle(ctx, ccx + cr * 0.55f, ccy - cr * 0.25f, cr * 0.62f, red);
+        Draw.poly(ctx, new float[]{ccx - cr * 1.12f, ccx + cr * 1.12f, ccx}, new float[]{ccy, ccy, ccy + cr * 1.15f}, red);
+        Draw.text(ctx, fHp, hpText, Math.round(hpx), Math.round(hpy), hurtFlash > 0.3f ? 0xFFFF9A9A : WHITE);
+        // полоска здоровья со свечением
+        float bx = tx, bw = x + w - pad - tx, bh = Math.max(4, Math.round(5 * s)), by = Math.round(y + h - pad - bh);
+        Draw.round(ctx, bx, by, bw, bh, bh / 2f, 0xFF262A33);
         float lag = Math.min(1, lagHealth / max), cur = Math.min(1, shownHealth / max);
-        if (lag > 0.01f) Draw.round(ctx, bx, by, bw * lag, bh, bh / 2, 0xFFB8434A);
-        if (cur > 0.01f) Draw.gradient(ctx, bx, by, Math.max(bh, bw * cur), bh, bh / 2, Draw.lerpColor(0xFFFFFFFF, accent, 0.35f), accent);
-        // строка состояния под панелью
+        if (lag > 0.01f) Draw.round(ctx, bx, by, bw * lag, bh, bh / 2f, 0xFFB84350);
+        if (cur > 0.01f) {
+            float cw = Math.max(bh, bw * cur);
+            for (int i = 3; i >= 1; i--) Draw.round(ctx, bx - i * s, by - i * s, cw + i * 2 * s, bh + i * 2 * s, bh / 2f + i * s, Draw.alpha(accent, 0.07f));
+            Draw.gradient(ctx, bx, by, cw, bh, bh / 2f, Draw.lerpColor(0xFFFFFFFF, accent, 0.25f), accent);
+        }
+        // строка состояния
         float sy = y + h + gap;
-        Draw.round(ctx, x, sy, w, sh, sh / 2, Draw.alpha(0xFF0E1015, 0.8f));
-        Draw.outline(ctx, x, sy, w, sh, sh / 2, 1 * s, Draw.alpha(stColor, 0.6f), Draw.alpha(stColor, 0.2f));
-        Draw.circle(ctx, x + sh / 2, sy + sh / 2, 4.5f * s, stColor);
-        Draw.text(ctx, small, status, x + sh, sy + (sh - small.lineHeight) / 2f, 0xFFE6EAF0);
+        float sw = Math.round(Math.min(w, fSub.width(status) + sh + 14 * s));
+        Draw.round(ctx, x, sy, sw, sh, sh / 2f, Draw.alpha(0xFF12151B, a * 0.92f));
+        Draw.outline(ctx, x, sy, sw, sh, sh / 2f, Math.max(1f, 1f * s), Draw.alpha(stColor, 0.45f), Draw.alpha(stColor, 0.15f));
+        Draw.circle(ctx, x + sh / 2f, sy + sh / 2f, 6 * s, Draw.alpha(stColor, 0.25f));
+        Draw.circle(ctx, x + sh / 2f, sy + sh / 2f, 3.5f * s, stColor);
+        Draw.text(ctx, fSub, status, Math.round(x + sh + 2 * s), Math.round(sy + (sh - fSub.lineHeight) / 2f), 0xFFE6EAF0);
         Draw.end(ctx);
         Draw.fade = 1f;
         RECTS.put(m, new float[]{x, y, w, h + gap + sh});
