@@ -1,0 +1,15 @@
+{
+    "vertex": "overvisuals:core/ov_glow",
+    "fragment": "overvisuals:core/ov_sky",
+    "samplers": [],
+    "uniforms": [
+        { "name": "CamF", "type": "float", "count": 3, "values": [ 0.0, 0.0, 1.0 ] },
+        { "name": "CamR", "type": "float", "count": 3, "values": [ 1.0, 0.0, 0.0 ] },
+        { "name": "CamU", "type": "float", "count": 3, "values": [ 0.0, 1.0, 0.0 ] },
+        { "name": "Lens", "type": "float", "count": 2, "values": [ 0.7, 0.7 ] },
+        { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Mode", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "Tint", "type": "float", "count": 3, "values": [ 0.6, 0.3, 1.0 ] },
+        { "name": "Params", "type": "float", "count": 3, "values": [ 1.0, 1.0, 1.0 ] }
+    ]
+}

@@ -81,7 +81,9 @@ public class CosmeticsScreen extends Screen {
     private float top() { return (ph() - WIN_H * s) / 2; }
 
     private float[] tabRect(int i) {
-        return new float[]{left() + 14 * s, top() + 64 * s + i * 40 * s, (SIDE - 28) * s, 34 * s};
+        // все вкладки помещаются в окно: шаг сжимается, если вкладок много
+        float step = Math.min(40, (WIN_H - 74) / (Cos.Slot.values().length + 1f));
+        return new float[]{left() + 14 * s, top() + 64 * s + i * step * s, (SIDE - 28) * s, (step - 5) * s};
     }
 
     private float gridX() { return left() + SIDE * s; }

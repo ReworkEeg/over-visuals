@@ -19,5 +19,6 @@ public class GameRendererHandMixin {
     @Inject(method = "renderHand", at = @At("RETURN"))
     private void overvisuals$handEnd(Camera camera, float tickDelta, Matrix4f matrix, CallbackInfo ci) {
         dev.overvisuals.visual.Utilities.inHand = false;
+        dev.overvisuals.visual.GlowAura.afterHand();
     }
 }

@@ -30,7 +30,7 @@ public final class Cos {
     public enum Slot {
         HEAD("Голова", "head"), BODY("Одежда", "body"), CAPE("Плащи", "cape"), BACK("Спина и крылья", "back"), ELYTRA("Элитры", "elytra"),
         NECK("Ожерелья", "neck"), WRIST("Часы", "wrist"), CHARACTER("Персонажи", "character"), PET("Питомцы", "pet"),
-        WEAPON("Оружие", "weapon_cos"), BOW("Луки", "bow");
+        WEAPON("Оружие", "weapon_cos"), BOW("Луки", "bow"), PULSE("Косметика Пульса", "pulsecos");
         public final String title, key;
 
         Slot(String title, String key) {
@@ -40,7 +40,7 @@ public final class Cos {
     }
 
     /** Слоты, которые носятся на теле. */
-    public static final Slot[] WEARABLE = {Slot.CHARACTER, Slot.HEAD, Slot.BODY, Slot.CAPE, Slot.BACK, Slot.NECK, Slot.WRIST};
+    public static final Slot[] WEARABLE = {Slot.CHARACTER, Slot.HEAD, Slot.BODY, Slot.CAPE, Slot.BACK, Slot.NECK, Slot.WRIST, Slot.PULSE};
 
     public record Entry(String id, String name, String src, String grp, Slot slot, List<String> files) {
         public String source() {
@@ -131,7 +131,7 @@ public final class Cos {
     public static Setting setting(Slot s) { return Modules.COSMETICS.get(s.key); }
 
     /** Слоты, где можно надеть сразу несколько предметов (шляпа + очки, куртка + шарф...). */
-    public static final java.util.Set<Slot> MULTI = java.util.EnumSet.of(Slot.HEAD, Slot.BODY, Slot.BACK, Slot.NECK, Slot.WRIST, Slot.CAPE);
+    public static final java.util.Set<Slot> MULTI = java.util.EnumSet.of(Slot.HEAD, Slot.BODY, Slot.BACK, Slot.NECK, Slot.WRIST, Slot.CAPE, Slot.PULSE);
     public static final int MAX_WORN = 8;
 
     /** Все надетые предметы слота по порядку. */
@@ -455,7 +455,7 @@ public final class Cos {
         if (it != null) return it.broken ? null : it;
         it = new Item(e);
         try {
-            if (e.src().equals("zenith")) {
+            if (e.src().equals("zenith") || e.src().equals("pulse")) {
                 String json = e.files().get(0);
                 it.z = new ZModel(e.id(), read(json), Identifier.of("overvisuals", "cos/" + json.replace(".json", ".png")));
                 it.minY = 0;

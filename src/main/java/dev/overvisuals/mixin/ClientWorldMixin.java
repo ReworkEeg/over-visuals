@@ -19,7 +19,7 @@ public class ClientWorldMixin {
     /** Полярное сияние: мир освещён как ночью (солнца нет). */
     @Inject(method = "getSkyBrightness", at = @At("RETURN"), cancellable = true)
     private void overvisuals$night(float tickDelta, CallbackInfoReturnable<Float> cir) {
-        if (dev.overvisuals.visual.Aurora.active() && Modules.SKYBOX.on("anight")) cir.setReturnValue(Math.min(cir.getReturnValue(), 0.2f));
+        if (dev.overvisuals.visual.SkyShader.dark() && Modules.SKYBOX.on("anight")) cir.setReturnValue(Math.min(cir.getReturnValue(), 0.2f));
     }
 
     @Inject(method = "getCloudsColor", at = @At("RETURN"), cancellable = true)

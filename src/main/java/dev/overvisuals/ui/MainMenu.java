@@ -142,8 +142,8 @@ public class MainMenu extends Screen {
         } else viewK = Math.min(1f, viewK + dt / 0.22f);
 
         float base = Draw.fade;
-        // настоящая панорама Minecraft (медленно вращается), поверх - цветокоррекция темы
-        ROTATING_PANORAMA_RENDERER.render(ctx, width, height, 1f, delta);
+        // фото мира с шейдерами под тему, медленно приближается и плывёт
+        Backgrounds.photo(ctx, theme(), width, height, t);
         Draw.begin(ctx);
         ctx.getMatrices().push();
         ctx.getMatrices().translate(pw / 2, ph / 2, 0);
@@ -596,28 +596,33 @@ public class MainMenu extends Screen {
             };
         }
 
-        public static void draw(DrawContext ctx, int theme, float w, float h, float s, float t) {
-            grade(ctx, theme, w, h, s, t);
-            switch (theme) {
-                case 1 -> winter(ctx, w, h, s, t);
-                case 2 -> halloween(ctx, w, h, s, t);
-                default -> normal(ctx, w, h, s, t);
+        private static final String[] PHOTO = {"normal", "winter", "halloween"};
+        private static final boolean[] SMOOTH = new boolean[PHOTO.length];
+
+        /** Фото-фон: заполняет экран без полос, очень медленно приближается и сдвигается. */
+        public static void photo(DrawContext ctx, int theme, int w, int h, float t) {
+            int i = Math.max(0, Math.min(PHOTO.length - 1, theme));
+            net.minecraft.util.Identifier id = net.minecraft.util.Identifier.of("overvisuals", "textures/gui/menu_bg_" + PHOTO[i] + ".png");
+            if (!SMOOTH[i]) { // плавное масштабирование вместо пиксельного
+                net.minecraft.client.MinecraftClient.getInstance().getTextureManager().getTexture(id).setFilter(true, false);
+                SMOOTH[i] = true;
             }
-            vignette(ctx, w, h, theme == 2 ? 0.85f : 0.7f);
+            float k = (float) (Math.sin(t * 0.045) * 0.5 + 0.5);
+            float zoom = 1.06f + 0.06f * k;
+            float sc = Math.max(w / 1600f, h / 900f) * zoom;
+            float dx = (w - 1600 * sc) / 2 + (float) Math.sin(t * 0.03) * w * 0.02f;
+            float dy = (h - 900 * sc) / 2 + (float) Math.cos(t * 0.037) * h * 0.012f;
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(dx, dy, 0);
+            ctx.getMatrices().scale(sc, sc, 1);
+            ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, id, 0, 0, 0, 0, 1600, 900, 1600, 900, 1600, 900);
+            ctx.getMatrices().pop();
         }
 
-        /** «Шейдер» поверх панорамы: тонировка, свечение, затемнение низа. */
-        private static void grade(DrawContext ctx, int theme, float w, float h, float s, float t) {
-            int[] tint = switch (theme) {
-                case 1 -> new int[]{0x6A2A5AA8, 0x7A0A1838, 0xFF9CD2FF};
-                case 2 -> new int[]{0x7A3A0E4A, 0x9A120408, 0xFFFF8A2A};
-                default -> new int[]{0x58283A9A, 0x7A0A0C1E, 0xFF7C8BFF};
-            };
-            Draw.gradient(ctx, -20, -20, w + 40, h + 40, 0, tint[0], tint[1]);
-            // мягкий «bloom» - большое тёплое/холодное пятно света
-            glow(ctx, w * (0.5f + 0.15f * (float) Math.sin(t * 0.05)), h * 0.32f, 520 * s, tint[2], 0.22f);
-            // затемнение к низу, чтобы кнопки читались
-            Draw.gradient(ctx, -20, h * 0.55f, w + 40, h * 0.45f + 20, 0, 0x00000000, 0x8A000000);
+        /** Поверх фото - только затемнение низа и краёв, чтобы кнопки читались. Без украшений. */
+        public static void draw(DrawContext ctx, int theme, float w, float h, float s, float t) {
+            Draw.gradient(ctx, -20, h * 0.5f, w + 40, h * 0.5f + 20, 0, 0x00000000, 0x80000000);
+            vignette(ctx, w, h, 0.55f);
         }
 
         /** Виньетка: тёмные края экрана. */
@@ -634,32 +639,6 @@ public class MainMenu extends Screen {
             Draw.gradient(ctx, -20, h * 0.82f, w + 40, h * 0.18f + 20, 0, 0x00000000, Draw.alpha(0xFF000000, k * 0.7f));
         }
 
-        /** Мягкое пятно света из нескольких кругов. */
-        private static void glow(DrawContext ctx, float x, float y, float r, int color, float a) {
-            for (int i = 14; i >= 1; i--) Draw.circle(ctx, x, y, r * (float) Math.sqrt(i / 14f), Draw.alpha(color, a * 0.075f));
-        }
-
-        private static void stars(DrawContext ctx, float w, float h, float s, float t, int count, float maxY) {
-            for (int i = 0; i < count; i++) {
-                float[] p = P[i];
-                float a = 0.25f + 0.55f * (0.5f + 0.5f * (float) Math.sin(t * (1 + p[3] * 2) + p[4] * 10));
-                Draw.circle(ctx, p[0] * w, p[1] * h * maxY, (0.6f + p[2] * 1.1f) * s, Draw.alpha(0xFFFFFFFF, a));
-            }
-        }
-
-        private static void normal(DrawContext ctx, float w, float h, float s, float t) {
-            glow(ctx, w * (0.3f + 0.08f * (float) Math.sin(t * 0.13)), h * (0.4f + 0.06f * (float) Math.cos(t * 0.11)), 360 * s, 0xFF4A5BFF, 0.2f);
-            glow(ctx, w * (0.72f + 0.07f * (float) Math.cos(t * 0.09)), h * (0.62f + 0.07f * (float) Math.sin(t * 0.12)), 320 * s, 0xFF9A4BFF, 0.18f);
-            glow(ctx, w * (0.55f + 0.1f * (float) Math.sin(t * 0.07 + 2)), h * (0.2f), 220 * s, 0xFF2BB5FF, 0.18f);
-            // медленно всплывающие искры
-            for (int i = 0; i < 40; i++) {
-                float[] p = P[i + 120];
-                float y = h - ((t * (8 + p[2] * 14) * s + p[1] * h) % (h + 20 * s));
-                float x = p[0] * w + (float) Math.sin(t * 0.6 + p[3] * 6) * 12 * s;
-                Draw.circle(ctx, x, y, (1 + p[4] * 1.5f) * s, Draw.alpha(0xFFB9C2FF, 0.35f + 0.3f * p[3]));
-            }
-        }
-
         public static void snowflake(DrawContext ctx, float cx, float cy, float r, float lw, int col) {
             for (int k = 0; k < 6; k++) {
                 double a = Math.PI / 3 * k;
@@ -670,57 +649,6 @@ public class MainMenu extends Screen {
                     double b = a + sgn * 0.6;
                     Draw.line(ctx, bx, by, bx + (float) Math.cos(b) * r * 0.3f, by + (float) Math.sin(b) * r * 0.3f, lw * 0.8f, col);
                 }
-            }
-        }
-
-        private static void tree(DrawContext ctx, float x, float base, float hgt, float s) {
-            int dark = 0xFF0C2A22, snow = 0xFFE6F2FF;
-            Draw.round(ctx, x - hgt * 0.05f, base - hgt * 0.12f, hgt * 0.1f, hgt * 0.14f, 1, 0xFF2A1A12);
-            for (int k = 0; k < 3; k++) {
-                float top = base - hgt * (0.45f + 0.27f * k) - hgt * 0.1f, bot = base - hgt * (0.1f + 0.25f * k);
-                float half = hgt * (0.34f - 0.08f * k);
-                Draw.poly(ctx, new float[]{x, x + half, x - half}, new float[]{top, bot, bot}, dark);
-                Draw.poly(ctx, new float[]{x, x + half * 0.35f, x - half * 0.35f}, new float[]{top, top + (bot - top) * 0.32f, top + (bot - top) * 0.32f}, snow);
-            }
-        }
-
-        private static void winter(DrawContext ctx, float w, float h, float s, float t) {
-            // ёлки и сугробы
-            tree(ctx, w * 0.1f, h * 0.9f, 220 * s, s);
-            tree(ctx, w * 0.19f, h * 0.93f, 150 * s, s);
-            tree(ctx, w * 0.88f, h * 0.92f, 200 * s, s);
-            tree(ctx, w * 0.95f, h * 0.95f, 130 * s, s);
-            Draw.circle(ctx, w * 0.2f, h + 260 * s, 380 * s, 0xFFDCEBFA);
-            Draw.circle(ctx, w * 0.75f, h + 300 * s, 430 * s, 0xFFE8F2FF);
-            Draw.circle(ctx, w * 0.5f, h + 330 * s, 400 * s, 0xFFF2F8FF);
-            // гирлянда
-            int[] bulbs = {0xFFFF4D4D, 0xFFFFD24A, 0xFF4DFF88, 0xFF4DB8FF, 0xFFFF7AE0};
-            int swags = Math.max(3, (int) (w / (260 * s)));
-            float sw = w / swags;
-            for (int k = 0; k < swags; k++) {
-                float x0 = k * sw, sag = 46 * s + (float) Math.sin(t * 0.8 + k) * 3 * s;
-                float px = x0, py = 0;
-                for (int i = 1; i <= 16; i++) {
-                    float u = i / 16f, x = x0 + sw * u, y = (float) Math.sin(Math.PI * u) * sag;
-                    Draw.line(ctx, px, py, x, y, 1.6f * s, 0xFF1A2A20);
-                    px = x;
-                    py = y;
-                }
-                for (int i = 1; i < 6; i++) {
-                    float u = i / 6f, x = x0 + sw * u, y = (float) Math.sin(Math.PI * u) * sag + 5 * s;
-                    int c = bulbs[(k * 5 + i) % bulbs.length];
-                    float on = 0.55f + 0.45f * (float) Math.sin(t * 3 + (k * 5 + i) * 1.7);
-                    Draw.circle(ctx, x, y, 12 * s * on, Draw.alpha(c, 0.18f));
-                    Draw.circle(ctx, x, y, 4 * s, Draw.lerpColor(0xFF303030, c, 0.4f + 0.6f * on));
-                }
-            }
-            // снег
-            for (int i = 0; i < N; i++) {
-                float[] p = P[i];
-                float speed = (18 + p[2] * 40) * s;
-                float y = ((t * speed + p[1] * (h + 40 * s)) % (h + 40 * s)) - 20 * s;
-                float x = p[0] * w + (float) Math.sin(t * (0.5 + p[3]) + p[4] * 6) * 18 * s;
-                Draw.circle(ctx, x, y, (0.8f + p[2] * 2.4f) * s, Draw.alpha(0xFFFFFFFF, 0.5f + 0.45f * p[2]));
             }
         }
 
@@ -739,40 +667,5 @@ public class MainMenu extends Screen {
             Draw.round(ctx, cx - r * 0.12f, cy + r * 0.16f, r * 0.24f, r * 0.14f, r * 0.02f, body); // зуб
         }
 
-        private static void bat(DrawContext ctx, float x, float y, float r, float flap) {
-            int c = 0xFF07030A;
-            Draw.circle(ctx, x, y, r * 0.32f, c);
-            float wy = y - r * 0.6f * flap;
-            Draw.poly(ctx, new float[]{x - r * 0.2f, x - r * 1.3f, x - r * 0.9f, x - r * 0.5f}, new float[]{y - r * 0.1f, wy, y + r * 0.2f, y + r * 0.1f}, c);
-            Draw.poly(ctx, new float[]{x + r * 0.2f, x + r * 0.5f, x + r * 0.9f, x + r * 1.3f}, new float[]{y - r * 0.1f, y + r * 0.1f, y + r * 0.2f, wy}, c);
-        }
-
-        private static void halloween(DrawContext ctx, float w, float h, float s, float t) {
-            // оранжевое свечение снизу и земля под тыквами
-            Draw.gradient(ctx, -20, h * 0.6f, w + 40, h * 0.4f + 20, 0, 0x00FF6A00, 0x40FF6A00);
-            Draw.circle(ctx, w * 0.2f, h + 300 * s, 360 * s, 0xE00C0610);
-            Draw.circle(ctx, w * 0.88f, h + 320 * s, 380 * s, 0xE00A050D);
-            // летучие мыши
-            for (int i = 0; i < 9; i++) {
-                float[] p = P[i];
-                float x = ((p[0] * w + t * (30 + p[2] * 50) * s) % (w + 120 * s)) - 60 * s;
-                float y = h * (0.12f + p[1] * 0.4f) + (float) Math.sin(t * 1.3 + p[3] * 9) * 18 * s;
-                float flap = (float) Math.sin(t * (9 + p[4] * 5) + i);
-                bat(ctx, x, y, (10 + p[2] * 12) * s, flap);
-            }
-            // туман
-            for (int i = 0; i < 8; i++) {
-                float[] p = P[i + 20];
-                float x = ((p[0] * w + t * (6 + p[1] * 10) * s) % (w + 400 * s)) - 200 * s;
-                Draw.circle(ctx, x, h - 10 * s - p[2] * 40 * s, (90 + p[3] * 80) * s, 0x06C8B0FF);
-            }
-            // тыквы
-            float fl = 0.75f + 0.25f * (float) Math.sin(t * 9) * (float) Math.sin(t * 5.3);
-            pumpkin(ctx, w * 0.16f, h - 40 * s, 34 * s, fl);
-            pumpkin(ctx, w * 0.24f, h - 28 * s, 22 * s, 0.85f + 0.15f * (float) Math.sin(t * 7 + 1));
-            pumpkin(ctx, w * 0.86f, h - 44 * s, 40 * s, 0.8f + 0.2f * (float) Math.sin(t * 6 + 2));
-            pumpkin(ctx, w * 0.93f, h - 26 * s, 20 * s, fl);
-            for (float px : new float[]{0.16f, 0.24f, 0.86f, 0.93f}) glow(ctx, w * px, h - 34 * s, 70 * s, 0xFFFF8A2A, 0.12f);
-        }
     }
 }

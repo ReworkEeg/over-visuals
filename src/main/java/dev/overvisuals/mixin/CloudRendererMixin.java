@@ -12,6 +12,6 @@ public class CloudRendererMixin {
     /** Полярное сияние: тёмные облака не закрывают свечение (если облака выключены в настройке). */
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void overvisuals$noClouds(CallbackInfo ci) {
-        if (dev.overvisuals.visual.Aurora.active() && !Modules.SKYBOX.on("aclouds")) ci.cancel();
+        if ((dev.overvisuals.visual.Aurora.active() || dev.overvisuals.visual.SkyShader.active()) && !Modules.SKYBOX.on("aclouds")) ci.cancel();
     }
 }

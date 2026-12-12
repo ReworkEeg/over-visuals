@@ -136,10 +136,12 @@ public final class HudElements {
             int full = Math.max(e.getDuration(), FULL.getOrDefault(key, 0));
             FULL.put(key, full);
             float left = e.isInfinite() ? 1f : Math.min(1f, e.getDuration() / (float) Math.max(1, full));
-            // кружок цвета эффекта, вокруг - сколько осталось
-            Draw.circle(ctx, x + pad + 8 * s, cy, 8 * s, Draw.alpha(color, 0.22f));
-            Draw.circle(ctx, x + pad + 8 * s, cy, 4 * s, color);
-            if (m.on("bar")) Draw.arc(ctx, x + pad + 8 * s, cy, 8 * s, 2 * s, -Math.PI / 2, Math.PI * 2 * left, color);
+            // настоящая иконка эффекта (как в инвентаре), под ней - тонкая полоска оставшегося времени
+            effectIcon(ctx, e, x + pad - 1 * s, cy - 9 * s, 18 * s);
+            if (m.on("bar")) {
+                Draw.round(ctx, x + pad, cy + 9.5f * s, 16 * s, 2 * s, s, Draw.alpha(0xFFFFFFFF, 0.12f));
+                Draw.round(ctx, x + pad, cy + 9.5f * s, 16 * s * left, 2 * s, s, color);
+            }
             boolean bad = !e.getEffectType().value().isBeneficial();
             Draw.text(ctx, f, lines.get(i)[0], x + pad + 22 * s, cy - f.lineHeight / 2f, bad ? 0xFFFF9A9A : WHITE);
             String t = lines.get(i)[1];
@@ -149,6 +151,19 @@ public final class HudElements {
         }
         Draw.end(ctx);
         if (FULL.size() > 64) FULL.clear();
+    }
+
+    /** Иконка эффекта из атласа игры (mob_effect/<имя>), size - сторона в пикселях экрана. */
+    private static void effectIcon(DrawContext ctx, StatusEffectInstance e, float x, float y, float size) {
+        // иконки эффектов лежат в своём атласе (textures/mob_effect), а не в атласе интерфейса
+        net.minecraft.client.texture.Sprite sprite = net.minecraft.client.MinecraftClient.getInstance()
+                .getStatusEffectSpriteManager().getSprite(e.getEffectType());
+        if (sprite == null) return;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(size / 18f, size / 18f, 1);
+        ctx.drawSpriteStretched(net.minecraft.client.render.RenderLayer::getGuiTextured, sprite, 0, 0, 18, 18, Draw.alpha(0xFFFFFFFF, Draw.fade));
+        ctx.getMatrices().pop();
     }
 
     // ---------------- Armor ----------------

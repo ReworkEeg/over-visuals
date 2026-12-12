@@ -101,10 +101,15 @@ public final class Modules {
             Setting.text("favs", "Избранное", "").hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1));
+
+    public static final Module GLOW_AURA = new Module("glowaura", "GlowAura", false,
+            Setting.hue("hue", "Цвет", 300), sat(60),
+            Setting.slider("radius", "Размер свечения", 20, 6, 48, 1),
+            Setting.slider("power", "Яркость, %", 100, 20, 200, 10));
 
     public static final Module KILL_EFFECT = new Module("killeffect", "Kill Effect", false,
             Setting.mode("mode", "Эффект", dev.overvisuals.visual.KillEffects.NAMES),
@@ -144,14 +149,17 @@ public final class Modules {
             Setting.slider("line", "Толщина линии", 2, 0, 6, 0.5));
 
     public static final Module SKYBOX = new Module("skybox", "Skybox", false,
-            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние"),
+            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Световые волны", "Каустика", "Облака", "Матрица", "Звёздное поле", "Тьма"),
+            Setting.slider("sspeed", "Скорость анимации, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
+            Setting.slider("sscale", "Масштаб рисунка, %", 100, 30, 300, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
+            Setting.slider("sint", "Яркость неба, %", 100, 20, 250, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
             Setting.mode("apal", "Цвета сияния", "Зелёное", "Зелёно-розовое", "Синее", "Цвет неба").when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.slider("aint", "Яркость сияния, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.slider("aspeed", "Скорость сияния, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.toggle("astars", "Звёзды", true).when(() -> Modules.SKYBOX.i("style") == 1),
-            Setting.toggle("anight", "Ночное освещение мира", true).when(() -> Modules.SKYBOX.i("style") == 1),
-            Setting.toggle("aclouds", "Облака", false).when(() -> Modules.SKYBOX.i("style") == 1),
-            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("apal") == 3), sat(60),
+            Setting.toggle("anight", "Ночное освещение мира", true).when(() -> dev.overvisuals.visual.SkyShader.dark()),
+            Setting.toggle("aclouds", "Облака", false).when(() -> Modules.SKYBOX.i("style") >= 1),
+            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") != 1 || Modules.SKYBOX.i("apal") == 3), sat(60),
             Setting.slider("bright", "Яркость, %", 70, 5, 100, 5),
             Setting.slider("horizon", "Оттенок горизонта", 30, -180, 180, 5).when(() -> Modules.SKYBOX.i("style") == 0),
             Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") == 0),
@@ -312,7 +320,7 @@ public final class Modules {
             Setting.text("neck", "Ожерелье", "").hide(), Setting.text("wrist", "Часы", "").hide(),
             Setting.text("character", "Персонаж", "").hide(), Setting.text("pet", "Питомец", "").hide(),
             Setting.text("weapon_cos", "Оружие", "").hide(), Setting.text("bow", "Лук", "").hide(),
-            Setting.text("elytra", "Элитры", "").hide(), Setting.text("edits", "Правки моделей", "").hide(),
+            Setting.text("elytra", "Элитры", "").hide(), Setting.text("pulsecos", "Косметика Пульса", "").hide(), Setting.text("edits", "Правки моделей", "").hide(),
             Setting.text("skin_axe", "", "").hide(), Setting.text("skin_pickaxe", "", "").hide(), Setting.text("skin_shovel", "", "").hide(),
             Setting.text("skin_hoe", "", "").hide(), Setting.text("skin_mace", "", "").hide(), Setting.text("skin_trident", "", "").hide(),
             Setting.text("skin_shield", "", "").hide(), Setting.text("skin_totem", "", "").hide(), Setting.text("skin_gapple", "", "").hide(),
@@ -340,7 +348,7 @@ public final class Modules {
     }
 
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
-            ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
+            ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG);
 }

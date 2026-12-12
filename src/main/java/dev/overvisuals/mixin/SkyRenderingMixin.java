@@ -22,6 +22,11 @@ public class SkyRenderingMixin {
     @Inject(method = "renderCelestialBodies", at = @At("HEAD"), cancellable = true)
     private void overvisuals$noSun(MatrixStack matrices, VertexConsumerProvider.Immediate consumers, float rot, int phase,
                                    float alpha, float starBrightness, net.minecraft.client.render.Fog fog, CallbackInfo ci) {
+        if (dev.overvisuals.visual.SkyShader.active()) {
+            dev.overvisuals.visual.SkyShader.render();
+            ci.cancel();
+            return;
+        }
         if (dev.overvisuals.visual.Aurora.active()) {
             dev.overvisuals.visual.Aurora.render(matrices);
             ci.cancel(); // в сиянии нет ни солнца, ни луны

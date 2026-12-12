@@ -1,0 +1,107 @@
+package dev.overvisuals.visual;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.overvisuals.core.Module;
+import dev.overvisuals.core.Modules;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Defines;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.util.Identifier;
+import org.joml.Matrix4f;
+
+/**
+ * Анимированные небеса на шейдере (Skybox, стили со 2-го): световые волны, каустика, облака, матрица,
+ * звёздное поле, тьма. Рисуется вместо солнца и луны, до блоков - мир ложится поверх.
+ */
+public final class SkyShader {
+    private SkyShader() { }
+
+    private static final ShaderProgramKey KEY = new ShaderProgramKey(Identifier.of("overvisuals", "core/ov_sky"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    /** Номер первого шейдерного стиля в настройке "Стиль". */
+    public static final int FIRST = 2;
+    private static float time;
+    private static long last;
+    private static boolean broken;
+
+    public static boolean active() {
+        return Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") >= FIRST && !broken;
+    }
+
+    /** Небо тёмное (ночной свет мира и т.п.): сияние и все шейдерные стили, кроме облаков. */
+    public static boolean dark() {
+        if (!Modules.SKYBOX.enabled) return false;
+        int s = Modules.SKYBOX.i("style");
+        return s == 1 || s >= FIRST && s != FIRST + 2;
+    }
+
+    public static void render() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Module m = Modules.SKYBOX;
+        long now = System.nanoTime();
+        float dt = last == 0 ? 0 : Math.min(0.1f, (now - last) / 1e9f);
+        last = now;
+        time += dt * m.f("sspeed") / 100f;
+        Camera cam = mc.gameRenderer.getCamera();
+        double yaw = Math.toRadians(cam.getYaw()), pitch = Math.toRadians(cam.getPitch());
+        float fx = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy = (float) -Math.sin(pitch), fz = (float) (Math.cos(yaw) * Math.cos(pitch));
+        float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
+        // u = r x f
+        float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        Matrix4f proj = RenderSystem.getProjectionMatrix();
+        float lx = proj.m00() == 0 ? 1 : 1f / proj.m00(), ly = proj.m11() == 0 ? 1 : 1f / proj.m11();
+        int c = m.color();
+        try {
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            ShaderProgram p = RenderSystem.setShader(KEY);
+            if (p == null) {
+                broken = true;
+                return;
+            }
+            set(p, "CamF", fx, fy, fz);
+            set(p, "CamR", rx, 0, rz);
+            set(p, "CamU", ux, uy, uz);
+            set(p, "Lens", lx, ly);
+            set(p, "Time", time);
+            set(p, "Mode", m.i("style") - FIRST);
+            set(p, "Tint", ((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);
+            set(p, "Params", m.f("sscale") / 100f, m.f("sint") / 100f, 1f);
+            BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+            b.vertex(-1, -1, 0).texture(0, 0);
+            b.vertex(1, -1, 0).texture(1, 0);
+            b.vertex(1, 1, 0).texture(1, 1);
+            b.vertex(-1, 1, 0).texture(0, 1);
+            BufferRenderer.drawWithGlobalProgram(b.end());
+        } catch (Throwable t) {
+            broken = true;
+            System.err.println("[Over Visuals] Шейдерное небо выключено: " + t);
+        } finally {
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static void set(ShaderProgram p, String name, float... v) {
+        GlUniform u = p.getUniform(name);
+        if (u == null) return;
+        switch (v.length) {
+            case 1 -> u.set(v[0]);
+            case 2 -> u.set(v[0], v[1]);
+            case 3 -> u.set(v[0], v[1], v[2]);
+            default -> u.set(v[0], v[1], v[2], v[3]);
+        }
+    }
+}

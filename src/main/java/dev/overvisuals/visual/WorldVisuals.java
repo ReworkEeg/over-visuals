@@ -232,6 +232,7 @@ public final class WorldVisuals {
             case 6 -> EspModes.atom(base, h, r, time, size, color);
             case 7 -> EspModes.hearts(base, h, r, time, size, color);
             case 8 -> EspModes.square(base, h, t.getWidth(), time, size, color, t.hurtTime);
+            case 9 -> GlowAura.target(t, delta, color, size);
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;

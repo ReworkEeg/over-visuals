@@ -35,7 +35,9 @@
     "BlockEntityRenderDispatcherMixin",
     "ParticleManagerMixin",
     "ParticleAccessor",
-    "InactivityFpsLimiterMixin"
+    "InactivityFpsLimiterMixin",
+    "GlowHandMixin",
+    "GlowFramebufferMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -303,6 +303,7 @@ public final class Weapons {
     /** Руки игрока в точках-локаторах ножа. */
     private static void arms(MinecraftClient mc, VertexConsumerProvider vcp, int light, Map<String, Matrix4f> spots, String clip, float mirror) {
         AbstractClientPlayerEntity p = mc.player;
+        if (GlowAura.capturing) return; // в силуэт свечения руки не попадают
         if (p == null || !(mc.getEntityRenderDispatcher().getRenderer(p) instanceof PlayerEntityRenderer r)) return;
         PlayerEntityModel model = r.getModel();
         Identifier skin = p.getSkinTextures().texture();
