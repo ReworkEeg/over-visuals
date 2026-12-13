@@ -60,6 +60,8 @@ public final class ModuleInfo {
             Map.entry("lockslot", "Блокировка слотов от выброса"),
             Map.entry("commandfix", "Команды в русской раскладке"),
             Map.entry("betteranim", "Анимации инвентаря, слотов, хотбара и таба"),
+            Map.entry("customtab", "Свой список игроков со своим шрифтом"),
+            Map.entry("customscoreboard", "Свой скорборд со своим шрифтом"),
             Map.entry("itemphysics", "Реалистичное падение предметов"),
             Map.entry("chess", "Шахматы в мире"),
             Map.entry("cosmetics", "Гардероб: шапки, плащи, крылья, ножи CS"),

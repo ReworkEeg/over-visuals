@@ -332,13 +332,25 @@ public final class Modules {
     public static final Module COMMAND_FIX = new Module("commandfix", "CommandFix", false,
             Setting.toggle("dot", "Точка в начале = команда", true)).asPlayer();
 
-    public static final Module BETTER_ANIM = new Module("betteranim", "Better Animations", true,
+    public static final Module BETTER_ANIM = new Module("betteranim", "Better Animations", false,
             Setting.toggle("inv", "Открытие инвентаря и сундуков", true),
             Setting.toggle("slots", "Ячейка под курсором увеличивается", true),
             Setting.toggle("pop", "Предмет «впрыгивает» в ячейку", true),
             Setting.toggle("hotbar", "Плавный выбор слота в хотбаре", true),
             Setting.toggle("tab", "Список игроков (Tab) выезжает", true),
             Setting.slider("speed", "Скорость, %", 100, 50, 200, 10));
+
+    public static final Module CUSTOM_TAB = new Module("customtab", "Custom Tab", true,
+            Setting.toggle("heads", "Головы игроков", true),
+            Setting.toggle("ping", "Пинг в мс", true),
+            Setting.toggle("headerfooter", "Хедер и футер сервера", true),
+            Setting.slider("rows", "Строк в колонке", 20, 5, 40, 1),
+            Setting.slider("y", "Отступ сверху, %", 13, 0, 40, 0.5),
+            Setting.slider("size", "Размер", 100, 50, 200, 5),
+            Setting.slider("alpha", "Непрозрачность", 85, 20, 100, 5));
+
+    public static final Module CUSTOM_SCOREBOARD = new Module("customscoreboard", "Custom Scoreboard", true, with(place(100, 35),
+            Setting.toggle("scores", "Показывать очки", true)));
 
     public static final Module ITEM_PHYSICS = new Module("itemphysics", "Item Physics", false,
             Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
@@ -382,11 +394,14 @@ public final class Modules {
     static {
         SELF_NAMETAG.enabled = true; // включено по умолчанию, пока не выключите
         MENU.enabled = true;
+        BETTER_ANIM.enabled = true;
+        CUSTOM_TAB.enabled = true;
+        CUSTOM_SCOREBOARD.enabled = true;
     }
 
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM);
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD);
 }

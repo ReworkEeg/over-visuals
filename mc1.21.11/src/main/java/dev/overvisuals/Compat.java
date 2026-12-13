@@ -61,4 +61,12 @@ public final class Compat {
     public static void texture(DrawContext ctx, Identifier id, int x, int y, float u, float v, int w, int h, int rw, int rh, int tw, int th) {
         ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, tw, th);
     }
+
+    public static Identifier skin(net.minecraft.client.network.PlayerListEntry e) {
+        return e.getSkinTextures().body().texturePath();
+    }
+
+    public static java.util.UUID id(net.minecraft.client.network.PlayerListEntry e) {
+        return e.getProfile().id();
+    }
 }

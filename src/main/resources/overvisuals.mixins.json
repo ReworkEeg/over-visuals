@@ -5,6 +5,7 @@
   "client": [
     "BetterAnimHudMixin",
     "BetterAnimTabMixin",
+    "CustomScoreboardMixin",
     "ItemGlowMixin",
     "ItemGlowColorMixin",
     "ItemEntityStateMixin",

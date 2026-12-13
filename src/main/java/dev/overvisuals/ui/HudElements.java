@@ -35,6 +35,7 @@ public final class HudElements {
         if (Modules.COMBO.enabled) combo(ctx, mc, dt);
         trackDeaths(mc);
         if (Modules.STATS.enabled) stats(ctx, mc);
+        if (Modules.CUSTOM_SCOREBOARD.enabled) CustomTab.scoreboard(ctx, mc);
     }
 
     // ---------------- общие мелочи ----------------
