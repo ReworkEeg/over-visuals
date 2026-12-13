@@ -496,10 +496,9 @@ public class ClickGui extends Screen {
             float on = animate("o" + m.id, m.enabled || m == Modules.MENU);
             float ex = c.ex;
             Draw.round(ctx, c.x, cy0, c.w, c.h, 13 * s, mix(CARD, HOVER, h * 0.7f));
-            Draw.outline(ctx, c.x, cy0, c.w, c.h, 13 * s, s, Draw.alpha(WHITE, 0.05f + 0.1f * Math.max(on, ex)), Draw.alpha(WHITE, 0.02f + 0.05f * on));
             // название и описание
             boolean st = hasSettings(m);
-            float textW = c.w - (st ? 52 : 28) * s;
+            float textW = c.w - (st ? 88 : 60) * s;
             String nm = m.name;
             while (nm.length() > 1 && nameF.width(nm) > textW) nm = nm.substring(0, nm.length() - 1);
             Draw.text(ctx, nameF, nm, c.x + 14 * s, cy0 + 13 * s, mix(mix(GREY, WHITE, h * 0.4f), WHITE, on));
@@ -509,10 +508,10 @@ public class ClickGui extends Screen {
                 d = d.stripTrailing() + "…";
             }
             Draw.text(ctx, sm, d, c.x + 14 * s, cy0 + 35 * s, mix(DIM, GREY, on * 0.7f));
-            // точка "включено" в углу и шестерёнка настроек
-            Draw.circle(ctx, c.x + c.w - 9 * s, cy0 + 9 * s, 2.2f * s, Draw.alpha(WHITE, 0.15f + 0.85f * on));
+            // переключатель справа и шестерёнка настроек слева от него
+            if (m != Modules.MENU) toggle(ctx, c.x + c.w - 44 * s, cy0 + headH / 2 - 8 * s, on);
             if (st) {
-                float gx = c.x + c.w - 26 * s, gy = cy0 + headH / 2;
+                float gx = c.x + c.w - (m == Modules.MENU ? 26 : 62) * s, gy = cy0 + headH / 2;
                 float gh = animate("g" + m.id, inside(gx - 12 * s, gy - 12 * s, 24 * s, 24 * s));
                 if (gh > 0.01f) Draw.circle(ctx, gx, gy, 12 * s, Draw.alpha(WHITE, 0.07f * gh));
                 float rot = ex * 0.8f;
@@ -939,7 +938,8 @@ public class ClickGui extends Screen {
                 Module m = c.m;
                 float headH = CH * s;
                 if (my < c.y + headH) {
-                    boolean gear = hasSettings(m) && inside(c.x + c.w - 42 * s, c.y, 42 * s, headH);
+                    boolean gear = hasSettings(m) && (m == Modules.MENU ? inside(c.x + c.w - 42 * s, c.y, 42 * s, headH)
+                            : inside(c.x + c.w - 76 * s, c.y, 28 * s, headH));
                     if (button == 1 || button == 0 && gear) {
                         if (hasSettings(m)) toggleOpen(m);
                     } else if (button == 0 && m != Modules.MENU) {
