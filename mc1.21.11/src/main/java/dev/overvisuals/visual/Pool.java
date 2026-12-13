@@ -291,7 +291,13 @@ public final class Pool {
     private static final int FELT = 0xFF1C6B38, CUSH = 0xFF175A2E, WOOD_A = 0xFF5E3518, WOOD_B = 0xFF6B3E1D,
             WOOD_DARK = 0xFF35200E, LEATHER = 0xFF2B1A10;
 
+    private static final Mesh.Cache TABLE_CACHE = new Mesh.Cache();
+
     private static void drawTable() {
+        Mesh.cached(TABLE_CACHE, java.util.List.of(origin, axisU), Pool::buildTable);
+    }
+
+    private static void buildTable() {
         double hu = L / 2, hw = W / 2, in = CUSHION, out = CUSHION + RAIL;
         // сукно и короб под ним
         Shapes.box(origin, rot, -hw - in, H - 0.08, -hu - in, hw + in, H, hu + in, FELT);

@@ -46,6 +46,18 @@ public final class Draw {
         }
     }
 
+    /** То же без временных массивов (вызывается тысячи раз за кадр). */
+    private static void quad4(Shape vc, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3,
+                              int c0, int c1, int c2, int c3) {
+        float area = x0 * y1 - x1 * y0 + x1 * y2 - x2 * y1 + x2 * y3 - x3 * y2 + x3 * y0 - x0 * y3;
+        c0 = fade(c0); c1 = fade(c1); c2 = fade(c2); c3 = fade(c3);
+        if (area > 0) {
+            vc.v(x3, y3, c3); vc.v(x2, y2, c2); vc.v(x1, y1, c1); vc.v(x0, y0, c0);
+        } else {
+            vc.v(x0, y0, c0); vc.v(x1, y1, c1); vc.v(x2, y2, c2); vc.v(x3, y3, c3);
+        }
+    }
+
     /** Выпуклый многоугольник с мягким краем в 1 пиксель. */
     private static void convex(DrawContext ctx, float[] px, float[] py, int color) {
         int n = px.length;
@@ -61,13 +73,11 @@ public final class Draw {
             Object m = null;
             for (int i = 0; i < n; i++) {
                 int j = (i + 1) % n;
-                quad(vc, m, new float[]{fx, px[i], px[j], fx}, new float[]{fy, py[i], py[j], fy},
-                        new int[]{color, color, color, color});
-                float ax = px[i] - fx, ay = py[i] - fy, al = (float) Math.max(0.001, Math.hypot(ax, ay));
-                float bx = px[j] - fx, by = py[j] - fy, bl = (float) Math.max(0.001, Math.hypot(bx, by));
-                quad(vc, m, new float[]{px[i], px[i] + ax / al, px[j] + bx / bl, px[j]},
-                        new float[]{py[i], py[i] + ay / al, py[j] + by / bl, py[j]},
-                        new int[]{color, clear, clear, color});
+                quad4(vc, fx, fy, px[i], py[i], px[j], py[j], fx, fy, color, color, color, color);
+                float ax = px[i] - fx, ay = py[i] - fy, al = (float) Math.max(0.001, Math.sqrt(ax * ax + ay * ay));
+                float bx = px[j] - fx, by = py[j] - fy, bl = (float) Math.max(0.001, Math.sqrt(bx * bx + by * by));
+                quad4(vc, px[i], py[i], px[i] + ax / al, py[i] + ay / al, px[j] + bx / bl, py[j] + by / bl, px[j], py[j],
+                        color, clear, clear, color);
             }
             vc.submit(ctx);
         }

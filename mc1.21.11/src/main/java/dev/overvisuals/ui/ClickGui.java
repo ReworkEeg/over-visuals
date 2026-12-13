@@ -266,7 +266,6 @@ public class ClickGui extends Screen {
         renderBackground(ctx, mouseX, mouseY, delta);
         int fx = Modules.MENU.i("anim");
         boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
-        if (fxOn) GuiFx.begin(ctx);
         colors();
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
@@ -287,6 +286,8 @@ public class ClickGui extends Screen {
             return;
         }
         float e = closing ? ease(shown) : back(shown);
+        // захват для анимации включается только когда окно точно будет нарисовано (иначе он оставался включённым навсегда)
+        if (fxOn) GuiFx.begin(ctx);
         Draw.begin(ctx);
         Draw.fade = ease(shown);
         float zoom = 0.9f + 0.1f * e;

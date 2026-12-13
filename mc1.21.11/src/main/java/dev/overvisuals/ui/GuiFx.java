@@ -22,6 +22,15 @@ public final class GuiFx {
     private static int pmode = -1;
     private static long seed = 1;
     static List<Shape> capture;
+    /** Номер кадра, в котором начался захват: если захват пережил кадр - он сбрасывается (защита от утечки памяти). */
+    static long frame, captureFrame;
+
+    /** Вызывается в начале каждого кадра интерфейса. */
+    public static void newFrame() {
+        frame++;
+        Shape.recycle();
+        if (capture != null && captureFrame != frame) capture = null;
+    }
 
     public static void reseed() {
         seed = System.nanoTime();
@@ -31,6 +40,7 @@ public final class GuiFx {
     /** До рисования окна: фигуры окна копятся в список, а не уходят на экран. */
     public static void begin(DrawContext ctx) {
         capture = new ArrayList<>();
+        captureFrame = frame;
     }
 
     public static void end(DrawContext ctx, int mode, float t, float x, float y, float w, float h) {

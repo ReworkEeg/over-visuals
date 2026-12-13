@@ -295,6 +295,8 @@ public final class Weapons {
         return true;
     }
 
+    /** Скины луков от 3-го лица: модели стоят иначе, чем плоский лук Minecraft - разворачиваем, чтобы лук стоял в руке, а не лежал поперёк. */
+    private static final float BOW_Z = -45, BOW_Y = -90;
     public static float TP_RX = Float.parseFloat(System.getProperty("ov.tprx", "-90"));
     public static int ARM = Integer.getInteger("ov.arm", 4);
     /** У ножа два клинка - по одному в каждой руке (тычковые ножи). */
@@ -430,7 +432,10 @@ public final class Weapons {
     }
 
     /** Положение лука в руке - как у обычного лука Minecraft (у него свои углы, не как у меча). */
+    private static boolean bowFirst;
+
     private static void bowDisplay(MatrixStack ms, boolean left, boolean first) {
+        bowFirst = first;
         float s = left ? -1 : 1;
         if (first) {
             ms.translate(s * 1.13f / 16f, 3.2f / 16f, 1.13f / 16f);
@@ -478,6 +483,7 @@ public final class Weapons {
             ms.push();
             ms.translate(grip[0] / 16f, (grip.length > 1 ? grip[1] : 8) / 16f, (grip.length > 2 ? grip[2] : 8) / 16f);
             ms.multiply(new Quaternionf().rotationZ((float) Math.toRadians(angle)));
+            if (Cos.kindOf(stack) == Cos.Kind.BOW && !bowFirst) ms.multiply(new Quaternionf().rotationZ((float) Math.toRadians(BOW_Z)).rotateY((float) Math.toRadians(BOW_Y)));
             ms.scale(scale, scale, scale);
             ms.scale(-1, -1, 1);
             // лезвие (топора, мотыги...) - в ту же сторону, что у обычного предмета

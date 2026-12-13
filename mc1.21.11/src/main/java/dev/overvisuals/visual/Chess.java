@@ -291,7 +291,7 @@ public final class Chess {
                 }
             }
             if (hoverBtn == null && state == State.PLAY && Math.abs(dir.y) > 1e-4) {
-                double t = (origin.y + H + 0.012 - eye.y) / dir.y;
+                double t = (origin.y + H + 0.017 - eye.y) / dir.y;
                 if (t > 0 && t < 8) {
                     Vec3d p = eye.add(dir.multiply(t)).subtract(origin);
                     hoverSq = squareAt(p.dotProduct(right), p.dotProduct(fwd));
@@ -524,6 +524,13 @@ public final class Chess {
             IVORY = 0xFFEFE7D4, EBONY = 0xFF2B2522;
 
     private static void draw(MinecraftClient mc) {
+        Mesh.cached(TABLE_CACHE, java.util.List.of(origin, fwd), Chess::drawTable);
+        drawBoard(mc);
+    }
+
+    private static final Mesh.Cache TABLE_CACHE = new Mesh.Cache(), PIECES_CACHE = new Mesh.Cache();
+
+    private static void drawTable() {
         Quaternionf rot = Shapes.look(fwd);
         // стол: столешница и ножки
         double tw = HALF + FRAME + 0.06;
@@ -536,10 +543,13 @@ public final class Chess {
         }
         // рамка доски и клетки
         Shapes.rbox(origin, rot, -HALF - FRAME, H - 0.02, -HALF - FRAME, HALF + FRAME, H + 0.01, HALF + FRAME, 0.015, FRAME_C);
+    }
+
+    private static void drawBoard(MinecraftClient mc) {
         Mesh.gloss = 0.35f;
         boolean check = state == State.PLAY && game.inCheck(game.side);
         for (int sq = 0; sq < 64; sq++) {
-            Vec3d c = square(sq, H + 0.011);
+            Vec3d c = square(sq, H + 0.017);
             boolean light = ((sq & 7) + (sq >> 3)) % 2 == 1;
             int col = light ? LIGHT : DARK;
             if (sq == lastFrom || sq == lastTo) col = Shapes.blend(col, 0xFFE8D24A, 0.45);
@@ -565,20 +575,23 @@ public final class Chess {
                 for (int m : legal) {
                     if (ChessRules.from(m) != selected || ChessRules.promo(m) > 0 && ChessRules.promo(m) != 5) continue;
                     int t = ChessRules.to(m);
-                    Vec3d c = square(t, H + 0.014);
+                    Vec3d c = square(t, H + 0.021);
                     if (game.board[t] != 0) Mesh.glowRing(c, S * 0.42, 0.02, Modules.CHESS.color(), 0.9f);
                     else disc(c, S * 0.13, Mesh.alpha(0xFF1A1A1A, 0.45f));
                 }
             }
         }
         // фигуры
-        for (int sq = 0; sq < 64; sq++) {
-            int p = game.board[sq];
-            if (p == 0) continue;
-            if (anim != null && (sq == anim.to() || sq == anim.rookTo())) continue;
-            double lift = sq == selected ? 0.04 + Math.sin(clock * 5) * 0.01 : 0;
-            piece(p, square(sq, H + 0.012 + lift));
-        }
+        final int skipA = anim != null ? anim.to() : -1, skipB = anim != null ? anim.rookTo() : -1, sel = selected;
+        Mesh.cached(PIECES_CACHE, java.util.List.of(origin, fwd, myColor, java.util.Arrays.toString(game.board), skipA, skipB, sel), () -> {
+            for (int sq = 0; sq < 64; sq++) {
+                int p = game.board[sq];
+                if (p == 0 || sq == skipA || sq == skipB || sq == sel) continue;
+                piece(p, square(sq, H + 0.017));
+            }
+        });
+        if (selected >= 0 && game.board[selected] != 0)
+            piece(game.board[selected], square(selected, H + 0.017 + 0.04 + Math.sin(clock * 5) * 0.01));
         if (anim != null) drawAnim();
         // голограммы
         for (Btn b : buttons(mc)) hologram(b, b.id().equals(hoverBtn));
@@ -590,7 +603,7 @@ public final class Chess {
     }
 
     private static void cell(int sq, int color, float a) {
-        Vec3d c = square(sq, H + 0.013);
+        Vec3d c = square(sq, H + 0.02);
         Vec3d r = right.multiply(S / 2), f = fwd.multiply(S / 2);
         Mesh.solid(c.subtract(r).subtract(f), c.add(r).subtract(f), c.add(r).add(f), c.subtract(r).add(f), Mesh.alpha(color, a));
     }
@@ -607,14 +620,14 @@ public final class Chess {
     private static void drawAnim() {
         float k = Math.min(1f, (clock - anim.start()) / ANIM);
         float e = k < 0.5f ? 2 * k * k : 1 - (float) Math.pow(-2 * k + 2, 2) / 2;
-        Vec3d a = square(anim.from(), H + 0.012), b = square(anim.to(), H + 0.012);
+        Vec3d a = square(anim.from(), H + 0.017), b = square(anim.to(), H + 0.017);
         double hop = Math.abs(anim.piece()) == 2 ? 0.16 : 0.05;
         // взятая фигура уходит в доску
-        if (anim.captured() != 0 && k < 0.85f) piece(anim.captured(), square(anim.capSq(), H + 0.012 - Math.max(0, k - 0.4f) * 0.45));
+        if (anim.captured() != 0 && k < 0.85f) piece(anim.captured(), square(anim.capSq(), H + 0.017 - Math.max(0, k - 0.4f) * 0.45));
         piece(anim.piece(), a.add(b.subtract(a).multiply(e)).add(0, Math.sin(k * Math.PI) * hop, 0));
         if (anim.rookFrom() >= 0) {
             int rook = 4 * Integer.signum(anim.piece());
-            Vec3d ra = square(anim.rookFrom(), H + 0.012), rb = square(anim.rookTo(), H + 0.012);
+            Vec3d ra = square(anim.rookFrom(), H + 0.017), rb = square(anim.rookTo(), H + 0.017);
             piece(rook, ra.add(rb.subtract(ra).multiply(e)).add(0, Math.sin(k * Math.PI) * 0.08, 0));
         }
     }

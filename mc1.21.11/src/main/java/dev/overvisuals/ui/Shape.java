@@ -22,7 +22,37 @@ public final class Shape implements SimpleGuiElementRenderState {
     private final TextureSetup texture;
     private final Matrix3x2f pose;
     private final ScreenRect scissor;
-    private float[] data = new float[64];
+    private float[] data = take(64);
+    private boolean inUse;
+
+    // ---- пул массивов вершин: интерфейс строится каждый кадр, и без пула это гигабайты мусора в минуту ----
+    @SuppressWarnings("unchecked")
+    private static final java.util.ArrayDeque<float[]>[] POOL = new java.util.ArrayDeque[14];
+    private static final java.util.ArrayList<float[]> USED = new java.util.ArrayList<>();
+
+    private static int slot(int len) { return Integer.numberOfTrailingZeros(len) - 6; }
+
+    private static float[] take(int len) {
+        int k = slot(len);
+        if (k >= 0 && k < POOL.length && POOL[k] != null) {
+            float[] a = POOL[k].pollFirst();
+            if (a != null) return a;
+        }
+        return new float[len];
+    }
+
+    private static void give(float[] a) {
+        int k = slot(a.length);
+        if (Integer.bitCount(a.length) != 1 || k < 0 || k >= POOL.length) return;
+        if (POOL[k] == null) POOL[k] = new java.util.ArrayDeque<>();
+        if (POOL[k].size() < Math.max(16, (1 << 21) / a.length)) POOL[k].addFirst(a);
+    }
+
+    /** В начале кадра: массивы фигур прошлого кадра (он уже нарисован) снова свободны. */
+    public static void recycle() {
+        for (float[] a : USED) give(a);
+        USED.clear();
+    }
     private int size;
     private final boolean textured;
     private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
@@ -189,7 +219,12 @@ public final class Shape implements SimpleGuiElementRenderState {
 
     /** Вершина: x, y, u, v, цвет. Четыре вершины подряд - один четырёхугольник. */
     public Shape v(float x, float y, float u, float vv, int color) {
-        if (size + 5 > data.length) data = java.util.Arrays.copyOf(data, data.length * 2);
+        if (size + 5 > data.length && !inUse) {
+            float[] n = take(data.length * 2);
+            System.arraycopy(data, 0, n, 0, size);
+            give(data);
+            data = n;
+        } else if (size + 5 > data.length) data = java.util.Arrays.copyOf(data, data.length * 2);
         data[size++] = x;
         data[size++] = y;
         data[size++] = u;
@@ -208,6 +243,10 @@ public final class Shape implements SimpleGuiElementRenderState {
         if (size == 0) return;
         if (GuiFx.capture != null) { GuiFx.capture.add(this); return; }
         ctx.state.addSimpleElement(this);
+        if (!inUse) {
+            inUse = true;
+            USED.add(data);
+        }
     }
 
     @Override
@@ -231,6 +270,16 @@ public final class Shape implements SimpleGuiElementRenderState {
     @Override
     public @Nullable ScreenRect bounds() {
         if (size == 0) return null;
+        // игра спрашивает границы много раз за кадр (поиск слоя) - считаем один раз
+        if (boundsSize == size) return cachedBounds;
+        boundsSize = size;
+        return cachedBounds = computeBounds();
+    }
+
+    private ScreenRect cachedBounds;
+    private int boundsSize = -1;
+
+    private @Nullable ScreenRect computeBounds() {
         int x0 = (int) Math.floor(minX), y0 = (int) Math.floor(minY);
         ScreenRect r = new ScreenRect(x0, y0, Math.max(1, (int) Math.ceil(maxX) - x0), Math.max(1, (int) Math.ceil(maxY) - y0)).transformEachVertex(pose);
         return scissor != null ? scissor.intersection(r) : r;

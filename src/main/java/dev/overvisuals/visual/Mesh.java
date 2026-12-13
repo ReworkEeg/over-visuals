@@ -41,6 +41,31 @@ public final class Mesh {
     public static Vec3d up() { return up; }
     public static Vec3d camera() { return camera; }
 
+    /** Кэш готовых граней неподвижной геометрии (стол, доска...), чтобы не строить её заново каждый кадр. */
+    public static final class Cache {
+        private List<Quad> solid;
+        private Object key;
+        private Vec3d cam;
+        public void clear() { solid = null; key = null; }
+    }
+
+    /**
+     * Рисует из кэша, если ключ не изменился и камера сдвинулась меньше чем на 1.5 блока (блики почти не меняются),
+     * иначе строит заново через draw и запоминает. Кэшируются только плотные грани.
+     */
+    public static void cached(Cache c, Object key, Runnable draw) {
+        if (capture == null && c.solid != null && java.util.Objects.equals(key, c.key) && camera.squaredDistanceTo(c.cam) < 2.25) {
+            SOLID.addAll(c.solid);
+            return;
+        }
+        int start = SOLID.size();
+        draw.run();
+        if (capture != null) return;
+        c.solid = new ArrayList<>(SOLID.subList(start, SOLID.size()));
+        c.key = key;
+        c.cam = camera;
+    }
+
     /** Сырая (не освещённая) грань для превращения модели в кубики, см. {@link Voxel}. */
     public record Raw(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd, boolean emissive,
                       Vec3d na, Vec3d nb, Vec3d nc, Vec3d nd, float gloss, boolean thin) {}
@@ -422,6 +447,19 @@ public final class Mesh {
         solid(a, b, c, d, (color & 0xFF000000) | (r << 16) | (g << 8) | bl);
     }
 
+    private static net.minecraft.client.util.BufferAllocator glowAlloc;
+    private static net.minecraft.client.render.BufferBuilder glowBuf;
+    private static RenderLayer glowLayer;
+
+    /** Рисует накопленное свечение (после остальных эффектов кадра). */
+    public static void drawGlow() {
+        net.minecraft.client.render.BufferBuilder b = glowBuf;
+        glowBuf = null;
+        if (b == null) return;
+        net.minecraft.client.render.BuiltBuffer built = b.endNullable();
+        if (built != null) glowLayer.draw(built);
+    }
+
     public static void flush(MatrixStack matrices, VertexConsumerProvider consumers) {
         Matrix4f m = matrices.peek().getPositionMatrix();
         if (!SOLID.isEmpty()) {
@@ -435,7 +473,13 @@ public final class Mesh {
             SOLID.clear();
         }
         if (!GLOW.isEmpty()) {
-            VertexConsumer vc = consumers.getBuffer(RenderLayer.getLightning());
+            // своя очередь без сортировки: свечение складывается со светом, порядок не важен,
+            // а сортировка тысяч граней каждый кадр давала много мусора и лаги
+            if (glowAlloc == null) glowAlloc = new net.minecraft.client.util.BufferAllocator(1 << 18);
+            if (glowBuf != null) drawGlow();
+            glowLayer = RenderLayer.getLightning();
+            glowBuf = new net.minecraft.client.render.BufferBuilder(glowAlloc, glowLayer.getDrawMode(), glowLayer.getVertexFormat());
+            VertexConsumer vc = glowBuf;
             for (Quad q : GLOW) {
                 put(vc, m, q.a, q.ca);
                 put(vc, m, q.b, q.cb);

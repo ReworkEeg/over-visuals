@@ -37,6 +37,20 @@ public final class Draw {
     }
 
     /** Четырёхугольник с цветом на каждую вершину; порядок обхода исправляется сам. */
+    /** То же без временных массивов (вызывается тысячи раз за кадр). */
+    private static void quad4(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3,
+                              int c0, int c1, int c2, int c3) {
+        float area = x0 * y1 - x1 * y0 + x1 * y2 - x2 * y1 + x2 * y3 - x3 * y2 + x3 * y0 - x0 * y3;
+        c0 = fade(c0); c1 = fade(c1); c2 = fade(c2); c3 = fade(c3);
+        if (area > 0) {
+            vc.vertex(m, x3, y3, 0f).color(c3); vc.vertex(m, x2, y2, 0f).color(c2);
+            vc.vertex(m, x1, y1, 0f).color(c1); vc.vertex(m, x0, y0, 0f).color(c0);
+        } else {
+            vc.vertex(m, x0, y0, 0f).color(c0); vc.vertex(m, x1, y1, 0f).color(c1);
+            vc.vertex(m, x2, y2, 0f).color(c2); vc.vertex(m, x3, y3, 0f).color(c3);
+        }
+    }
+
     private static void quad(VertexConsumer vc, Matrix4f m, float[] x, float[] y, int[] c) {
         float area = 0;
         for (int i = 0; i < 4; i++) {
@@ -64,13 +78,11 @@ public final class Draw {
             Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
             for (int i = 0; i < n; i++) {
                 int j = (i + 1) % n;
-                quad(vc, m, new float[]{fx, px[i], px[j], fx}, new float[]{fy, py[i], py[j], fy},
-                        new int[]{color, color, color, color});
-                float ax = px[i] - fx, ay = py[i] - fy, al = (float) Math.max(0.001, Math.hypot(ax, ay));
-                float bx = px[j] - fx, by = py[j] - fy, bl = (float) Math.max(0.001, Math.hypot(bx, by));
-                quad(vc, m, new float[]{px[i], px[i] + ax / al, px[j] + bx / bl, px[j]},
-                        new float[]{py[i], py[i] + ay / al, py[j] + by / bl, py[j]},
-                        new int[]{color, clear, clear, color});
+                quad4(vc, m, fx, fy, px[i], py[i], px[j], py[j], fx, fy, color, color, color, color);
+                float ax = px[i] - fx, ay = py[i] - fy, al = (float) Math.max(0.001, Math.sqrt(ax * ax + ay * ay));
+                float bx = px[j] - fx, by = py[j] - fy, bl = (float) Math.max(0.001, Math.sqrt(bx * bx + by * by));
+                quad4(vc, m, px[i], py[i], px[i] + ax / al, py[i] + ay / al, px[j] + bx / bl, py[j] + by / bl, px[j], py[j],
+                        color, clear, clear, color);
             }
         });
     }

@@ -211,6 +211,7 @@ public final class WorldVisuals {
         Mesh.flush(matrices, imm);
         WorldText.flush(matrices, imm);
         imm.draw();
+        Mesh.drawGlow();
     }
 
     private static void targetEsp(LivingEntity t, Vec3d base, float delta) {
