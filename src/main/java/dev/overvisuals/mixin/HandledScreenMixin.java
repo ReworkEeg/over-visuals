@@ -70,8 +70,8 @@ public abstract class HandledScreenMixin extends Screen {
 
     @Inject(method = "drawSlot", at = @At("HEAD"))
     private void overvisuals$slotStart(DrawContext ctx, Slot slot, CallbackInfo ci) {
-        overvisuals$slotPushed = dev.overvisuals.ui.InvAnim.enabled(this);
-        if (overvisuals$slotPushed) dev.overvisuals.ui.InvAnim.pushSlot(this, ctx, slot);
+        overvisuals$slotPushed = dev.overvisuals.ui.InvAnim.slots(this);
+        if (overvisuals$slotPushed) dev.overvisuals.ui.InvAnim.pushSlot(this, ctx, slot, slot == focusedSlot);
     }
 
     @Inject(method = "drawSlot", at = @At("RETURN"))

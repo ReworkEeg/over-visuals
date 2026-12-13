@@ -94,7 +94,6 @@ public final class Modules {
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
             Setting.mode("mtheme", "Тема главного меню", "Обычная", "Новогодняя", "Хэллоуин"),
             Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги"),
-            Setting.toggle("invanim", "Анимация инвентаря", true),
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
@@ -333,6 +332,14 @@ public final class Modules {
     public static final Module COMMAND_FIX = new Module("commandfix", "CommandFix", false,
             Setting.toggle("dot", "Точка в начале = команда", true)).asPlayer();
 
+    public static final Module BETTER_ANIM = new Module("betteranim", "Better Animations", true,
+            Setting.toggle("inv", "Открытие инвентаря и сундуков", true),
+            Setting.toggle("slots", "Ячейка под курсором увеличивается", true),
+            Setting.toggle("pop", "Предмет «впрыгивает» в ячейку", true),
+            Setting.toggle("hotbar", "Плавный выбор слота в хотбаре", true),
+            Setting.toggle("tab", "Список игроков (Tab) выезжает", true),
+            Setting.slider("speed", "Скорость, %", 100, 50, 200, 10));
+
     public static final Module ITEM_PHYSICS = new Module("itemphysics", "Item Physics", false,
             Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
             Setting.toggle("flat", "Ложатся плашмя", true));
@@ -381,5 +388,5 @@ public final class Modules {
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS);
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM);
 }

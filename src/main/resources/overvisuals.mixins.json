@@ -3,6 +3,8 @@
   "package": "dev.overvisuals.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BetterAnimHudMixin",
+    "BetterAnimTabMixin",
     "ItemGlowMixin",
     "ItemGlowColorMixin",
     "ItemEntityStateMixin",
