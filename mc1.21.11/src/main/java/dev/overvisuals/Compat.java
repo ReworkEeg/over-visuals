@@ -77,4 +77,8 @@ public final class Compat {
     public static boolean invertY() {
         return net.minecraft.client.MinecraftClient.getInstance().options.getInvertMouseY().getValue();
     }
+
+    public static boolean keyDown(int code) {
+        return net.minecraft.client.util.InputUtil.isKeyPressed(net.minecraft.client.MinecraftClient.getInstance().getWindow(), code);
+    }
 }

@@ -61,6 +61,8 @@ public class ClickGui extends Screen {
     private boolean closing;
     /** Объёмный вид в мире запущен (курсор спрятан, окно висит в мире). */
     private boolean holo;
+    /** В объёмном виде буквы идут в поиск только после клика по полю поиска (иначе WASD - ходьба). */
+    private boolean searchFocus;
     private static float scrollTarget, scroll;
 
     /** Для проверки на скриншотах: застывшая фаза анимации (0..1), -1 - выкл. */
@@ -301,6 +303,7 @@ public class ClickGui extends Screen {
         if (holo) {
             // окно «разворачивается» по вертикали, указатель - точка, куда смотрит игрок
             Holo.frame(ease(shown));
+            Holo.move(!closing && typing == null && binding == null && !searchFocus);
             float[] ptr = Holo.pointer();
             mx = ptr != null ? ptr[0] : -10000;
             my = ptr != null ? ptr[1] : -10000;
@@ -927,6 +930,7 @@ public class ClickGui extends Screen {
         if (closing) return true;
         mouse(mouseX, mouseY);
         typing = null;
+        searchFocus = holo && inside(searchX(), headY(), searchW(), headH());
         if (binding != null) {
             binding.value = Setting.mouse(button);
             binding = null;
@@ -1052,6 +1056,7 @@ public class ClickGui extends Screen {
 
     private boolean onChar(char chr) {
         if (chr < 32) return false;
+        if (holo && typing == null && binding == null && !searchFocus) return false;
         if (typing != null) {
             if (typing.text.length() >= 32) return false;
             typing.text += chr;
@@ -1066,6 +1071,10 @@ public class ClickGui extends Screen {
 
     /** @return null - передать дальше (super.keyPressed) */
     private Boolean onKey(int keyCode) {
+        if (holo && (keyCode == 257 || keyCode == 256) && searchFocus) {
+            searchFocus = false;
+            if (keyCode == 257) return true;
+        }
         if (binding != null) {
             binding.value = keyCode == 256 || keyCode == 259 || keyCode == 261 ? -1 : keyCode;
             binding = null;
@@ -1159,7 +1168,10 @@ public class ClickGui extends Screen {
 
     @Override
     public void removed() {
-        if (holo) Holo.release();
+        if (holo) {
+            Holo.release();
+            Holo.move(false);
+        }
         holo = false;
         Holo.drawing = false;
         super.removed();

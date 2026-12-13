@@ -22,6 +22,8 @@ public final class Holo {
     /** Сейчас рисуется окно для вида в мире (жидкое стекло и тени в этот момент выключены). */
     public static boolean drawing;
     private static final double THICK = 0.1;
+    /** Ближе этого к глазам окно обрезается (как ближняя плоскость камеры). */
+    private static final double NEAR = 0.06;
     private static final double DIST = 1.45;
 
     // плоскость окна в мире (центр, вправо, вверх, нормаль) и метров на пиксель
@@ -111,10 +113,50 @@ public final class Holo {
     public static boolean project(float x, float y, float[] out, int o) {
         Vec3d rel = world(x, y).subtract(eye);
         double d = rel.dotProduct(fwd);
-        if (d < 0.04) return false;
+        if (d < NEAR * 0.7) return false;
         out[o] = (float) (pw / 2 + rel.dotProduct(cRight) / d * focal);
         out[o + 1] = (float) (ph / 2 - rel.dotProduct(cUp) / d * focal);
         return true;
+    }
+
+    /** Глубина точки окна линейна по x и y: d = a*x + b*y + c. Возвращает {a, b, c - NEAR} для отсечения. */
+    public static float[] near() {
+        double a = k * right.dotProduct(fwd), b = -k * unfold * up.dotProduct(fwd);
+        double c = anchor.subtract(eye).dotProduct(fwd) - a * pw / 2 - b * ph / 2;
+        return new float[]{(float) a, (float) b, (float) (c - NEAR)};
+    }
+
+    /** Отсекает многоугольник (x, y по 2 числа) по ближней плоскости. null - целиком за камерой. */
+    public static float[] clip(float[] xy) {
+        float[] pl = near();
+        int n = xy.length / 2;
+        float[] out = new float[(n + 2) * 2];
+        int m = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            float da = pl[0] * xy[i * 2] + pl[1] * xy[i * 2 + 1] + pl[2], db = pl[0] * xy[j * 2] + pl[1] * xy[j * 2 + 1] + pl[2];
+            if (da >= 0) { out[m * 2] = xy[i * 2]; out[m * 2 + 1] = xy[i * 2 + 1]; m++; }
+            if ((da >= 0) != (db >= 0)) {
+                float t = da / (da - db);
+                out[m * 2] = xy[i * 2] + (xy[j * 2] - xy[i * 2]) * t;
+                out[m * 2 + 1] = xy[i * 2 + 1] + (xy[j * 2 + 1] - xy[i * 2 + 1]) * t;
+                m++;
+            }
+        }
+        return m < 3 ? null : java.util.Arrays.copyOf(out, m * 2);
+    }
+
+    /** Ходьба с открытым меню: клавиши движения читаются напрямую. */
+    public static void move(boolean allowed) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        var o = mc.options;
+        for (net.minecraft.client.option.KeyBinding kb : new net.minecraft.client.option.KeyBinding[]{
+                o.forwardKey, o.backKey, o.leftKey, o.rightKey, o.jumpKey, o.sneakKey, o.sprintKey}) {
+            var key = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(kb);
+            boolean down = allowed && key.getCategory() == net.minecraft.client.util.InputUtil.Type.KEYSYM
+                    && key.getCode() >= 0 && dev.overvisuals.Compat.keyDown(key.getCode());
+            kb.setPressed(down);
+        }
     }
 
     /** Куда на окне смотрит игрок (пиксели окна), или null, если мимо. */
@@ -148,20 +190,24 @@ public final class Holo {
         int n = pts.length / 2;
         float[] front = new float[n * 2], back = new float[n * 2];
         Vec3d push = normal.multiply(-THICK);
+        boolean[] ok = new boolean[n];
+        boolean all = true;
         for (int i = 0; i < n; i++) {
-            if (!project(pts[i * 2], pts[i * 2 + 1], front, i * 2)) return;
             Vec3d rel = world(pts[i * 2], pts[i * 2 + 1]).add(push).subtract(eye);
             double d = rel.dotProduct(fwd);
-            if (d < 0.04) return;
+            ok[i] = project(pts[i * 2], pts[i * 2 + 1], front, i * 2) && d >= NEAR;
+            all &= ok[i];
+            if (!ok[i]) continue;
             back[i * 2] = (float) (pw / 2 + rel.dotProduct(cRight) / d * focal);
             back[i * 2 + 1] = (float) (ph / 2 - rel.dotProduct(cUp) / d * focal);
         }
         float[] bx = new float[n], by = new float[n];
         for (int i = 0; i < n; i++) { bx[i] = back[i * 2]; by[i] = back[i * 2 + 1]; }
-        Draw.poly(ctx, bx, by, Draw.alpha(0xFF08090C, alpha));
+        if (all) Draw.poly(ctx, bx, by, Draw.alpha(0xFF08090C, alpha));
         float cx = x + w / 2, cy = y + h / 2;
         for (int i = 0; i < n; i++) {
             int j = (i + 1) % n;
+            if (!ok[i] || !ok[j]) continue;
             // свет сверху: верхний торец светлее, нижний темнее
             float mxp = (pts[i * 2] + pts[j * 2]) / 2 - cx, myp = (pts[i * 2 + 1] + pts[j * 2 + 1]) / 2 - cy;
             float len = (float) Math.sqrt(mxp * mxp + myp * myp) + 1e-3f;

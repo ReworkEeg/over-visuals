@@ -144,6 +144,7 @@ public final class Shape implements SimpleGuiElementRenderState {
             Shape out = new Shape(src.pipeline, src.texture, src.textured, pose);
             int n = pts.length / 32;
             float[] proj = new float[64];
+            float[] np = Holo.near();
             for (int q = 0; q < n; q++) {
                 int base = q * 32;
                 float[] poly = java.util.Arrays.copyOfRange(pts, base, base + 32);
@@ -157,6 +158,8 @@ public final class Shape implements SimpleGuiElementRenderState {
                     poly = Clip.rect(poly, sc[0], sc[1], sc[2], sc[3]);
                     if (poly == null) continue;
                 }
+                poly = Clip.plane(poly, np[0], np[1], np[2]); // часть за камерой обрезается, а не пропадает
+                if (poly == null) continue;
                 int m = poly.length / 8;
                 if (proj.length < m * 2) proj = new float[m * 2];
                 boolean ok = true;
@@ -221,7 +224,7 @@ public final class Shape implements SimpleGuiElementRenderState {
         }
 
         /** Оставляет часть, где nx*x + ny*y + d >= 0. */
-        private static float[] plane(float[] poly, float nx, float ny, float d) {
+        static float[] plane(float[] poly, float nx, float ny, float d) {
             int n = poly.length / 8;
             float[] out = new float[(n + 2) * 8];
             int m = 0;

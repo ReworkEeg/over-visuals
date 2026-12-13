@@ -156,16 +156,9 @@ public final class GuiFx {
         blit(main, gui);
         blit(bg, main);
         main.beginWrite(false);
-        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        Matrix4f m4 = ctx.getMatrices().peek().getPositionMatrix();
         float fw = main.textureWidth, fh = main.textureHeight;
         int nx = 28, ny = 18;
-        float[] p = new float[(nx + 1) * (ny + 1) * 2];
-        boolean[] ok = new boolean[(nx + 1) * (ny + 1)];
-        for (int j = 0; j <= ny; j++)
-            for (int i = 0; i <= nx; i++) {
-                int k = j * (nx + 1) + i;
-                ok[k] = Holo.project(x + w * i / nx, y + h * j / ny, p, k * 2);
-            }
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
@@ -173,22 +166,27 @@ public final class GuiFx {
         RenderSystem.disableCull();
         RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
         RenderSystem.setShaderTexture(0, gui.getColorAttachment());
-        BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE_COLOR);
         // снимок с прозрачным фоном уже «умножен» на альфу, поэтому и цвет вершины умножаем
         int a = Math.round(255 * Math.max(0, Math.min(1, alpha)));
         int c = (a << 24) | (a << 16) | (a << 8) | a;
         int n = 0;
+        float[] pr = new float[32];
         for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++) {
-                int k0 = j * (nx + 1) + i, k1 = k0 + 1, k2 = k0 + nx + 1, k3 = k2 + 1;
-                if (!ok[k0] || !ok[k1] || !ok[k2] || !ok[k3]) continue;
-                float u0 = (x + w * i / nx) / fw, u1 = (x + w * (i + 1) / nx) / fw;
-                float v0 = 1 - (y + h * j / ny) / fh, v1 = 1 - (y + h * (j + 1) / ny) / fh;
-                bb.vertex(m, p[k0 * 2], p[k0 * 2 + 1], 0).texture(u0, v0).color(c);
-                bb.vertex(m, p[k2 * 2], p[k2 * 2 + 1], 0).texture(u0, v1).color(c);
-                bb.vertex(m, p[k3 * 2], p[k3 * 2 + 1], 0).texture(u1, v1).color(c);
-                bb.vertex(m, p[k1 * 2], p[k1 * 2 + 1], 0).texture(u1, v0).color(c);
-                n += 4;
+                float x0 = x + w * i / nx, x1 = x + w * (i + 1) / nx, y0 = y + h * j / ny, y1 = y + h * (j + 1) / ny;
+                // часть клетки за камерой обрезается, а не пропадает целиком
+                float[] poly = Holo.clip(new float[]{x0, y0, x0, y1, x1, y1, x1, y0});
+                if (poly == null) continue;
+                int m = poly.length / 2;
+                boolean ok = true;
+                for (int q = 0; q < m && ok; q++) ok = Holo.project(poly[q * 2], poly[q * 2 + 1], pr, q * 2);
+                if (!ok) continue;
+                for (int q = 1; q + 1 < m; q++)
+                    for (int v : new int[]{0, q, q + 1}) {
+                        bb.vertex(m4, pr[v * 2], pr[v * 2 + 1], 0).texture(poly[v * 2] / fw, 1 - poly[v * 2 + 1] / fh).color(c);
+                        n++;
+                    }
             }
         if (n > 0) BufferRenderer.drawWithGlobalProgram(bb.end());
         else bb.endNullable();
