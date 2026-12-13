@@ -212,6 +212,23 @@ public final class Modules {
 
     public static final Module FULLBRIGHT = new Module("fullbright", "Fullbright", false);
 
+    public static final Module NO_RENDER = new Module("norender", "NoRender", false,
+            Setting.toggle("fire", "Огонь на экране", true),
+            Setting.toggle("hurtcam", "Тряска при уроне", true),
+            Setting.toggle("pumpkin", "Тыква и пудровый снег", true),
+            Setting.toggle("water", "Вода и блоки на экране", true),
+            Setting.toggle("portal", "Портал и тошнота", true),
+            Setting.toggle("blind", "Слепота и тьма", true),
+            Setting.toggle("totem", "Анимация тотема", false),
+            Setting.toggle("vignette", "Виньетка", true),
+            Setting.toggle("bossbar", "Боссбар", false),
+            Setting.toggle("scoreboard", "Скорборд", false),
+            Setting.toggle("armor", "Броня на игроках и мобах", false),
+            Setting.toggle("weather", "Дождь и снег", false));
+
+    /** NoRender включён и пункт key отмечен. */
+    public static boolean noRender(String key) { return NO_RENDER.enabled && NO_RENDER.on(key); }
+
     public static final Module CHINA_HAT = new Module("chinahat", "China Hat", false,
             Setting.hue("hue", "Цвет", 0), sat(80),
             Setting.slider("size", "Размер, %", 100, 50, 200, 5),
@@ -415,6 +432,6 @@ public final class Modules {
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
-            FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
+            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, CROSSHAIR);
 }

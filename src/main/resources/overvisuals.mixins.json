@@ -50,7 +50,13 @@
     "ParticleAccessor",
     "InactivityFpsLimiterMixin",
     "GlowHandMixin",
-    "GlowFramebufferMixin"
+    "GlowFramebufferMixin",
+    "NoRenderOverlayMixin",
+    "NoRenderHudMixin",
+    "NoRenderGameMixin",
+    "NoRenderBossMixin",
+    "NoRenderArmorMixin",
+    "NoRenderFogMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -42,6 +42,7 @@ public final class ModuleInfo {
             Map.entry("hitparticles", "Частицы при ударе"),
             Map.entry("fakeplayer", "Манекен для тренировки"),
             Map.entry("fullbright", "Полная яркость без факелов"),
+            Map.entry("norender", "Убирает мешающее: огонь, тряску, тыкву, слепоту, тотем и т.д."),
             Map.entry("chinahat", "Шляпа-конус над головой"),
             Map.entry("viewmodel", "Положение предметов в руках"),
             Map.entry("swing", "Анимации взмаха рукой"),

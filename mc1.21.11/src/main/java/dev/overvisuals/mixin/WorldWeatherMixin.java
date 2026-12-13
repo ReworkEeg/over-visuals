@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(World.class)
 public class WorldWeatherMixin {
     private boolean overvisuals$clear() {
-        return (Object) this instanceof ClientWorld && Modules.WEATHER.enabled && Modules.WEATHER.on("clear");
+        return (Object) this instanceof ClientWorld && (Modules.WEATHER.enabled && Modules.WEATHER.on("clear") || Modules.noRender("weather"));
     }
 
     @Inject(method = "getRainGradient", at = @At("HEAD"), cancellable = true)

@@ -48,7 +48,13 @@
     "ParticleManagerMixin",
     "ParticleAccessor",
     "InactivityFpsLimiterMixin",
-    "AbstractTextureAccessor"
+    "AbstractTextureAccessor",
+    "NoRenderOverlayMixin",
+    "NoRenderHudMixin",
+    "NoRenderGameMixin",
+    "NoRenderBossMixin",
+    "NoRenderArmorMixin",
+    "NoRenderFogMixin"
   ],
   "injectors": {
     "defaultRequire": 0

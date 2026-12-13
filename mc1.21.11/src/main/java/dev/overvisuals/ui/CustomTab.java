@@ -231,6 +231,7 @@ public final class CustomTab {
 
     /** Рисуется из HUD (Hud.render), поэтому двигается в редакторе HUD. */
     static void scoreboard(DrawContext ctx, MinecraftClient mc) {
+        if (Modules.noRender("scoreboard")) return;
         Module m = Modules.CUSTOM_SCOREBOARD;
         ScoreboardObjective obj = sidebar(mc);
         List<List<Run>> rowsL = new ArrayList<>(), scores = new ArrayList<>();

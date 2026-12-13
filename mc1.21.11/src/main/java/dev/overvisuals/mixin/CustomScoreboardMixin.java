@@ -15,6 +15,6 @@ public class CustomScoreboardMixin {
     @Inject(method = "renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/scoreboard/ScoreboardObjective;)V",
             at = @At("HEAD"), cancellable = true)
     private void overvisuals$sidebar(DrawContext ctx, ScoreboardObjective obj, CallbackInfo ci) {
-        if (CustomTab.scoreboardOn()) ci.cancel();
+        if (CustomTab.scoreboardOn() || dev.overvisuals.core.Modules.noRender("scoreboard")) ci.cancel();
     }
 }
