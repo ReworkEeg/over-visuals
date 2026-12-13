@@ -191,7 +191,8 @@ public class ClickGui extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        int a = (int) ((holo ? 0x30 : 0x8C) * ease(shown));
+        if (Holo.enabled()) return; // объёмное меню: экран не затемняется
+        int a = (int) (0x8C * ease(shown));
         context.fill(0, 0, width, height, a << 24);
     }
 
@@ -278,7 +279,7 @@ public class ClickGui extends Screen {
             Holo.release();
             holo = false;
         }
-        boolean fxOn = !holo && fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
+        boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
         colors();
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
@@ -302,12 +303,12 @@ public class ClickGui extends Screen {
         float holoAlpha = 1;
         if (holo) {
             // окно «разворачивается» по вертикали, указатель - точка, куда смотрит игрок
-            Holo.frame(ease(shown));
+            Holo.frame(1f);
             Holo.move(!closing && typing == null && binding == null && !searchFocus);
             float[] ptr = Holo.pointer();
             mx = ptr != null ? ptr[0] : -10000;
             my = ptr != null ? ptr[1] : -10000;
-            holoAlpha = ease(shown);
+            holoAlpha = fxOn ? 0 : ease(shown); // плита гаснет вместе с окном; при стекле/бумаге её нет
             Draw.begin(ctx);
             Holo.slab(ctx, left(), top(), W * s, H * s, 22 * s, holoAlpha);
             Draw.end(ctx);
@@ -315,11 +316,12 @@ public class ClickGui extends Screen {
             Holo.drawing = true;
         }
         // захват для анимации включается только когда окно точно будет нарисовано (иначе он оставался включённым навсегда)
-        if (fxOn) GuiFx.begin(ctx);
+        if (fxOn && !holo) GuiFx.begin(ctx);
+        LiquidGlass.off = fxOn;
         Draw.begin(ctx);
         Draw.fade = ease(shown);
         float zoom = 0.9f + 0.1f * e;
-        if (fxOn || holo) {
+        if (fxOn) {
             zoom = 1;
             e = 1;
             Draw.fade = 1;
@@ -355,12 +357,18 @@ public class ClickGui extends Screen {
         ctx.getMatrices().popMatrix();
         if (holo) {
             Holo.drawing = false;
-            GuiFx.holo(ctx, holoAlpha);
+            if (fxOn) {
+                float t = 1 - shown;
+                if (!closing) t = t * t;
+                if (DEBUG_FX >= 0) t = DEBUG_FX;
+                GuiFx.holoFx(ctx, fx, t, left() - 2, top() - 2, W * s + 4, H * s + 4);
+            }
+            GuiFx.holo(ctx, 1f);
             float[] ptr = Holo.pointer();
             boolean onWin = ptr != null && ptr[0] >= left() && ptr[0] <= left() + W * s && ptr[1] >= top() && ptr[1] <= top() + H * s;
-            Holo.pointer(ctx, s, holoAlpha, onWin);
+            Holo.pointer(ctx, s, ease(shown), onWin);
         }
-        if (fxOn) {
+        if (fxOn && !holo) {
             float wx = left(), wy = top();
             float t = 1 - shown;
             if (!closing) t = t * t;
@@ -369,6 +377,7 @@ public class ClickGui extends Screen {
         }
         Draw.end(ctx);
         Draw.fade = 1f;
+        LiquidGlass.off = false;
     }
 
     private void shadow(DrawContext ctx, float x, float y, float w, float h, float r) {

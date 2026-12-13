@@ -40,8 +40,21 @@ public final class LiquidGlass {
         dirty = true;
     }
 
+    /** Пока идёт анимация «Разбитое стекло»/«Разрыв бумаги» в меню, настоящее стекло выключено. */
+    public static boolean off;
+
     public static boolean available() {
         return !broken;
+    }
+
+    /** Снять фон для стекла прямо сейчас (объёмное меню: до того, как кадр очищается под окно). */
+    public static void prime(DrawContext ctx) {
+        if (broken) return;
+        try {
+            capture(ctx);
+        } catch (Throwable t) {
+            broken = true;
+        }
     }
 
     private static void capture(DrawContext ctx) {
@@ -71,6 +84,7 @@ public final class LiquidGlass {
      * @return false, если шейдер недоступен - тогда нужно нарисовать обычную панель
      */
     public static boolean panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, int tint, float alpha) {
+        if (off) return false; // окно разлетается (стекло/бумага): панель рисуется обычной, чтобы разбиться вместе с окном
         if (broken || w < 2 || h < 2 || alpha <= 0.003f) return !broken;
         MinecraftClient mc = MinecraftClient.getInstance();
         try {

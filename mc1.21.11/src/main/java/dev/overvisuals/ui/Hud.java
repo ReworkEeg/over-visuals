@@ -42,7 +42,7 @@ public final class Hud {
         if (Modules.TARGET_HUD.enabled) {
             LivingEntity target = Combat.target(mc);
             // при открытом чате, меню или редакторе показываем себя, чтобы было удобно настраивать позицию
-            if (target == null && (mc.currentScreen instanceof ChatScreen || mc.currentScreen instanceof ClickGui || editing())) target = mc.player;
+            if (target == null && (mc.currentScreen instanceof ChatScreen || editing())) target = mc.player;
             // плавное появление и исчезание панели
             if (target != null) lastTarget = target;
             appear = Math.max(0, Math.min(1, appear + (target != null ? dt / 0.18f : -dt / 0.22f)));
@@ -50,6 +50,7 @@ public final class Hud {
             if (appear <= 0) lastTarget = null;
         }
         HudElements.render(ctx, mc, dt);
+        if (mc.currentScreen instanceof ChatScreen) HudDrag.outline(ctx); // в чате элементы можно тянуть мышью
     }
 
     static float scale(MinecraftClient mc, Module m) {

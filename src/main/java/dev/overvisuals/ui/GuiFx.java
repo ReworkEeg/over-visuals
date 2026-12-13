@@ -80,6 +80,23 @@ public final class GuiFx {
         blit(main, gui);
         blit(bg, main);
         main.beginWrite(false);
+        pieces(ctx, mode, t, x, y, w, h, false);
+    }
+
+    /** Объёмное меню: куски окна рисуются на прозрачный кадр, а потом он проецируется в мир ({@link #holo}). */
+    public static void holoFx(DrawContext ctx, int mode, float t, float x, float y, float w, float h) {
+        ctx.draw();
+        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        blit(main, gui);
+        main.beginWrite(false);
+        GL11.glClearColor(0, 0, 0, 0);
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+        pieces(ctx, mode, t, x, y, w, h, true);
+    }
+
+    /** @param premul снимок с прозрачным фоном (цвет уже умножен на альфу) */
+    private static void pieces(DrawContext ctx, int mode, float t, float x, float y, float w, float h, boolean premul) {
+        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
         if (mode != pmode || Math.abs(x - px) > 1 || Math.abs(y - py) > 1 || Math.abs(w - pw) > 1 || Math.abs(h - ph) > 1) {
             pmode = mode;
             px = x;
@@ -93,7 +110,9 @@ public final class GuiFx {
         float crack = mode == 1 ? Math.min(1, t / 0.18f) : 0, move = mode == 1 ? Math.max(0, (t - 0.18f) / 0.82f) : t;
 
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        if (premul) RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+        else RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
         // куски снимка
@@ -106,6 +125,7 @@ public final class GuiFx {
             if (a <= 0.004f) continue;
             float[] q = p.transform(move);
             int c = ((int) (a * 255) << 24) | p.tint(move);
+            if (premul) { int ai = (int) (a * 255); c = (ai << 24) | (ai << 16) | (ai << 8) | ai; }
             for (int i = 1; i + 1 < p.pts.length / 2; i++) {
                 for (int k : new int[]{0, i, i + 1}) {
                     float sx = p.pts[k * 2], sy = p.pts[k * 2 + 1];
@@ -116,6 +136,7 @@ public final class GuiFx {
         }
         if (n > 0) BufferRenderer.drawWithGlobalProgram(bb.end());
         else bb.endNullable();
+        RenderSystem.defaultBlendFunc();
         // кромки: блестящие трещины стекла или волокна рваной бумаги
         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
         bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
@@ -145,6 +166,7 @@ public final class GuiFx {
     /** Объёмное меню: до окна - запоминаем фон и рисуем окно на прозрачный кадр. */
     public static void holoBegin(DrawContext ctx) {
         begin(ctx);
+        LiquidGlass.prime(ctx); // стекло окна показывает мир, а не прозрачный кадр
         GL11.glClearColor(0, 0, 0, 0);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
     }

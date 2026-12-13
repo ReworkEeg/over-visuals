@@ -218,7 +218,7 @@ public final class WorldVisuals {
         Module m = Modules.TARGET_ESP;
         int color = m.color();
         float time = clock * m.f("speed"), size = m.f("size");
-        double h = t.getHeight(), r = Math.max(0.45, t.getWidth()) * 1.15;
+        double h = t.getHeight(), r = Math.max(0.45, t.getWidth()) * 1.15 * m.f("dist") / 100f;
         switch (m.i("mode")) {
             case 0 -> { // вертикальные кристаллы
                 for (int i = 0; i < 8; i++) {
@@ -245,7 +245,7 @@ public final class WorldVisuals {
         }
     }
 
-    /** Один цельный кристалл: насыщенные грани, собственный свет и мягкое сияние без контуров. */
+    /** Один цельный кристалл: насыщенные грани и собственный свет, без ореола вокруг. */
     private static void crystal(Vec3d c, double spin, double len, double wid, int color) {
         Vec3d[] mid = new Vec3d[4];
         for (int i = 0; i < 4; i++) {
@@ -262,14 +262,6 @@ public final class WorldVisuals {
             int light = Mesh.alpha(color, 0.5f), tip = Mesh.alpha(color, 0.9f);
             Mesh.glow(top, a, b, top, tip, light, light, tip);
             Mesh.glow(bottom, b, a, bottom, tip, light, light, tip);
-        }
-        // сияние: плавно гаснущий вытянутый ореол
-        int n = 24, in = Mesh.alpha(color, 0.38f), out = Mesh.alpha(color, 0);
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n, b = Math.PI * 2 * (i + 1) / n;
-            Vec3d p = c.add(Mesh.right().multiply(Math.cos(a) * wid * 3.2)).add(Mesh.up().multiply(Math.sin(a) * len * 1.9));
-            Vec3d q = c.add(Mesh.right().multiply(Math.cos(b) * wid * 3.2)).add(Mesh.up().multiply(Math.sin(b) * len * 1.9));
-            Mesh.glow(c, p, q, c, in, out, out, in);
         }
     }
 

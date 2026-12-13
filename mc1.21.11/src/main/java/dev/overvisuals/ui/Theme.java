@@ -59,7 +59,7 @@ public final class Theme {
      */
     public static void glassButton(DrawContext ctx, float x, float y, float w, float h, float r, float s, float hover) {
         int tint = Draw.alpha(Draw.lerpColor(0xFF161A22, accent(), 0.15f + hover * 0.2f), 0.22f + glassAlpha() * 0.25f - hover * 0.08f);
-        if (!Holo.drawing && LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, tint, 1f)) {
+        if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, tint, 1f)) {
             if (hover > 0.01f) Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFFFFFFFF, 0.06f * hover));
             return;
         }
@@ -74,7 +74,7 @@ public final class Theme {
         }
         // настоящее жидкое стекло: преломление того, что под панелью
         int lgTint = Draw.alpha(Draw.lerpColor(0xFF141820, accent(), 0.12f), Math.min(0.85f, fill));
-        if (!Holo.drawing && LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, lgTint, a)) return;
+        if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, lgTint, a)) return;
         // тело стекла с лёгким оттенком акцента снизу
         int tint = Draw.lerpColor(0xFF1A1D24, accent(), 0.18f);
         Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(0xFF262A33, fill), Draw.alpha(tint, fill));

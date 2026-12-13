@@ -21,7 +21,7 @@ public final class GuiFx {
     private static float px, py, pw, ph;
     private static int pmode = -1;
     private static long seed = 1;
-    static List<Shape> capture;
+    static List<Object> capture;
     /** Номер кадра, в котором начался захват: если захват пережил кадр - он сбрасывается (защита от утечки памяти). */
     static long frame, captureFrame;
 
@@ -49,9 +49,23 @@ public final class GuiFx {
     }
 
     public static void end(DrawContext ctx, int mode, float t, float x, float y, float w, float h) {
-        List<Shape> shapes = capture;
+        List<Object> shapes = capture;
         capture = null;
         if (shapes == null) return;
+        pieces(ctx, shapes, mode, t, x, y, w, h);
+    }
+
+    /** Объёмное меню: куски окна (стекло/бумага) снова копятся, чтобы потом спроецироваться в мир. */
+    public static void holoFx(DrawContext ctx, int mode, float t, float x, float y, float w, float h) {
+        List<Object> shapes = capture;
+        if (shapes == null) return;
+        capture = new ArrayList<>();
+        captureFrame = frame;
+        for (Object o : shapes) if (!(o instanceof Shape)) capture.add(o); // стекло панели остаётся целым
+        pieces(ctx, shapes, mode, t, x, y, w, h);
+    }
+
+    private static void pieces(DrawContext ctx, List<Object> shapes, int mode, float t, float x, float y, float w, float h) {
         if (mode != pmode || Math.abs(x - px) > 1 || Math.abs(y - py) > 1 || Math.abs(w - pw) > 1 || Math.abs(h - ph) > 1) {
             pmode = mode;
             px = x;
@@ -64,7 +78,8 @@ public final class GuiFx {
         Matrix3x2f m = new Matrix3x2f(ctx.getMatrices());
         Matrix3x2f inv = new Matrix3x2f(m).invert();
         List<Shape.Prepared> prep = new ArrayList<>(shapes.size());
-        for (Shape s : shapes) {
+        for (Object o : shapes) {
+            if (!(o instanceof Shape s)) continue;
             Shape.Prepared p = s.prepare(inv);
             if (p != null) prep.add(p);
         }
@@ -94,14 +109,18 @@ public final class GuiFx {
 
     /** Объёмное меню: все фигуры окна проецируются с плоскости в мире на экран (см. {@link Holo}). */
     public static void holo(DrawContext ctx, float alpha) {
-        List<Shape> shapes = capture;
+        List<Object> shapes = capture;
         capture = null;
         if (shapes == null) return;
         Matrix3x2f m = new Matrix3x2f(ctx.getMatrices());
         Matrix3x2f inv = new Matrix3x2f(m).invert();
         float[] buf = new float[2];
-        for (Shape s : shapes) {
-            Shape.Prepared p = s.prepare(inv);
+        for (Object o : shapes) {
+            if (o instanceof LiquidGlass.Deferred g) {
+                g.emit(ctx);
+                continue;
+            }
+            Shape.Prepared p = ((Shape) o).prepare(inv);
             if (p != null) p.emitHolo(ctx, m, alpha, buf);
         }
     }

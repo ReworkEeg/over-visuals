@@ -42,11 +42,15 @@ public final class LiquidGlass {
             .withCull(false)
             .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
             .build();
+    private static final Matrix3x2f IDENT = new Matrix3x2f();
     private static GpuTexture back;
     private static GpuTextureView backView;
     private static boolean broken, wanted;
 
     public static void newFrame() { }
+
+    /** Пока идёт анимация «Разбитое стекло»/«Разрыв бумаги» в меню, настоящее стекло выключено. */
+    public static boolean off;
 
     public static boolean available() {
         return !broken;
@@ -85,14 +89,16 @@ public final class LiquidGlass {
     /** Элемент интерфейса: одна стеклянная панель. */
     private record Panel(Matrix3x2f pose, float x, float y, float w, float h, float e, float cx, float cy, float k,
                          int hx, int hy, int radius, int frost, int tint, float alpha, float scale,
-                         @Nullable ScreenRect scissorArea, ScreenRect bounds, TextureSetup textureSetup) implements SimpleGuiElementRenderState {
+                         @Nullable ScreenRect scissorArea, ScreenRect bounds, TextureSetup textureSetup,
+                         float @Nullable [] quad) implements SimpleGuiElementRenderState {
         @Override
         public void setupVertices(VertexConsumer vc) {
             float[][] pts = {{x - e, y - e}, {x - e, y + h + e}, {x + w + e, y + h + e}, {x + w + e, y - e}};
-            for (float[] p : pts) {
+            for (int i = 0; i < 4; i++) {
+                float[] p = pts[i];
                 // точка относительно центра панели в пикселях окна, ось Y вверх (как gl_FragCoord)
                 float lx = (p[0] - cx) * k, ly = -(p[1] - cy) * k;
-                vc.vertex(pose, p[0], p[1]).color(tint).texture(lx, ly).overlay(radius, frost).light(hx, hy)
+                (quad != null ? vc.vertex(IDENT, quad[i * 2], quad[i * 2 + 1]) : vc.vertex(pose, p[0], p[1])).color(tint).texture(lx, ly).overlay(radius, frost).light(hx, hy)
                         .normal(Math.max(0, Math.min(1, alpha)), Math.max(0, Math.min(1, scale / 4f)), 0);
             }
         }
@@ -106,6 +112,7 @@ public final class LiquidGlass {
      * @return false, если стекло недоступно - тогда нужно нарисовать обычную панель
      */
     public static boolean panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, int tint, float alpha) {
+        if (off) return false; // окно разлетается (стекло/бумага): панель рисуется обычной, чтобы разбиться вместе с окном
         if (broken || w < 2 || h < 2 || alpha <= 0.003f) return !broken;
         try {
             ensureTexture();
@@ -124,14 +131,58 @@ public final class LiquidGlass {
             if (sc != null) bounds = sc.intersection(bounds);
             if (bounds == null) return true;
             TextureSetup tex = TextureSetup.of(backView, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
-            ctx.state.addSimpleElement(new Panel(pose, x, y, w, h, e, x + w / 2f, y + h / 2f, k,
+            Panel panel = new Panel(pose, x, y, w, h, e, x + w / 2f, y + h / 2f, k,
                     Math.round((px1 - px0) / 2f), Math.round((py1 - py0) / 2f), Math.round(r * k), Math.round(Math.max(1.5f, 3.2f * s * k)),
-                    tint, alpha * Draw.fade, Math.max(0.5f, s * k), sc, bounds, tex));
+                    tint, alpha * Draw.fade, Math.max(0.5f, s * k), sc, bounds, tex, null);
+            if (Holo.drawing && GuiFx.capture != null) {
+                // объёмное меню: стекло встаёт в очередь вместе с остальным окном и потом проецируется в мир
+                if (sc != null) return false; // внутри прокручиваемого списка - обычная панель
+                float[] c = new float[8];
+                float[][] pts = {{x - e, y - e}, {x - e, y + h + e}, {x + w + e, y + h + e}, {x + w + e, y - e}};
+                Vector2f v = new Vector2f();
+                for (int i = 0; i < 4; i++) {
+                    pose.transformPosition(pts[i][0], pts[i][1], v);
+                    c[i * 2] = (float) (v.x * gs);
+                    c[i * 2 + 1] = (float) (v.y * gs);
+                }
+                GuiFx.capture.add(new Deferred(panel, c));
+                return true;
+            }
+            ctx.state.addSimpleElement(panel);
             return true;
         } catch (Throwable t) {
             broken = true;
             System.err.println("[Over Visuals] Liquid Glass выключено: " + t);
             return false;
+        }
+    }
+
+    /** Стеклянная панель объёмного меню: углы в пикселях окна, проецируются в момент вывода. */
+    static final class Deferred {
+        private final Panel panel;
+        private final float[] corners;
+
+        Deferred(Panel panel, float[] corners) {
+            this.panel = panel;
+            this.corners = corners;
+        }
+
+        void emit(DrawContext ctx) {
+            double gs = MinecraftClient.getInstance().getWindow().getScaleFactor();
+            float[] q = new float[8];
+            float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+            for (int i = 0; i < 4; i++) {
+                if (!Holo.project(corners[i * 2], corners[i * 2 + 1], q, i * 2)) return;
+                q[i * 2] /= (float) gs;
+                q[i * 2 + 1] /= (float) gs;
+                x0 = Math.min(x0, q[i * 2]); y0 = Math.min(y0, q[i * 2 + 1]);
+                x1 = Math.max(x1, q[i * 2]); y1 = Math.max(y1, q[i * 2 + 1]);
+            }
+            int bx = (int) Math.floor(x0) - 2, by = (int) Math.floor(y0) - 2;
+            ScreenRect b = new ScreenRect(bx, by, (int) Math.ceil(x1 - x0) + 4, (int) Math.ceil(y1 - y0) + 4);
+            Panel p = panel;
+            ctx.state.addSimpleElement(new Panel(p.pose(), p.x(), p.y(), p.w(), p.h(), p.e(), p.cx(), p.cy(), p.k(), p.hx(), p.hy(),
+                    p.radius(), p.frost(), p.tint(), p.alpha(), p.scale(), null, b, p.textureSetup(), q));
         }
     }
 }

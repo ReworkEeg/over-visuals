@@ -107,7 +107,8 @@ public final class Modules {
             Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
-            Setting.slider("size", "Размер", 1, 0.5, 2, 0.1));
+            Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
+            Setting.slider("dist", "Расстояние от цели, %", 100, 40, 300, 5));
 
     public static final Module GLOW_AURA = new Module("glowaura", "GlowAura", false,
             Setting.hue("hue", "Цвет", 300), sat(60),
