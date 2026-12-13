@@ -59,17 +59,18 @@ public final class Media {
             "      Write-Output ('T:' + $p.Title); Write-Output ('A:' + $p.Artist); Write-Output ('P:' + $s.GetPlaybackInfo().PlaybackStatus)",
             "      try { $tl = $s.GetTimelineProperties(); Write-Output ('L:' + [int]$tl.Position.TotalSeconds + '/' + [int]($tl.EndTime - $tl.StartTime).TotalSeconds) } catch { }",
             "      $key = $s.SourceAppUserModelId + '|' + $p.Title + '|' + $p.Artist",
-            "      if ($key -ne $lastCover) {",
-            "        $lastCover = $key; $n++",
+            "      if ($key -ne $lastCover) { $lastCover = $key; $got = $false; $tries = 0 }",
+            "      if (-not $got -and $tries -lt 15) {",
+            "        $tries++; $n++",
             "        try {",
             "          if ($p.Thumbnail) {",
             "            $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])",
             "            $ns = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)",
             "            $path = Join-Path $env:TEMP ('ov_cover_' + ($n % 2) + '.img')",
             "            $fs = [IO.File]::Create($path); $ns.CopyTo($fs); $fs.Close(); $ns.Close()",
-            "            Write-Output ('C:' + $path)",
-            "          } else { Write-Output 'C:' }",
-            "        } catch { Write-Output 'C:' }",
+            "            if ((Get-Item $path).Length -gt 0) { $got = $true; Write-Output ('C:' + $path) } elseif ($tries -eq 1) { Write-Output 'C:' }",
+            "          } elseif ($tries -eq 1) { Write-Output 'C:' }",
+            "        } catch { if ($tries -eq 1) { Write-Output 'C:' } }",
             "      }",
             "    }",
             "  } catch { }",
@@ -146,6 +147,28 @@ public final class Media {
         positionAt = System.currentTimeMillis();
     }
 
+    // ---------- обложка из интернета, если плеер её не отдал ----------
+    private static volatile long trackAt;
+    private static volatile String looked = "";
+    private static int netN;
+
+    /** Нет обложки от плеера 2.5 с - ищем картинку по названию (песня, сериал, фильм). */
+    private static void lookup() {
+        if (title.isEmpty() || !cover.isEmpty()) return;
+        String key = artist + "|" + title;
+        if (key.equals(looked) || System.currentTimeMillis() - trackAt < 2500) return;
+        looked = key;
+        String t = title, a = artist;
+        Thread th = new Thread(() -> {
+            try {
+                String path = Cover.find(t, a, ++netN % 2);
+                if (path != null && cover.isEmpty() && (artist + "|" + title).equals(key)) cover = path;
+            } catch (Throwable ignored) { }
+        }, "Over Visuals cover");
+        th.setDaemon(true);
+        th.start();
+    }
+
     private static void loop() {
         try {
             String encoded = java.util.Base64.getEncoder().encodeToString(SCRIPT.getBytes(StandardCharsets.UTF_16LE));
@@ -197,6 +220,8 @@ public final class Media {
                 artist = a;
                 source = src;
                 playing = play;
+                if (changed) trackAt = System.currentTimeMillis();
+                lookup();
             }
         } catch (Exception e) {
             failed = true;

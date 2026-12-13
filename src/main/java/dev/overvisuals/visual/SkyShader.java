@@ -57,7 +57,31 @@ public final class SkyShader {
         float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
         Matrix4f proj = RenderSystem.getProjectionMatrix();
         float lx = proj.m00() == 0 ? 1 : 1f / proj.m00(), ly = proj.m11() == 0 ? 1 : 1f / proj.m11();
-        int c = m.color();
+        draw(fx, fy, fz, rx, rz, ux, uy, uz, lx, ly, time, m.i("style") - FIRST, m.color(), m.f("sscale") / 100f, m.f("sint") / 100f);
+    }
+
+    private static float menuTime;
+    private static long menuLast;
+
+    /** Фон главного меню: тот же шейдер неба, своя медленно плывущая камера. mode - 0..5 (Световые волны..Тьма). */
+    public static void menu(int mode, int color) {
+        if (broken) return;
+        long now = System.nanoTime();
+        float dt = menuLast == 0 ? 0 : Math.min(0.1f, (now - menuLast) / 1e9f);
+        menuLast = now;
+        menuTime += dt;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        double yaw = Math.toRadians(menuTime * 2.2), pitch = Math.toRadians(-22 + Math.sin(menuTime * 0.05) * 6);
+        float fx = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy = (float) -Math.sin(pitch), fz = (float) (Math.cos(yaw) * Math.cos(pitch));
+        float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
+        float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        float ly = (float) Math.tan(Math.toRadians(35));
+        float aspect = mc.getWindow().getFramebufferHeight() == 0 ? 1 : mc.getWindow().getFramebufferWidth() / (float) mc.getWindow().getFramebufferHeight();
+        draw(fx, fy, fz, rx, rz, ux, uy, uz, ly * aspect, ly, menuTime, mode, color, 1f, 1f);
+    }
+
+    private static void draw(float fx, float fy, float fz, float rx, float rz, float ux, float uy, float uz,
+                             float lx, float ly, float time, int mode, int c, float scale, float inten) {
         try {
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
@@ -74,9 +98,9 @@ public final class SkyShader {
             set(p, "CamU", ux, uy, uz);
             set(p, "Lens", lx, ly);
             set(p, "Time", time);
-            set(p, "Mode", m.i("style") - FIRST);
+            set(p, "Mode", mode);
             set(p, "Tint", ((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);
-            set(p, "Params", m.f("sscale") / 100f, m.f("sint") / 100f, 1f);
+            set(p, "Params", scale, inten, 1f);
             BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
             b.vertex(-1, -1, 0).texture(0, 0);
             b.vertex(1, -1, 0).texture(1, 0);

@@ -71,7 +71,31 @@ public final class SkyShader {
         // поле зрения - из текущей матрицы проекции мира
         Matrix4f proj = mc.gameRenderer.getBasicProjectionMatrix(mc.options.getFov().getValue());
         float lx = proj.m00() == 0 ? 1 : 1f / proj.m00(), ly = proj.m11() == 0 ? 1 : 1f / proj.m11();
-        int c = m.color();
+        draw(fx, fy, fz, rx, rz, ux, uy, uz, lx, ly, time, m.i("style") - FIRST, m.color(), m.f("sscale") / 100f, m.f("sint") / 100f);
+    }
+
+    private static float menuTime;
+    private static long menuLast;
+
+    /** Фон главного меню: тот же шейдер неба, своя медленно плывущая камера. mode - 0..5 (Световые волны..Тьма). */
+    public static void menu(int mode, int color) {
+        if (broken) return;
+        long now = System.nanoTime();
+        float dt = menuLast == 0 ? 0 : Math.min(0.1f, (now - menuLast) / 1e9f);
+        menuLast = now;
+        menuTime += dt;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        double yaw = Math.toRadians(menuTime * 2.2), pitch = Math.toRadians(-22 + Math.sin(menuTime * 0.05) * 6);
+        float fx = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy = (float) -Math.sin(pitch), fz = (float) (Math.cos(yaw) * Math.cos(pitch));
+        float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
+        float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        float ly = (float) Math.tan(Math.toRadians(35));
+        float aspect = mc.getWindow().getFramebufferHeight() == 0 ? 1 : mc.getWindow().getFramebufferWidth() / (float) mc.getWindow().getFramebufferHeight();
+        draw(fx, fy, fz, rx, rz, ux, uy, uz, ly * aspect, ly, menuTime, mode, color, 1f, 1f);
+    }
+
+    private static void draw(float fx, float fy, float fz, float rx, float rz, float ux, float uy, float uz,
+                             float lx, float ly, float time, int mode, int c, float scale, float inten) {
         try {
             if (ubo == null) ubo = new MappableRingBuffer(() -> "Over Visuals sky", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, SIZE);
             ubo.rotate();
@@ -81,8 +105,8 @@ public final class SkyShader {
                         .putVec4(rx, 0, rz, 0)
                         .putVec4(ux, uy, uz, 0)
                         .putVec4(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, 0)
-                        .putVec4(m.f("sscale") / 100f, m.f("sint") / 100f, 1f, 0)
-                        .putVec4(lx, ly, time, m.i("style") - FIRST);
+                        .putVec4(scale, inten, 1f, 0)
+                        .putVec4(lx, ly, time, mode);
             }
             Gpu.fullscreen(PIPELINE, pass -> pass.setUniform("OvSky", ubo.getBlocking()));
         } catch (Throwable t) {
