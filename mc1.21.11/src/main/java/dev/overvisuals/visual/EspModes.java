@@ -290,4 +290,94 @@ public final class EspModes {
             flat(p, rr2, uu2, sz, 0, 0.05, HEART[0], HEART[1], Mesh.alpha(color, fade * 0.95f));
         }
     }
+
+    // ---------------- Молнии ----------------
+    /**
+     * Молнии: три изломанные дуги вокруг цели, вспыхивают по очереди. Каждая дуга - 3 опорные дуги,
+     * каждый отрезок рекурсивно делится с шумовым смещением (излом) и редкими боковыми отростками.
+     */
+    public static void lightning(Vec3d base, double h, double r, float time, float size, int color, int hurtTime) {
+        float flash = (float) Math.sin(Math.max(0, hurtTime) * Math.PI / 10.0) * 0.5f;
+        int col = mixRgb(color, 0xFFFF3030, flash);
+        double radius = r * 0.85 + 0.12;
+        int cell = (int) (time * 6f);
+        float cellFrac = time * 6f - cell;
+        for (int bolt = 0; bolt < 3; bolt++) {
+            float phase = time * 1.3f + bolt / 3f;
+            int fc = (int) Math.floor(phase);
+            float ff = phase - fc;
+            float fadeIn = clamp01(ff / 0.08f), fadeOut = 1 - clamp01((ff - 0.42f) / 0.3f);
+            float k = fadeIn * fadeOut * clamp01(0.55f + 0.45f * noise(bolt, 900, cell * 4));
+            if (k <= 0.01f) continue;
+            double bob = h * 0.16 * Math.sin(time * 1.7 + bolt * 2.1);
+            double baseA = noise(bolt, 11, fc) * Math.PI;
+            double arc = 0.6 + 0.5 * Math.abs(noise(bolt, 12, fc));
+            double dir = noise(bolt, 13, fc) >= 0 ? 1 : -1;
+            double startY = h * (0.85 + 0.05 * noise(bolt, 14, fc)), drop = h * 0.67;
+            double br = radius * (1 + 0.12 * noise(bolt, 15, fc));
+            double scroll = time * 0.9;
+            Vec3d prev = null;
+            for (int i = 0; i < 4; i++) {
+                double t = i / 3.0;
+                double a = baseA + scroll + dir * arc * Math.PI * 2 * t;
+                Vec3d p = base.add(Math.cos(a) * br, startY - drop * t + bob, Math.sin(a) * br);
+                if (prev != null) {
+                    int seed = ((bolt * 131 + i) * 17 + fc * 101) | 1;
+                    // широкое мягкое свечение и яркое ядро
+                    split(prev, p, 4, 0.16 * size * k, Mesh.alpha(col, 0.4f * k), Mesh.alpha(col, 0.4f * k), seed, 0, cell, cellFrac);
+                    split(prev, p, 4, 0.055 * size * k, Mesh.alpha(col, k), Mesh.alpha(col, k), seed, 0, cell, cellFrac);
+                }
+                prev = p;
+            }
+        }
+    }
+
+    private static void split(Vec3d a, Vec3d b, int depth, double w, int ca, int cb, int seed, int level, int cell, float cf) {
+        Vec3d d = b.subtract(a);
+        double len = d.length();
+        if (depth <= 0 || len < 1e-4) {
+            Mesh.softLine(a, b, w, w, ca, cb);
+            return;
+        }
+        Vec3d dir = d.multiply(1 / len);
+        Vec3d ref = Math.abs(dir.y) >= 0.9 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0);
+        Vec3d p1 = dir.crossProduct(ref);
+        p1 = p1.lengthSquared() < 1e-10 ? new Vec3d(1, 0, 0) : p1.normalize();
+        Vec3d p2 = dir.crossProduct(p1);
+        float h1 = smooth(seed, 0, cell, cf), h2 = smooth(seed, 1, cell, cf);
+        Vec3d mid = a.add(b).multiply(0.5).add(p1.multiply(h1 * len * 0.3)).add(p2.multiply(h2 * len * 0.3));
+        int cm = Mesh.alpha(ca, ((((ca >>> 24) & 255) + ((cb >>> 24) & 255)) / 2f) / 255f);
+        split(a, mid, depth - 1, w, ca, cm, seed * 2 + 7, level, cell, cf);
+        split(mid, b, depth - 1, w, cm, cb, seed * 2 + 9, level, cell, cf);
+        if (level < 2 && depth >= 2 && smooth(seed, 2, cell, cf) > 0.45f) { // боковой отросток, тает к концу
+            float b1 = smooth(seed, 3, cell, cf), b2 = smooth(seed, 4, cell, cf);
+            Vec3d bd = dir.multiply(0.4).add(p1.multiply(b1)).add(p2.multiply(b2));
+            if (bd.lengthSquared() < 1e-10) bd = dir;
+            Vec3d end = mid.add(bd.normalize().multiply(len * 0.75));
+            int cs = Mesh.alpha(cm, (((cm >>> 24) & 255) / 255f) * 0.7f);
+            split(mid, end, Math.min(depth - 1, 3), w * 0.55, cs, Mesh.alpha(cm, 0), seed * 3 + 13, level + 1, cell, cf);
+        }
+    }
+
+    private static float noise(int a, int b, int c) {
+        int x = a * 374761393 + b * 668265263 + c * 1274126177;
+        x = (x ^ x >>> 13) * 1274126177;
+        x ^= x >>> 16;
+        return (x & 65535) / 32768f - 1f;
+    }
+
+    private static float smooth(int a, int b, int cell, float t) {
+        float f = noise(a, b, cell * 4), g = noise(a, b, (cell + 1) * 4);
+        return f + (g - f) * t * t * (3 - 2 * t);
+    }
+
+    private static float clamp01(float v) { return Math.max(0, Math.min(1, v)); }
+
+    private static int mixRgb(int c, int d, float k) {
+        k = clamp01(k);
+        int r = (int) (((c >> 16) & 255) + (((d >> 16) & 255) - ((c >> 16) & 255)) * k);
+        int g = (int) (((c >> 8) & 255) + (((d >> 8) & 255) - ((c >> 8) & 255)) * k);
+        int b = (int) ((c & 255) + ((d & 255) - (c & 255)) * k);
+        return (c & 0xFF000000) | r << 16 | g << 8 | b;
+    }
 }

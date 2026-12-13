@@ -27,7 +27,7 @@ public final class ModuleInfo {
             Map.entry("stats", "Убийства и время за сессию"),
             Map.entry("lowhp", "Предупреждение о низком здоровье"),
             Map.entry("hitmarker", "Отметка попадания у прицела"),
-            Map.entry("targetesp", "Красивое выделение цели: кристаллы, квадрат и другие"),
+            Map.entry("targetesp", "Красивое выделение цели: кристаллы, молнии, квадрат и другие"),
             Map.entry("killeffect", "Эффекты и анимации при убийстве"),
             Map.entry("hitsound", "Свои звуки удара"),
             Map.entry("deathpoint", "Метка места смерти"),
