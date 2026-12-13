@@ -24,6 +24,8 @@ public final class Media {
     public static volatile long positionAt;
     /** Путь к обложке текущего трека (файл во временной папке), "" - нет. */
     public static volatile String cover = "";
+    /** Растёт при каждой смене обложки - по нему остров перечитывает картинку. */
+    public static volatile int coverVer;
     /** Все медиа-сессии системы (идентификаторы приложений). */
     public static volatile List<String> sessions = List.of();
     /** Выбранный источник ("" - тот, что Windows считает текущим). */
@@ -66,7 +68,7 @@ public final class Media {
             "          if ($p.Thumbnail) {",
             "            $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])",
             "            $ns = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)",
-            "            $path = Join-Path $env:TEMP ('ov_cover_' + ($n % 2) + '.img')",
+            "            $path = Join-Path $env:TEMP ('ov_cover_' + ($n % 8) + '.img')",
             "            $fs = [IO.File]::Create($path); $ns.CopyTo($fs); $fs.Close(); $ns.Close()",
             "            if ((Get-Item $path).Length -gt 0) { $got = $true; Write-Output ('C:' + $path) } elseif ($tries -eq 1) { Write-Output 'C:' }",
             "          } elseif ($tries -eq 1) { Write-Output 'C:' }",
@@ -152,17 +154,23 @@ public final class Media {
     private static volatile String looked = "";
     private static int netN;
 
-    /** Нет обложки от плеера 2.5 с - ищем картинку по названию (песня, сериал, фильм). */
+    static void setCover(String path) {
+        if (path.equals(cover) && !path.isEmpty()) return;
+        cover = path;
+        coverVer++;
+    }
+
+    /** Нет обложки от плеера 0.4 с - ищем картинку по названию (песня, сериал, фильм). */
     private static void lookup() {
         if (title.isEmpty() || !cover.isEmpty()) return;
         String key = artist + "|" + title;
-        if (key.equals(looked) || System.currentTimeMillis() - trackAt < 2500) return;
+        if (key.equals(looked) || System.currentTimeMillis() - trackAt < 400) return;
         looked = key;
         String t = title, a = artist;
         Thread th = new Thread(() -> {
             try {
                 String path = Cover.find(t, a, ++netN % 2);
-                if (path != null && cover.isEmpty() && (artist + "|" + title).equals(key)) cover = path;
+                if (path != null && cover.isEmpty() && (artist + "|" + title).equals(key)) setCover(path);
             } catch (Throwable ignored) { }
         }, "Over Visuals cover");
         th.setDaemon(true);
@@ -178,7 +186,7 @@ public final class Media {
             BufferedReader out = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8));
             if (!selected.isEmpty()) COMMANDS.offer("sel:" + selected);
             while (p.isAlive()) {
-                String cmd = COMMANDS.poll(1000, java.util.concurrent.TimeUnit.MILLISECONDS);
+                String cmd = COMMANDS.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS);
                 in.write((cmd == null ? "poll" : cmd) + "\n");
                 in.flush();
                 String t = "", a = "", src = "";
@@ -192,7 +200,7 @@ public final class Media {
                     else if (line.startsWith("P:")) play = line.contains("Playing");
                     else if (line.startsWith("I:")) src = line.substring(2).trim();
                     else if (line.startsWith("S:")) all.add(line.substring(2).trim());
-                    else if (line.startsWith("C:")) cover = line.substring(2).trim();
+                    else if (line.startsWith("C:")) setCover(line.substring(2).trim());
                     else if (line.startsWith("L:")) {
                         String[] v = line.substring(2).split("/");
                         try {

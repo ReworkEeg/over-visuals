@@ -92,7 +92,6 @@ public final class Modules {
     /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
     public static final Module MENU = new Module("menu", "Настройки меню", true,
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
-            Setting.mode("mbg", "Фон главного меню", "Световые волны", "Каустика", "Облака", "Матрица", "Звёздное поле", "Тьма"),
             Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный"),
             Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги"),
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),

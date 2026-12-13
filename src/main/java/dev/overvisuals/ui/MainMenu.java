@@ -23,13 +23,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Главное меню: живой фон на шейдере неба, экран блокировки с часами ("нажмите любую клавишу"),
- * затем кнопки и экран аккаунтов. Шейдер фона выбирается кнопкой "Фон".
+ * Главное меню: живой фон - шейдер звёздного неба, экран блокировки с часами ("нажмите любую клавишу"),
+ * затем кнопки и экран аккаунтов.
  */
 public class MainMenu extends Screen {
-    public static final String[] BGS = {"Световые волны", "Каустика", "Облака", "Матрица", "Звёздное поле", "Тьма"};
     private static final String[] BIG = {"Одиночная игра", "Сетевая игра", "Аккаунты"};
-    private static final String[] SMALL = {"Выход", "Фон", "Настройки"};
+    private static final String[] SMALL = {"Выход", "Настройки"};
     private static final int WHITE = 0xFFF5F6FA, GREY = 0xFF8C90A0;
 
     /** Открыт ли обычный экран Minecraft (кнопка "Vanilla"). */
@@ -37,7 +36,7 @@ public class MainMenu extends Screen {
     /** Меню уже разблокировано в этом запуске - при возврате из миров экран блокировки не показываем. */
     private static boolean unlockedOnce;
 
-    private enum View { MAIN, ACCOUNTS, THEMES }
+    private enum View { MAIN, ACCOUNTS }
 
     private View view = View.MAIN, target = View.MAIN;
     private float viewK = 1f; // 1 - текущий экран виден полностью
@@ -52,8 +51,6 @@ public class MainMenu extends Screen {
     public MainMenu() {
         super(Text.literal("Over Visuals"));
     }
-
-    public static int bg() { return Math.max(0, Math.min(BGS.length - 1, Modules.MENU.i("mbg"))); }
 
     // ================= раскладка =================
     private void layout(double mouseX, double mouseY) {
@@ -87,7 +84,7 @@ public class MainMenu extends Screen {
     }
 
     private float[] small(int i) {
-        float w = 210 * s, gap = 7 * s, bw = (w - 2 * gap) / 3, h = 34 * s;
+        float w = 210 * s, gap = 7 * s, bw = (w - gap) / 2, h = 34 * s;
         return new float[]{pw / 2f - w / 2 + i * (bw + gap), menuTop() + 3 * (34 * s + 7 * s), bw, h};
     }
 
@@ -124,8 +121,8 @@ public class MainMenu extends Screen {
         } else viewK = Math.min(1f, viewK + dt / 0.22f);
 
         float base = Draw.fade;
-        // фон - шейдер неба (как в Skybox), камера медленно плывёт
-        dev.overvisuals.visual.SkyShader.menu(bg(), Modules.SKYBOX.color());
+        // фон - шейдер звёздного неба, камера медленно плывёт
+        dev.overvisuals.visual.SkyShader.menu(4, 0xFF8C7CFF);
         Draw.begin(ctx);
         ctx.getMatrices().push();
         ctx.getMatrices().translate(pw / 2, ph / 2, 0);
@@ -156,7 +153,6 @@ public class MainMenu extends Screen {
             switch (view) {
                 case MAIN -> mainView(ctx, t);
                 case ACCOUNTS -> accountsView(ctx);
-                case THEMES -> themesView(ctx, t);
             }
         }
         Draw.fade = 1f;
@@ -201,7 +197,7 @@ public class MainMenu extends Screen {
         Draw.fade = a * ease(unlockK);
         clock(ctx, top - 128 * s);
         Fonts.Atlas f = font(13);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 5; i++) {
             float delay = i * 0.1f;
             float k = ease((unlockK - 0.2f - delay) / 0.6f);
             if (k <= 0.01f) continue;
@@ -220,7 +216,7 @@ public class MainMenu extends Screen {
                 icon(ctx, i, x + 22 * s, cy, 7 * s, col);
                 Draw.text(ctx, f, BIG[i], x + w / 2 - f.width(BIG[i]) / 2f, cy - f.lineHeight / 2f, col);
             } else {
-                icon(ctx, i, x + w / 2, cy, 7.5f * s, col);
+                icon(ctx, i == 4 ? 5 : i, x + w / 2, cy, 7.5f * s, col);
             }
             if (hov && i >= 3) { // подпись маленькой кнопки
                 Fonts.Atlas tf = font(10);
@@ -254,12 +250,6 @@ public class MainMenu extends Screen {
             case 3 -> { // выключение
                 Draw.arc(ctx, cx, cy + r * 0.1f, r * 0.8f, lw, -Math.PI / 2 + 0.7, Math.PI * 2 - 1.4, col);
                 Draw.line(ctx, cx, cy - r, cx, cy - r * 0.05f, lw, col);
-            }
-            case 4 -> { // фон: палитра
-                Draw.arc(ctx, cx, cy, r * 0.8f, lw, 0, Math.PI * 2, col);
-                Draw.circle(ctx, cx - r * 0.3f, cy - r * 0.25f, r * 0.17f, 0xFFFF6B6B);
-                Draw.circle(ctx, cx + r * 0.25f, cy - r * 0.3f, r * 0.17f, 0xFF6BCBFF);
-                Draw.circle(ctx, cx + r * 0.3f, cy + r * 0.2f, r * 0.17f, 0xFF9BE15D);
             }
             default -> { // шестерёнка
                 for (int k = 0; k < 8; k++) {
@@ -297,7 +287,7 @@ public class MainMenu extends Screen {
     private void status(DrawContext ctx) {
         String name = MinecraftClient.getInstance().getSession().getUsername();
         Fonts.Atlas f = font(11), sm = font(9);
-        String sub = "Over Visuals  /  фон: " + BGS[bg()];
+        String sub = "Over Visuals";
         float w = Math.max(f.width(name), sm.width(sub)) + 48 * s, h = 34 * s, x = 12 * s, y = ph - h - 12 * s;
         glass(ctx, x, y, w, h, 7 * s, 0);
         Draw.face(ctx, skinOf(name), x + 18 * s, y + h / 2, 11 * s);
@@ -368,48 +358,6 @@ public class MainMenu extends Screen {
         }
     }
 
-    // ---------- выбор фона ----------
-    private float[] themeCard(int i) {
-        float w = 150 * s, h = 92 * s, gap = 12 * s, total = 3 * w + 2 * gap;
-        return new float[]{pw / 2 - total / 2 + (i % 3) * (w + gap), ph / 2 - h - gap / 2 - 10 * s + (i / 3) * (h + gap), w, h};
-    }
-
-    /** Цвета мини-превью шейдера: верх, низ, пятно. */
-    private static final int[][] PREVIEW = {
-            {0xFF1A1240, 0xFF05040E, 0xFF9A6BFF}, {0xFF0B2A40, 0xFF03101A, 0xFF5FD8FF}, {0xFF5A6E8E, 0xFF2A3246, 0xFFEAF0FF},
-            {0xFF04140A, 0xFF010603, 0xFF3BFF7A}, {0xFF0A0C22, 0xFF020208, 0xFFFFFFFF}, {0xFF0A0A0E, 0xFF000000, 0xFF5A4A7A}};
-
-    private void themesView(DrawContext ctx, float t) {
-        Fonts.Atlas title = font(18), f = font(12);
-        String tt = "Фон меню";
-        Draw.text(ctx, title, tt, pw / 2 - title.width(tt) / 2f, themeCard(0)[1] - 44 * s, WHITE);
-        for (int i = 0; i < BGS.length; i++) {
-            float[] r = themeCard(i);
-            boolean on = bg() == i;
-            float h = animate("th" + i, inside(r), 12);
-            float y = r[1] - h * 4 * s;
-            int[] g = PREVIEW[i];
-            Draw.gradient(ctx, r[0], y, r[2], r[3], 10 * s, g[0], g[1]);
-            float cx = r[0] + r[2] / 2, cy = y + r[3] * 0.38f;
-            for (int k = 0; k < 3; k++) {
-                float ph2 = t * (0.6f + k * 0.25f) + k * 2.1f + i;
-                Draw.circle(ctx, cx + (float) Math.sin(ph2) * 34 * s, cy + (float) Math.cos(ph2 * 0.8f) * 10 * s, (14 - k * 3) * s, Draw.alpha(g[2], 0.22f - k * 0.05f));
-            }
-            Draw.round(ctx, r[0], y + r[3] - 28 * s, r[2], 28 * s, 10 * s, 0x90000000);
-            Draw.text(ctx, f, BGS[i], r[0] + 12 * s, y + r[3] - 14 * s - f.lineHeight / 2f, WHITE);
-            if (on) {
-                Draw.outline(ctx, r[0] - 3 * s, y - 3 * s, r[2] + 6 * s, r[3] + 6 * s, 12 * s, 2 * s, WHITE, WHITE);
-                Draw.circle(ctx, r[0] + r[2] - 16 * s, y + r[3] - 14 * s, 6 * s, WHITE);
-                Draw.line(ctx, r[0] + r[2] - 19 * s, y + r[3] - 14 * s, r[0] + r[2] - 16.5f * s, y + r[3] - 11.5f * s, 1.5f * s, 0xFF0B0C10);
-                Draw.line(ctx, r[0] + r[2] - 16.5f * s, y + r[3] - 11.5f * s, r[0] + r[2] - 12.5f * s, y + r[3] - 16.5f * s, 1.5f * s, 0xFF0B0C10);
-            } else Draw.outline(ctx, r[0], y, r[2], r[3], 10 * s, Math.max(1f, s), Draw.alpha(WHITE, 0.15f + 0.35f * h), Draw.alpha(WHITE, 0.08f));
-        }
-        float[] back = themeBack();
-        smallBtn(ctx, back, "Готово", "thback", true);
-    }
-
-    private float[] themeBack() { float[] c = themeCard(3); return new float[]{pw / 2 - 60 * s, c[1] + c[3] + 22 * s, 120 * s, 28 * s}; }
-
     // ================= ввод =================
     private void unlock() {
         if (unlocked) return;
@@ -445,8 +393,7 @@ public class MainMenu extends Screen {
                     return true;
                 }
                 if (inside(small(0))) mc.scheduleStop();
-                else if (inside(small(1))) go(View.THEMES);
-                else if (inside(small(2))) mc.setScreen(new OptionsScreen(this, mc.options));
+                else if (inside(small(1))) mc.setScreen(new OptionsScreen(this, mc.options));
             }
             case ACCOUNTS -> {
                 if (button == 0 && inside(accAdd())) submit();
@@ -460,14 +407,6 @@ public class MainMenu extends Screen {
                         return true;
                     }
                 }
-            }
-            case THEMES -> {
-                for (int i = 0; i < BGS.length; i++) if (inside(themeCard(i)) && button == 0) {
-                    Modules.MENU.get("mbg").value = i;
-                    Config.save();
-                    return true;
-                }
-                if (inside(themeBack())) go(View.MAIN);
             }
         }
         return true;

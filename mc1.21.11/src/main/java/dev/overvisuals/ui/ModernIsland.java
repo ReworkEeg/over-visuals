@@ -65,7 +65,7 @@ final class ModernIsland {
         if (cover != null) {
             final float ox = ix, oy = iy - icon / 2;
             Draw.image(ctx, cover, ox, oy, icon, icon, icon / 2,
-                    (px, py) -> new float[]{(px - ox) / icon, (py - oy) / icon}, WHITE);
+                    (px, py) -> new float[]{(px - ox) / icon, (py - oy) / icon}, Draw.alpha(WHITE, Island.coverAlpha()));
         } else if (music) {
             Draw.circle(ctx, ix + icon / 2, iy, icon / 2, 0xFF2A2A31);
             Hud.logo(ctx, ix + icon / 2, iy, 4.6f * s, s * 0.8f, WHITE);

@@ -245,38 +245,81 @@ public final class Island {
     private static List<String> listIds = List.of();
 
     private static Identifier coverId;
-    private static String coverPath = "";
+    private static int coverVer = -1;
+    private record Loaded(int ver, NativeImage image) { }
+    private static final java.util.concurrent.atomic.AtomicReference<Loaded> pending = new java.util.concurrent.atomic.AtomicReference<>();
+    private static long coverAt;
     private static NativeImageBackedTexture coverTex;
     private static final Identifier COVER = Identifier.of("overvisuals", "dynamic/cover");
+    private static final int COVER_SIZE = 160;
 
-    /** Обложка трека из файла Media.cover (jpg/png), обрезанная до квадрата. */
+    /** Прозрачность обложки: плавно проявляется после загрузки. */
+    static float coverAlpha() { return Math.min(1f, (System.currentTimeMillis() - coverAt) / 160f); }
+
+    /**
+     * Обложка трека из файла Media.cover, обрезанная до квадрата. Файл читается в фоне (без подвисаний),
+     * на экран попадает только картинка текущего трека.
+     */
     private static Identifier cover(MinecraftClient mc) {
-        String path = Media.cover;
-        if (path.equals(coverPath)) return coverId;
-        coverPath = path;
-        coverId = null;
-        if (path.isEmpty()) return null;
-        try {
-            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.File(path));
-            if (img == null) return null;
-            int side = Math.min(img.getWidth(), img.getHeight()), ox = (img.getWidth() - side) / 2, oy = (img.getHeight() - side) / 2;
-            int size = Math.min(128, side);
-            NativeImage ni = new NativeImage(size, size, false);
-            for (int yy = 0; yy < size; yy++)
-                for (int xx = 0; xx < size; xx++)
-                    ni.setColorArgb(xx, yy, img.getRGB(ox + xx * side / size, oy + yy * side / size) | 0xFF000000);
-            if (coverTex == null) {
-                coverTex = dev.overvisuals.Compat.texture(ni);
-                mc.getTextureManager().registerTexture(COVER, coverTex);
-            } else {
-                coverTex.setImage(ni);
-                coverTex.upload();
-            }
-            coverId = COVER;
-        } catch (Throwable e) {
+        int ver = Media.coverVer;
+        if (ver != coverVer) {
+            coverVer = ver;
             coverId = null;
+            String path = Media.cover;
+            if (!path.isEmpty()) {
+                Thread t = new Thread(() -> decode(path, ver), "Over Visuals cover load");
+                t.setDaemon(true);
+                t.start();
+            }
+        }
+        Loaded got = pending.getAndSet(null);
+        if (got != null) {
+            NativeImage ni = got.image();
+            if (got.ver() != coverVer) ni.close();
+            else {
+                try {
+                    if (coverTex == null) {
+                        coverTex = dev.overvisuals.Compat.texture(ni);
+                        mc.getTextureManager().registerTexture(COVER, coverTex);
+                    } else {
+                        coverTex.setImage(ni);
+                        coverTex.upload();
+                    }
+                    coverId = COVER;
+                    coverAt = System.currentTimeMillis();
+                } catch (Throwable e) {
+                    coverId = null;
+                }
+            }
         }
         return coverId;
+    }
+
+    private static void decode(String path, int ver) {
+        try {
+            java.awt.image.BufferedImage img = null;
+            for (int i = 0; i < 4 && img == null; i++) { // файл может ещё дописываться
+                try {
+                    img = javax.imageio.ImageIO.read(new java.io.File(path));
+                } catch (Exception ignored) { }
+                if (img == null) Thread.sleep(60);
+            }
+            if (img == null || ver != Media.coverVer) return;
+            int side = Math.min(img.getWidth(), img.getHeight()), ox = (img.getWidth() - side) / 2, oy = (img.getHeight() - side) / 2;
+            // всегда один размер - текстура не пересоздаётся
+            java.awt.image.BufferedImage sq = new java.awt.image.BufferedImage(COVER_SIZE, COVER_SIZE, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            java.awt.Graphics2D g = sq.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(img, 0, 0, COVER_SIZE, COVER_SIZE, ox, oy, ox + side, oy + side, null);
+            g.dispose();
+            NativeImage ni = new NativeImage(COVER_SIZE, COVER_SIZE, false);
+            for (int yy = 0; yy < COVER_SIZE; yy++)
+                for (int xx = 0; xx < COVER_SIZE; xx++)
+                    ni.setColorArgb(xx, yy, sq.getRGB(xx, yy) | 0xFF000000);
+            Loaded old = pending.getAndSet(new Loaded(ver, ni));
+            if (old != null) old.image().close();
+        } catch (Throwable ignored) { }
     }
 
     /**
@@ -331,7 +374,8 @@ public final class Island {
         Identifier cov = cover(mc);
         if (cov != null) {
             final float fx = ax, fy = ay;
-            Draw.image(ctx, cov, ax, ay, art, art, 10 * s, (qx, qy) -> new float[]{(qx - fx) / art, (qy - fy) / art}, WHITE);
+            Draw.gradient(ctx, ax, ay, art, art, 10 * s, 0xFF2C2C30, 0xFF121214);
+            Draw.image(ctx, cov, ax, ay, art, art, 10 * s, (qx, qy) -> new float[]{(qx - fx) / art, (qy - fy) / art}, Draw.alpha(WHITE, coverAlpha()));
         } else {
             Draw.gradient(ctx, ax, ay, art, art, 10 * s, 0xFF2C2C30, 0xFF121214);
             note(ctx, ax + art / 2, ay + art / 2, s);
