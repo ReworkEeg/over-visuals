@@ -69,4 +69,12 @@ public final class Compat {
     public static java.util.UUID id(net.minecraft.client.network.PlayerListEntry e) {
         return e.getProfile().id();
     }
+
+    public static float tickDelta() {
+        return net.minecraft.client.MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(true);
+    }
+
+    public static boolean invertY() {
+        return net.minecraft.client.MinecraftClient.getInstance().options.getInvertMouseY().getValue();
+    }
 }

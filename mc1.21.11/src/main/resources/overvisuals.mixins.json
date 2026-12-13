@@ -6,6 +6,7 @@
     "BetterAnimHudMixin",
     "BetterAnimTabMixin",
     "CustomScoreboardMixin",
+    "CrosshairMixin",
     "ItemGlowMixin",
     "ItemGlowColorMixin",
     "ItemEntityStateMixin",

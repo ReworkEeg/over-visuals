@@ -142,6 +142,62 @@ public final class GuiFx {
         RenderSystem.enableCull();
     }
 
+    /** Объёмное меню: до окна - запоминаем фон и рисуем окно на прозрачный кадр. */
+    public static void holoBegin(DrawContext ctx) {
+        begin(ctx);
+        GL11.glClearColor(0, 0, 0, 0);
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+    }
+
+    /** Объёмное меню: снимок окна натягивается сеткой на плоскость в мире (см. {@link Holo}). */
+    public static void holo(DrawContext ctx, float x, float y, float w, float h, float alpha) {
+        ctx.draw();
+        Framebuffer main = MinecraftClient.getInstance().getFramebuffer();
+        blit(main, gui);
+        blit(bg, main);
+        main.beginWrite(false);
+        Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+        float fw = main.textureWidth, fh = main.textureHeight;
+        int nx = 28, ny = 18;
+        float[] p = new float[(nx + 1) * (ny + 1) * 2];
+        boolean[] ok = new boolean[(nx + 1) * (ny + 1)];
+        for (int j = 0; j <= ny; j++)
+            for (int i = 0; i <= nx; i++) {
+                int k = j * (nx + 1) + i;
+                ok[k] = Holo.project(x + w * i / nx, y + h * j / ny, p, k * 2);
+            }
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
+        RenderSystem.setShaderTexture(0, gui.getColorAttachment());
+        BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        // снимок с прозрачным фоном уже «умножен» на альфу, поэтому и цвет вершины умножаем
+        int a = Math.round(255 * Math.max(0, Math.min(1, alpha)));
+        int c = (a << 24) | (a << 16) | (a << 8) | a;
+        int n = 0;
+        for (int j = 0; j < ny; j++)
+            for (int i = 0; i < nx; i++) {
+                int k0 = j * (nx + 1) + i, k1 = k0 + 1, k2 = k0 + nx + 1, k3 = k2 + 1;
+                if (!ok[k0] || !ok[k1] || !ok[k2] || !ok[k3]) continue;
+                float u0 = (x + w * i / nx) / fw, u1 = (x + w * (i + 1) / nx) / fw;
+                float v0 = 1 - (y + h * j / ny) / fh, v1 = 1 - (y + h * (j + 1) / ny) / fh;
+                bb.vertex(m, p[k0 * 2], p[k0 * 2 + 1], 0).texture(u0, v0).color(c);
+                bb.vertex(m, p[k2 * 2], p[k2 * 2 + 1], 0).texture(u0, v1).color(c);
+                bb.vertex(m, p[k3 * 2], p[k3 * 2 + 1], 0).texture(u1, v1).color(c);
+                bb.vertex(m, p[k1 * 2], p[k1 * 2 + 1], 0).texture(u1, v0).color(c);
+                n += 4;
+            }
+        if (n > 0) BufferRenderer.drawWithGlobalProgram(bb.end());
+        else bb.endNullable();
+        RenderSystem.setShaderTexture(0, 0);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
+    }
+
     private static int line(BufferBuilder bb, Matrix4f m, float x0, float y0, float x1, float y1, float w, int c) {
         float dx = x1 - x0, dy = y1 - y0, l = (float) Math.sqrt(dx * dx + dy * dy);
         if (l < 0.01f) return 0;

@@ -93,6 +93,7 @@ public final class Modules {
     public static final Module MENU = new Module("menu", "Настройки меню", true,
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
             Setting.mode("mtheme", "Тема главного меню", "Обычная", "Новогодняя", "Хэллоуин"),
+            Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный"),
             Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги"),
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
@@ -352,6 +353,17 @@ public final class Modules {
     public static final Module CUSTOM_SCOREBOARD = new Module("customscoreboard", "Custom Scoreboard", true, with(place(100, 35),
             Setting.toggle("scores", "Показывать очки", true)));
 
+    public static final Module CROSSHAIR = new Module("crosshair", "Custom Crosshair", true,
+            Setting.mode("style", "Вид", "Крест", "Крест с точкой", "Точка", "Круг", "Круг с точкой", "Уголки"),
+            Setting.hue("hue", "Цвет", 0), sat(0),
+            Setting.slider("len", "Длина", 5, 1, 20, 0.5),
+            Setting.slider("gap", "Зазор", 2.5, 0, 12, 0.5),
+            Setting.slider("thick", "Толщина", 1.5, 0.5, 5, 0.25),
+            Setting.toggle("outline", "Обводка", true),
+            Setting.toggle("dynamic", "Расходится при движении и ударе", true),
+            Setting.toggle("target", "Красный при наведении на сущность", true),
+            Setting.toggle("cooldown", "Индикатор удара вокруг", true));
+
     public static final Module ITEM_PHYSICS = new Module("itemphysics", "Item Physics", false,
             Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
             Setting.toggle("flat", "Ложатся плашмя", true));
@@ -397,11 +409,12 @@ public final class Modules {
         BETTER_ANIM.enabled = true;
         CUSTOM_TAB.enabled = true;
         CUSTOM_SCOREBOARD.enabled = true;
+        CROSSHAIR.enabled = true;
     }
 
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD);
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, CROSSHAIR);
 }

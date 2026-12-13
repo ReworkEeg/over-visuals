@@ -43,6 +43,11 @@ public final class GuiFx {
         captureFrame = frame;
     }
 
+    /** Объёмное меню: фигуры окна копятся, потом проецируются в {@link #holo}. */
+    public static void holoBegin(DrawContext ctx) {
+        begin(ctx);
+    }
+
     public static void end(DrawContext ctx, int mode, float t, float x, float y, float w, float h) {
         List<Shape> shapes = capture;
         capture = null;
@@ -84,6 +89,20 @@ public final class GuiFx {
                 int j = (i + 1) % len;
                 Draw.line(ctx, q[i * 2], q[i * 2 + 1], q[j * 2], q[j * 2 + 1], width, ((int) (ea * 255) << 24) | edgeColor);
             }
+        }
+    }
+
+    /** Объёмное меню: все фигуры окна проецируются с плоскости в мире на экран (см. {@link Holo}). */
+    public static void holo(DrawContext ctx, float alpha) {
+        List<Shape> shapes = capture;
+        capture = null;
+        if (shapes == null) return;
+        Matrix3x2f m = new Matrix3x2f(ctx.getMatrices());
+        Matrix3x2f inv = new Matrix3x2f(m).invert();
+        float[] buf = new float[2];
+        for (Shape s : shapes) {
+            Shape.Prepared p = s.prepare(inv);
+            if (p != null) p.emitHolo(ctx, m, alpha, buf);
         }
     }
 

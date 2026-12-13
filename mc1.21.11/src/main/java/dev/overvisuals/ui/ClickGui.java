@@ -59,6 +59,8 @@ public class ClickGui extends Screen {
     private float dt;
     private float shown, listIn, colShift;
     private boolean closing;
+    /** Объёмный вид в мире запущен (курсор спрятан, окно висит в мире). */
+    private boolean holo;
     private static float scrollTarget, scroll;
 
     /** Для проверки на скриншотах: застывшая фаза анимации (0..1), -1 - выкл. */
@@ -187,7 +189,7 @@ public class ClickGui extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
-        int a = (int) (0x8C * ease(shown));
+        int a = (int) ((holo ? 0x30 : 0x8C) * ease(shown));
         context.fill(0, 0, width, height, a << 24);
     }
 
@@ -265,7 +267,16 @@ public class ClickGui extends Screen {
         LiquidGlass.newFrame();
         renderBackground(ctx, mouseX, mouseY, delta);
         int fx = Modules.MENU.i("anim");
-        boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
+        boolean wantHolo = Holo.enabled();
+        if (wantHolo && !holo) {
+            Holo.open();
+            Holo.grab();
+            holo = true;
+        } else if (!wantHolo && holo) {
+            Holo.release();
+            holo = false;
+        }
+        boolean fxOn = !holo && fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
         colors();
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
@@ -286,12 +297,26 @@ public class ClickGui extends Screen {
             return;
         }
         float e = closing ? ease(shown) : back(shown);
+        float holoAlpha = 1;
+        if (holo) {
+            // окно «разворачивается» по вертикали, указатель - точка, куда смотрит игрок
+            Holo.frame(ease(shown));
+            float[] ptr = Holo.pointer();
+            mx = ptr != null ? ptr[0] : -10000;
+            my = ptr != null ? ptr[1] : -10000;
+            holoAlpha = ease(shown);
+            Draw.begin(ctx);
+            Holo.slab(ctx, left(), top(), W * s, H * s, 22 * s, holoAlpha);
+            Draw.end(ctx);
+            GuiFx.holoBegin(ctx);
+            Holo.drawing = true;
+        }
         // захват для анимации включается только когда окно точно будет нарисовано (иначе он оставался включённым навсегда)
         if (fxOn) GuiFx.begin(ctx);
         Draw.begin(ctx);
         Draw.fade = ease(shown);
         float zoom = 0.9f + 0.1f * e;
-        if (fxOn) {
+        if (fxOn || holo) {
             zoom = 1;
             e = 1;
             Draw.fade = 1;
@@ -325,6 +350,13 @@ public class ClickGui extends Screen {
         if (colorPanel.open) colorPanel.anchor(colorX(), top());
         if (colorPanel.open) colorPanel.render(ctx, s, mx, my, dt, pw, ph, font(), Fonts.get(Math.round(12 * s)));
         ctx.getMatrices().popMatrix();
+        if (holo) {
+            Holo.drawing = false;
+            GuiFx.holo(ctx, holoAlpha);
+            float[] ptr = Holo.pointer();
+            boolean onWin = ptr != null && ptr[0] >= left() && ptr[0] <= left() + W * s && ptr[1] >= top() && ptr[1] <= top() + H * s;
+            Holo.pointer(ctx, s, holoAlpha, onWin);
+        }
         if (fxOn) {
             float wx = left(), wy = top();
             float t = 1 - shown;
@@ -1067,16 +1099,29 @@ public class ClickGui extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) { return onClick(click.x(), click.y(), click.button()); }
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+        if (holo) return holoClick(click.button());
+        return onClick(click.x(), click.y(), click.button());
+    }
 
     @Override
     public boolean mouseDragged(net.minecraft.client.gui.Click click, double deltaX, double deltaY) {
+        if (holo) {
+            float[] p = holoMouse();
+            if (p != null) onDrag(p[0], p[1]);
+            return true;
+        }
         onDrag(click.x(), click.y());
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        if (holo) {
+            float[] p = holoMouse();
+            if (p != null) onScroll(p[0], p[1], vertical);
+            return true;
+        }
         return onScroll(mouseX, mouseY, vertical) || super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
     }
 
@@ -1093,6 +1138,31 @@ public class ClickGui extends Screen {
     public boolean keyPressed(net.minecraft.client.input.KeyInput input) {
         Boolean r = onKey(input.key());
         return r != null ? r : super.keyPressed(input);
+    }
+
+    /** Указатель объёмного меню в координатах мыши экрана (а не пикселях). */
+    private float[] holoMouse() {
+        float[] p = Holo.pointer();
+        if (p == null) return null;
+        double gs = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        return new float[]{(float) (p[0] / gs), (float) (p[1] / gs)};
+    }
+
+    /** Нажатие рукой: взмах и клик туда, куда смотрит игрок. */
+    private boolean holoClick(int button) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null && !closing) mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        float[] p = holoMouse();
+        if (p == null) return true;
+        return onClick(p[0], p[1], button);
+    }
+
+    @Override
+    public void removed() {
+        if (holo) Holo.release();
+        holo = false;
+        Holo.drawing = false;
+        super.removed();
     }
 
     @Override

@@ -139,6 +139,46 @@ public final class Shape implements SimpleGuiElementRenderState {
             if (out.size > 0) ctx.state.addSimpleElement(out);
         }
 
+        /** Объёмное меню: каждая вершина проецируется с плоскости в мире на экран. */
+        void emitHolo(DrawContext ctx, Matrix3x2f pose, float alpha, float[] buf) {
+            Shape out = new Shape(src.pipeline, src.texture, src.textured, pose);
+            int n = pts.length / 32;
+            float[] proj = new float[64];
+            for (int q = 0; q < n; q++) {
+                int base = q * 32;
+                float[] poly = java.util.Arrays.copyOfRange(pts, base, base + 32);
+                if (sc != null) {
+                    float qx0 = Float.MAX_VALUE, qy0 = Float.MAX_VALUE, qx1 = -Float.MAX_VALUE, qy1 = -Float.MAX_VALUE;
+                    for (int k = 0; k < 4; k++) {
+                        float x = poly[k * 8], y = poly[k * 8 + 1];
+                        qx0 = Math.min(qx0, x); qy0 = Math.min(qy0, y); qx1 = Math.max(qx1, x); qy1 = Math.max(qy1, y);
+                    }
+                    if (qx1 < sc[0] || qx0 > sc[2] || qy1 < sc[1] || qy0 > sc[3]) continue;
+                    poly = Clip.rect(poly, sc[0], sc[1], sc[2], sc[3]);
+                    if (poly == null) continue;
+                }
+                int m = poly.length / 8;
+                if (proj.length < m * 2) proj = new float[m * 2];
+                boolean ok = true;
+                for (int i = 0; i < m && ok; i++) ok = Holo.project(poly[i * 8], poly[i * 8 + 1], proj, i * 2);
+                if (!ok) continue;
+                for (int i = 1; i + 1 < m; i++) {
+                    holoPut(out, poly, proj, 0, alpha);
+                    holoPut(out, poly, proj, i, alpha);
+                    holoPut(out, poly, proj, i + 1, alpha);
+                    holoPut(out, poly, proj, i + 1, alpha);
+                }
+            }
+            if (out.size > 0) ctx.state.addSimpleElement(out);
+        }
+
+        private static void holoPut(Shape out, float[] p, float[] proj, int i, float alpha) {
+            int o = i * 8;
+            int a = Math.round(Math.max(0, Math.min(255, p[o + 7] * alpha)));
+            int r = Math.round(p[o + 4]), g = Math.round(p[o + 5]), b = Math.round(p[o + 6]);
+            out.v(proj[i * 2], proj[i * 2 + 1], p[o + 2], p[o + 3], (a << 24) | (r << 16) | (g << 8) | b);
+        }
+
         private static void put(Shape out, float[] p, int i, Matrix3x2f tr, org.joml.Vector2f v, float alpha) {
             int o = i * 8;
             tr.transformPosition(p[o], p[o + 1], v);
