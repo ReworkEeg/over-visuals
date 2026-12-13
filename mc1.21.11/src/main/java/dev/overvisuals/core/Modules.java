@@ -142,6 +142,8 @@ public final class Modules {
     public static final Module ITEM_HIGHLIGHT = new Module("items", "Item Highlight", false,
             Setting.slider("radius", "Радиус, блоков", 24, 8, 48, 1),
             Setting.toggle("names", "Названия и количество", true),
+            Setting.toggle("walls", "Видно сквозь блоки", true),
+            Setting.toggle("aura", "Аура вокруг предметов", true),
             Setting.hue("hue", "Цвет", 190), sat(40));
 
     public static final Module WEATHER = new Module("weather", "Weather", false,
@@ -203,10 +205,10 @@ public final class Modules {
             Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 0 && Modules.HIT_PARTICLES.i("palette") < 2),
             sat(80).when(() -> Modules.HIT_PARTICLES.i("palette") < 2));
 
-    public static final Module FAKE_PLAYER = new Module("fakeplayer", "Fake Player", false,
+    public static final Module FAKE_PLAYER = new Module("fakeplayer", "FakePlayer", false,
             Setting.toggle("armor", "Копировать вашу броню", true),
             Setting.slider("hp", "Здоровье", 20, 2, 20, 2),
-            Setting.slider("respawn", "Появление после смерти, сек", 8, 1, 30, 1));
+            Setting.slider("respawn", "Появление после смерти, сек", 8, 1, 30, 1)).asPlayer();
 
     public static final Module FULLBRIGHT = new Module("fullbright", "Fullbright", false);
 
@@ -226,7 +228,7 @@ public final class Modules {
 
     public static final Module SWING = new Module("swing", "Swing Animation", false,
             Setting.mode("mode", "Анимация", "Обычная", "Плавная", "Удар сверху", "Вертушка", "Тычок",
-                    "Горизонтальный взмах")).asMisc();
+                    "Горизонтальный взмах", "Рывок")).asMisc();
 
     public static final Module JUMP_CIRCLES = new Module("jumpcircles", "Jump Circles", false,
             Setting.hue("hue", "Цвет", 200), sat(80),
@@ -278,7 +280,8 @@ public final class Modules {
     public static final Module FPS_BOOST = new Module("fpsboost", "FPS Boost", false,
             Setting.mode("power", "Сила", "Обычная", "Сильная", "Максимальная"),
             Setting.toggle("texanim", "Анимация воды, лавы и огня", true),
-            Setting.button("ultra", "Ультра-настройки игры", dev.overvisuals.visual.FpsBoost::applyUltraSettings),
+            Setting.toggle("unlock", "Снять лимит FPS и VSync", true),
+            Setting.toggle("clouds", "Не рисовать облака", true),
             Setting.slider("entities", "Сущности, блоков", 64, 16, 160, 8),
             Setting.slider("items", "Предметы на земле, блоков", 32, 8, 96, 8),
             Setting.toggle("players", "Игроки всегда видны", true),
@@ -287,8 +290,7 @@ public final class Modules {
             Setting.slider("particles", "Частицы, %", 60, 0, 100, 10),
             Setting.slider("pdist", "Частицы, блоков", 32, 8, 64, 4),
             Setting.toggle("background", "Меньше FPS в фоне", true),
-            Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background")),
-            Setting.button("fast", "Быстрая графика", dev.overvisuals.visual.FpsBoost::applyFastSettings)).asMisc();
+            Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background"))).asMisc();
 
     public static final Module CLICK_PEARL = new Module("clickpearl", "Click Pearl", false,
             Setting.bind("key", "Клавиша", Setting.mouse(2)),
@@ -311,7 +313,29 @@ public final class Modules {
             Setting.slider("factor", "Увеличение", 4, 1.5, 10, 0.5),
             Setting.toggle("smooth", "Плавно", true)).asMisc();
 
-    public static final Module TOGGLE_SPRINT = new Module("sprint", "Toggle Sprint", false).asMisc();
+    public static final Module TOGGLE_SPRINT = new Module("sprint", "AutoSprint", false).asPlayer();
+
+    public static final Module NAME_PROTECT = new Module("nameprotect", "NameProtect", false,
+            Setting.text("name", "Ник вместо вашего", "Player")).asPlayer();
+
+    public static final Module AUTO_EAT = new Module("autoeat", "AutoEat", false,
+            Setting.slider("hunger", "Есть, когда сытость ниже", 16, 1, 19, 1),
+            Setting.toggle("health", "Есть при низком здоровье", true),
+            Setting.slider("hp", "Здоровье ниже", 10, 1, 19, 1).when(() -> Modules.AUTO_EAT.on("health")),
+            Setting.toggle("gapple", "Не есть золотые яблоки", true)).asPlayer();
+
+    public static final Module LOCK_SLOT = new Module("lockslot", "LockSlot", false,
+            Setting.toggle("all", "Заблокировать все", false),
+            Setting.toggle("s1", "1", false), Setting.toggle("s2", "2", false), Setting.toggle("s3", "3", false),
+            Setting.toggle("s4", "4", false), Setting.toggle("s5", "5", false), Setting.toggle("s6", "6", false),
+            Setting.toggle("s7", "7", false), Setting.toggle("s8", "8", false), Setting.toggle("s9", "9", false)).asPlayer();
+
+    public static final Module COMMAND_FIX = new Module("commandfix", "CommandFix", false,
+            Setting.toggle("dot", "Точка в начале = команда", true)).asPlayer();
+
+    public static final Module ITEM_PHYSICS = new Module("itemphysics", "Item Physics", false,
+            Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
+            Setting.toggle("flat", "Ложатся плашмя", true));
 
     public static final Module CHESS = new Module("chess", "Chess", false,
             Setting.mode("bot", "Сложность бота", "Лёгкий", "Средний", "Сложный"),
@@ -356,5 +380,6 @@ public final class Modules {
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
-            FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG);
+            FULLBRIGHT, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS);
 }

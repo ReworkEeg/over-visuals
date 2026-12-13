@@ -81,6 +81,14 @@ public class HeldItemRendererMixin {
                     matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(50f * side * k));
                     matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(28f * sweep * side * k));
                 }
+                case 6 -> { // рывок: резкий бросок вперёд с доворотом, короткая отдача и плавный возврат
+                    float jerk = p < 0.18f ? (float) Math.sin(p / 0.18f * Math.PI / 2) : (float) Math.pow(1 - (p - 0.18f) / 0.82f, 2.2);
+                    float kick = (float) (Math.sin(Math.min(1, p / 0.5f) * Math.PI) * Math.exp(-p * 3));
+                    matrices.translate(-0.08f * jerk * side, 0.04f * jerk - 0.06f * kick, -0.55f * jerk);
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-38f * jerk + 12f * kick));
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(14f * jerk * side));
+                    matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-10f * kick * side));
+                }
                 default -> matrices.translate(-0.2f * wave * side, 0.05f * wave, -0.45f * snap); // тычок
             }
         }

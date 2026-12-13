@@ -1,10 +1,93 @@
 package dev.overvisuals.visual;
 
-/** На 1.21.11 шейдерные небеса пока не работают. */
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import net.minecraft.client.gl.UniformType;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.overvisuals.compat.Gpu;
+import dev.overvisuals.core.Module;
+import dev.overvisuals.core.Modules;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.MappableRingBuffer;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.util.Identifier;
+import org.joml.Matrix4f;
+
+/**
+ * Анимированные небеса на шейдере (Skybox, стили со 2-го): световые волны, каустика, облака, матрица,
+ * звёздное поле, тьма. Рисуется вместо солнца и луны, до блоков - мир ложится поверх.
+ */
 public final class SkyShader {
     private SkyShader() { }
+
+    public static final RenderPipeline PIPELINE = RenderPipeline.builder()
+            .withLocation(Identifier.of("overvisuals", "pipeline/sky"))
+            .withVertexShader(Identifier.of("overvisuals", "core/ov_screen"))
+            .withFragmentShader(Identifier.of("overvisuals", "core/ov_sky"))
+            .withUniform("OvSky", UniformType.UNIFORM_BUFFER)
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withDepthWrite(false)
+            .withCull(false)
+            .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+            .build();
+    private static final int SIZE = 16 * 6;
+    private static MappableRingBuffer ubo;
+
+    /** Номер первого шейдерного стиля в настройке "Стиль". */
     public static final int FIRST = 2;
-    public static boolean active() { return false; }
-    public static boolean dark() { return false; }
-    public static void render() { }
+    private static float time;
+    private static long last;
+    private static boolean broken;
+
+    public static boolean active() {
+        return Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") >= FIRST && !broken;
+    }
+
+    /** Небо тёмное (ночной свет мира и т.п.): сияние и все шейдерные стили, кроме облаков. */
+    public static boolean dark() {
+        if (!Modules.SKYBOX.enabled) return false;
+        int s = Modules.SKYBOX.i("style");
+        return s == 1 || s >= FIRST && s != FIRST + 2;
+    }
+
+    public static void render() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Module m = Modules.SKYBOX;
+        long now = System.nanoTime();
+        float dt = last == 0 ? 0 : Math.min(0.1f, (now - last) / 1e9f);
+        last = now;
+        time += dt * m.f("sspeed") / 100f;
+        Camera cam = mc.gameRenderer.getCamera();
+        double yaw = Math.toRadians(cam.getYaw()), pitch = Math.toRadians(cam.getPitch());
+        float fx = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy = (float) -Math.sin(pitch), fz = (float) (Math.cos(yaw) * Math.cos(pitch));
+        float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
+        float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        // поле зрения - из текущей матрицы проекции мира
+        Matrix4f proj = mc.gameRenderer.getBasicProjectionMatrix(mc.options.getFov().getValue());
+        float lx = proj.m00() == 0 ? 1 : 1f / proj.m00(), ly = proj.m11() == 0 ? 1 : 1f / proj.m11();
+        int c = m.color();
+        try {
+            if (ubo == null) ubo = new MappableRingBuffer(() -> "Over Visuals sky", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, SIZE);
+            ubo.rotate();
+            try (GpuBuffer.MappedView v = RenderSystem.getDevice().createCommandEncoder().mapBuffer(ubo.getBlocking(), false, true)) {
+                Std140Builder.intoBuffer(v.data())
+                        .putVec4(fx, fy, fz, 0)
+                        .putVec4(rx, 0, rz, 0)
+                        .putVec4(ux, uy, uz, 0)
+                        .putVec4(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, 0)
+                        .putVec4(m.f("sscale") / 100f, m.f("sint") / 100f, 1f, 0)
+                        .putVec4(lx, ly, time, m.i("style") - FIRST);
+            }
+            Gpu.fullscreen(PIPELINE, pass -> pass.setUniform("OvSky", ubo.getBlocking()));
+        } catch (Throwable t) {
+            broken = true;
+            System.err.println("[Over Visuals] Шейдерное небо выключено: " + t);
+        }
+    }
 }

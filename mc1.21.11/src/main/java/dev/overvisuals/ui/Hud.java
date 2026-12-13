@@ -234,6 +234,14 @@ public final class Hud {
         }
         Draw.end(ctx);
         Draw.fade = 1f;
+        if (!(t instanceof AbstractClientPlayerEntity) && show > 0.6f) {
+            // модель моба с его текстурой, вписанная в квадрат головы (координаты GUI)
+            double gs = mc.getWindow().getScaleFactor();
+            int x1 = (int) (hx / gs), y1 = (int) (hy / gs), x2 = (int) ((hx + hs) / gs), y2 = (int) ((hy + hs) / gs);
+            float fit = Math.max(0.6f, Math.max(t.getHeight(), t.getWidth() * 1.4f));
+            int size = Math.max(1, (int) ((y2 - y1) * 0.85f / fit));
+            InventoryScreen.drawEntity(ctx, x1, y1, x2, y2, size, 0.0625f, (x1 + x2) / 2f + 20, (y1 + y2) / 2f, t);
+        }
         if (show > 0.6f && shown > 0) {
             Draw.begin(ctx);
             ix = x;

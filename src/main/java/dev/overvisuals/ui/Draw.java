@@ -157,7 +157,8 @@ public final class Draw {
                 .color(fade(0xFFFFFFFF));
     }
 
-    public static void text(DrawContext ctx, Fonts.Atlas font, String s, float x, float y, int color) {
+    public static void text(DrawContext ctx, Fonts.Atlas font, String raw, float x, float y, int color) {
+        final String s = dev.overvisuals.visual.PlayerUtils.protect(raw);
         int sx = Math.round(x), sy = Math.round(y);
         ctx.draw(provider -> {
             VertexConsumer vc = provider.getBuffer(RenderLayer.getGuiTextured(font.id));

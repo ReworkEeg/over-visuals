@@ -74,28 +74,60 @@ public final class Island {
     private record Part(int icon, String value, String suffix) {}
 
     private static List<Part> parts(MinecraftClient mc, Module m) {
+        // порядок как у динамического острова: ник | пинг | логотип | fps | время | сервер
         List<Part> list = new ArrayList<>();
-        String title = m.get("title").text.trim();
-        if (!title.isEmpty()) list.add(new Part(1, title, ""));
-        if (m.on("nick")) list.add(new Part(2, mc.player.getName().getString(), ""));
-        if (m.on("fps")) list.add(new Part(0, String.valueOf(mc.getCurrentFps()), "fps"));
+        if (m.on("nick")) list.add(new Part(3, mc.player.getName().getString(), ""));
         if (m.on("ping")) {
             var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            list.add(new Part(0, String.valueOf(entry == null ? 0 : entry.getLatency()), "ms"));
+            list.add(new Part(4, String.valueOf(entry == null ? 0 : entry.getLatency()), "ms"));
         }
+        list.add(new Part(1, "", ""));
+        if (m.on("fps")) list.add(new Part(5, String.valueOf(mc.getCurrentFps()), "fps"));
         if (m.on("time"))
-            list.add(new Part(0, java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), ""));
+            list.add(new Part(6, java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), ""));
         if (m.on("server"))
-            list.add(new Part(0, mc.isInSingleplayer() || mc.getCurrentServerEntry() == null ? "Одиночная игра"
+            list.add(new Part(7, mc.isInSingleplayer() || mc.getCurrentServerEntry() == null ? "Одиночная игра"
                     : mc.getCurrentServerEntry().address, ""));
-        if (list.isEmpty()) list.add(new Part(1, "", ""));
         return list;
     }
 
     private static float partWidth(Fonts.Atlas f, Part p, float s) {
-        float pw = f.width(p.value) + (p.suffix.isEmpty() ? 0 : 3 * s + f.width(p.suffix));
-        if (p.icon != 0) pw += (p.value.isEmpty() ? 18 : 25) * s;
+        if (p.icon == 1) return 20 * s;
+        float pw = f.width(p.value) + (p.suffix.isEmpty() ? 0 : 1.5f * s + f.width(p.suffix));
+        if (p.icon != 0) pw += 20 * s;
         return pw;
+    }
+
+    /** Маленькие значки сегментов острова. */
+    private static void icon(DrawContext ctx, int type, float cx, float cy, float s, int c) {
+        switch (type) {
+            case 3 -> { // человек
+                Draw.circle(ctx, cx, cy - 3.2f * s, 2.9f * s, c);
+                Draw.round(ctx, cx - 5 * s, cy + 1.2f * s, 10 * s, 5.6f * s, 2.8f * s, c);
+            }
+            case 4 -> { // сигнал
+                for (int i = 0; i < 4; i++) {
+                    float bh = (2.6f + i * 2.2f) * s;
+                    Draw.round(ctx, cx - 5.6f * s + i * 3.2f * s, cy + 4.8f * s - bh, 2.2f * s, bh, 0.9f * s, c);
+                }
+            }
+            case 5 -> { // монитор
+                Draw.outline(ctx, cx - 6 * s, cy - 5 * s, 12 * s, 8.4f * s, 2 * s, 1.5f * s, c, c);
+                Draw.round(ctx, cx - 0.75f * s, cy + 3.2f * s, 1.5f * s, 2.2f * s, 0.5f * s, c);
+                Draw.round(ctx, cx - 3.5f * s, cy + 5 * s, 7 * s, 1.5f * s, 0.75f * s, c);
+            }
+            case 6 -> { // часы
+                Draw.arc(ctx, cx, cy, 5.6f * s, 1.5f * s, 0, Math.PI * 2, c);
+                Draw.line(ctx, cx, cy, cx, cy - 3.4f * s, 1.4f * s, c);
+                Draw.line(ctx, cx, cy, cx + 2.6f * s, cy + 1.2f * s, 1.4f * s, c);
+            }
+            case 7 -> { // сервер
+                Draw.arc(ctx, cx, cy, 5.6f * s, 1.4f * s, 0, Math.PI * 2, c);
+                Draw.line(ctx, cx - 5.6f * s, cy, cx + 5.6f * s, cy, 1.2f * s, c);
+                Draw.line(ctx, cx, cy - 5.6f * s, cx, cy + 5.6f * s, 1.2f * s, c);
+            }
+            default -> {}
+        }
     }
 
     public static void render(DrawContext ctx, MinecraftClient mc, Module m, float s) {
@@ -112,11 +144,11 @@ public final class Island {
         }
         Fonts.Atlas f = Fonts.get(Math.round(13 * s));
         List<Part> parts = parts(mc, m);
-        float sep = 19 * s, pad = 14 * s;
+        float sep = 21 * s, pad = 15 * s;
         float normal = pad * 2;
         for (int i = 0; i < parts.size(); i++) normal += partWidth(f, parts.get(i), s) + (i > 0 ? sep : 0);
         float tw = shown == State.NOTIFICATION ? Math.max(180 * s, Math.min(400 * s, f.width(note) + 58 * s)) : normal;
-        float th = shown == State.NOTIFICATION ? 36 * s : 32 * s;
+        float th = shown == State.NOTIFICATION ? 36 * s : 34 * s;
         if (w < 0) {
             w = tw;
             h = th;
@@ -171,31 +203,27 @@ public final class Island {
             Draw.circle(ctx, x + 18 * s, cy, 3.2f * s, c);
             marquee(ctx, mc, f, note, x + 32 * s, ty, w - 46 * s, WHITE, now - noteStart);
         } else {
-            float cx = x + 14 * s;
+            float cx = x + 15 * s;
+            int soft = 0xFFD6D6DC;
             for (int i = 0; i < parts.size(); i++) {
                 Part p = parts.get(i);
                 if (i > 0) {
-                    Draw.round(ctx, cx + 9 * s - 0.5f * s, cy - 6 * s, 1 * s, 12 * s, 0.5f * s, Draw.alpha(WHITE, 0.14f));
-                    cx += 19 * s;
+                    Draw.round(ctx, cx + 10.5f * s - 0.5f * s, cy - 7 * s, 1 * s, 14 * s, 0.5f * s, Draw.alpha(WHITE, 0.13f));
+                    cx += 21 * s;
                 }
                 if (p.icon == 1) {
-                    Hud.logo(ctx, cx + 8 * s, cy, 6.5f * s, s, WHITE);
-                    cx += p.value.isEmpty() ? 18 * s : 25 * s;
-                } else if (p.icon == 2) {
-                    float hs = 18 * s, hy = cy - hs / 2;
-                    Identifier skin = dev.overvisuals.Compat.skin(mc.player);
-                    final float hx = cx;
-                    for (int layer = 0; layer < 2; layer++) {
-                        float u0 = layer == 0 ? 8 / 64f : 40 / 64f;
-                        Draw.image(ctx, skin, hx, hy, hs, hs, hs / 2, (px, py) -> new float[]{u0 + (px - hx) / hs * 8 / 64f, 8 / 64f + (py - hy) / hs * 8 / 64f},
-                                WHITE);
-                    }
-                    cx += 25 * s;
+                    Hud.logo(ctx, cx + 10 * s, cy, 7.5f * s, s, WHITE);
+                    cx += 20 * s;
+                    continue;
+                }
+                if (p.icon != 0) {
+                    icon(ctx, p.icon, cx + 7 * s, cy, s, soft);
+                    cx += 20 * s;
                 }
                 Draw.text(ctx, f, p.value, cx, ty, WHITE);
                 cx += f.width(p.value);
                 if (!p.suffix.isEmpty()) {
-                    cx += 3 * s;
+                    cx += 1.5f * s;
                     Draw.text(ctx, f, p.suffix, cx, ty, GREY);
                     cx += f.width(p.suffix);
                 }
@@ -280,10 +308,10 @@ public final class Island {
         }
         long now = System.currentTimeMillis();
         Fonts.Atlas f = Fonts.get(Math.round(13 * s)), fs = Fonts.get(Math.round(11 * s)), ft = Fonts.get(Math.round(10 * s));
-        float targetH = chat ? 100 * s : 66 * s;
+        float targetH = chat ? 100 * s : 56 * s;
         if (plateH < 0) plateH = targetH;
         plateH += (targetH - plateH) * Math.min(1, dt * 12);
-        float w = Math.max(280 * s, Math.min(340 * s, Math.max(islandW, f.width(Media.title) + 110 * s)));
+        float w = Math.max(250 * s, Math.min(330 * s, Math.max(islandW * 0.8f, Math.max(f.width(Media.title), fs.width(Media.artist)) + 120 * s)));
         float h = plateH;
         float x = centerX - w / 2, y = top + 7 * s - (1 - plateK) * 10 * s;
         float sw = mc.getWindow().getFramebufferWidth();
@@ -296,10 +324,10 @@ public final class Island {
         float old = Draw.fade;
         Draw.fade = old * plateK;
         Draw.begin(ctx);
-        capsule(ctx, x, y, w, h, 16 * s, s, m.on("glow"), m.f("alpha") / 100f);
+        capsule(ctx, x, y, w, h, Math.min(h / 2, 28 * s), s, m.on("glow"), m.f("alpha") / 100f);
 
         // обложка
-        float art = 46 * s, ax = x + 10 * s, ay = y + 10 * s;
+        float art = 40 * s, ax = x + 8 * s, ay = y + 8 * s;
         Identifier cov = cover(mc);
         if (cov != null) {
             final float fx = ax, fy = ay;
@@ -313,11 +341,12 @@ public final class Island {
         float tx = ax + art + 12 * s, right = x + w - 12 * s;
         String app = Media.appName(Media.source);
         // название и исполнитель
-        float textW = right - tx - (chat ? 2 * s : 30 * s);
-        marquee(ctx, mc, f, Media.title, tx, y + 11 * s, textW, WHITE, now - trackSince);
+        float textW = right - tx - (chat ? 2 * s : 32 * s);
+        marquee(ctx, mc, f, Media.title, tx, y + 10 * s, textW, WHITE, now - trackSince);
         String sub = Media.artist.isBlank() ? (Media.playing ? "Играет" : "Пауза") : Media.artist;
-        marquee(ctx, mc, fs, sub, tx, y + 29 * s, textW, GREY, now - trackSince + 600);
-        if (!chat) equalizer(ctx, right - 17 * s, y + 21 * s, 3.6f * s, 2 * s, WHITE, now, s);
+        marquee(ctx, mc, fs, sub, tx, y + 28 * s, textW, GREY, now - trackSince + 600);
+        if (!chat) equalizer(ctx, right - 19 * s, y + 28 * s, 4 * s, 2.4f * s, WHITE, now, s);
+        else {
 
         // полоса времени
         float barY = y + 50 * s;
@@ -336,6 +365,7 @@ public final class Island {
             // без таймлайна - бегущий блик
             float t = (now % 2400) / 2400f, gx = bx + (bw - 40 * s) * t;
             Draw.round(ctx, gx, barY - 1.5f * s, 40 * s, 3 * s, 1.5f * s, Draw.alpha(WHITE, Media.playing ? 0.7f : 0.25f));
+        }
         }
 
         // чат: источник слева, кнопки справа
@@ -414,7 +444,7 @@ public final class Island {
     private static void equalizer(DrawContext ctx, float x, float cy, float gap, float bw, int color, long now, float s) {
         for (int i = 0; i < 5; i++) {
             float wave = Media.playing ? (float) Math.sin(now / 145.0 + i * 1.2) : -0.6f;
-            float bh = (5 + (wave + 1) * 3.2f) * s;
+            float bh = (4 + (wave + 1) * 4.5f) * s;
             Draw.round(ctx, x + i * gap, cy - bh / 2, bw, bh, bw / 2, Draw.alpha(color, Media.playing ? 0.95f : 0.5f));
         }
     }

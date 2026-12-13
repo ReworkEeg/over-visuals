@@ -2,14 +2,9 @@ package dev.overvisuals.visual;
 
 import dev.overvisuals.core.Modules;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.CloudRenderMode;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.option.GraphicsMode;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticlesMode;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
@@ -19,7 +14,8 @@ import net.minecraft.util.math.Vec3d;
  * - блоки с моделями (сундуки, таблички, баннеры, головы) не рисуются дальше заданного;
  * - лишние частицы отбрасываются (часть и все дальние);
  * - в свёрнутом/неактивном окне FPS ограничивается, чтобы не грузить компьютер;
- * - кнопка "Быстрая графика" ставит лёгкие настройки игры.
+ * - лимит FPS и VSync снимаются на время работы (сами настройки игры не меняются и не сохраняются);
+ * - облака не рисуются (тоже без изменения настройки).
  */
 public final class FpsBoost {
     private FpsBoost() {}
@@ -92,51 +88,28 @@ public final class FpsBoost {
 
     /** Предел FPS, когда окно игры не активно (свёрнуто или переключились на другое окно). */
     public static int limit(int vanilla) {
-        if (!on() || !Modules.FPS_BOOST.on("background")) return vanilla;
+        if (!on()) return vanilla;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.isWindowFocused()) return vanilla;
+        if (mc.isWindowFocused()) return Modules.FPS_BOOST.on("unlock") ? 260 : vanilla; // 260 = без ограничения
+        if (!Modules.FPS_BOOST.on("background")) return vanilla;
         return Math.min(vanilla, Modules.FPS_BOOST.i("bgfps"));
     }
 
-    /** Кнопка: лёгкие настройки графики (быстрая графика, без облаков и теней, без смешивания биомов, меньше частиц). */
-    public static void applyFastSettings() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        GameOptions o = mc.options;
-        o.getPreset().setValue(GraphicsMode.FAST);
-        o.getCloudRenderMode().setValue(CloudRenderMode.OFF);
-        o.getEntityShadows().setValue(false);
-        o.getBiomeBlendRadius().setValue(0);
-        o.getParticles().setValue(ParticlesMode.DECREASED);
-        o.getEnableVsync().setValue(false);
-        o.write();
-        if (mc.worldRenderer != null && mc.world != null) mc.worldRenderer.reload();
-        if (mc.player != null) mc.player.sendMessage(Text.literal("§7[Over Visuals] Быстрые настройки графики применены"), true);
+    private static Boolean vsyncOff;
+
+    /** Снять лимит: VSync выключается только на время работы модуля, настройки игры не трогаются и не сохраняются. */
+    public static void tick(MinecraftClient mc) {
+        boolean want = on() && Modules.FPS_BOOST.on("unlock");
+        boolean vanilla = mc.options.getEnableVsync().getValue();
+        boolean off = want && vanilla;
+        if (vsyncOff == null || vsyncOff != off) {
+            if (vsyncOff != null || off) mc.getWindow().setVsync(!off && vanilla);
+            vsyncOff = off;
+        }
     }
 
-    /** Кнопка: самые лёгкие настройки игры (это и даёт самый большой прирост FPS). */
-    public static void applyUltraSettings() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        GameOptions o = mc.options;
-        o.getPreset().setValue(GraphicsMode.FAST);
-        o.getCloudRenderMode().setValue(CloudRenderMode.OFF);
-        o.getEntityShadows().setValue(false);
-        o.getBiomeBlendRadius().setValue(0);
-        o.getParticles().setValue(ParticlesMode.MINIMAL);
-        o.getEnableVsync().setValue(false);
-        o.getMaxFps().setValue(260); // 260 = без ограничения
-        o.getViewDistance().setValue(Math.min(o.getViewDistance().getValue(), 6));
-        o.getSimulationDistance().setValue(Math.min(o.getSimulationDistance().getValue(), 5));
-        o.getMipmapLevels().setValue(0);
-        o.getAo().setValue(false);
-        o.getEntityDistanceScaling().setValue(0.5);
-        o.getFovEffectScale().setValue(0.0);
-        o.getDistortionEffectScale().setValue(0.0);
-        o.write();
-        Modules.FPS_BOOST.enabled = true;
-        Modules.FPS_BOOST.get("power").value = 2;
-        dev.overvisuals.core.Config.save();
-        if (mc.worldRenderer != null && mc.world != null) mc.worldRenderer.reload();
-        mc.reloadResources(); // мипмапы
-        if (mc.player != null) mc.player.sendMessage(Text.literal("§7[Over Visuals] Максимальная скорость: настройки применены"), true);
+    /** Без облаков - не меняя настройку игры. */
+    public static boolean noClouds() {
+        return on() && Modules.FPS_BOOST.on("clouds");
     }
 }

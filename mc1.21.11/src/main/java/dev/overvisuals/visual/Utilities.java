@@ -113,6 +113,21 @@ public final class Utilities {
                 Fx.white(color, 0.5f));
     }
 
+    /** Предмет подсвечивается контуром-аурой сквозь блоки. */
+    public static boolean itemGlow(Entity e) {
+        Module m = Modules.ITEM_HIGHLIGHT;
+        if (!m.enabled || !m.on("walls") || !(e instanceof ItemEntity)) return false;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return false;
+        double r = m.f("radius");
+        return e.squaredDistanceTo(mc.player) <= r * r;
+    }
+
+    public static int itemGlowColor(Entity e, int vanilla) {
+        if (!(e instanceof ItemEntity item) || !itemGlow(e)) return vanilla;
+        return (item.getStack().hasGlint() ? 0xFFC94A : Modules.ITEM_HIGHLIGHT.color()) & 0xFFFFFF;
+    }
+
     private static void items(MinecraftClient mc, float delta) {
         Module m = Modules.ITEM_HIGHLIGHT;
         double radius = m.f("radius");
@@ -130,7 +145,7 @@ public final class Utilities {
             int color = stack.hasGlint() ? 0xFFFFC94A : base;
             float fade = (float) Math.min(1, (radius - d) / 4);
             double bob = Math.sin(clock * 2.5 + e.getId()) * 0.03;
-            Mesh.orb(p.add(0, 0.25 + bob, 0), 0.55, color, 0.35f * fade);
+            if (m.on("aura")) Mesh.orb(p.add(0, 0.25 + bob, 0), 0.55, color, 0.35f * fade);
             Mesh.glowRing(p.add(0, 0.03, 0), 0.32, 0.05, color, 0.7f * fade);
             if (m.on("names") && d < radius * 0.75) {
                 String name = stack.getName().getString() + (stack.getCount() > 1 ? "  x" + stack.getCount() : "");

@@ -1,13 +1,238 @@
 package dev.overvisuals.visual;
 
-/** На 1.21.11 свечение (GlowAura) пока не работает: другой GPU-конвейер. Методы оставлены пустыми. */
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.overvisuals.core.Module;
+import dev.overvisuals.core.Modules;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.UniformType;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.util.Identifier;
+import org.lwjgl.system.MemoryStack;
+
+import java.nio.ByteBuffer;
+import java.util.OptionalInt;
+
+/**
+ * Свечение-«аура» вокруг силуэта: руки и предметы (GlowAura) или цель (Target ESP, режим «Аура»). Версия для 1.21.11.
+ * 1. Силуэт рисуется в свою текстуру-маску (подмена цели вывода игры).
+ * 2. Маска расширяется и уменьшается вдвое, 3. размывается в двух масштабах,
+ * 4. один проход сборки на экран: свечение только снаружи силуэта.
+ */
 public final class GlowAura {
     private GlowAura() { }
+
+    private static RenderPipeline pipe(String name, int samplers, boolean blend) {
+        RenderPipeline.Builder b = RenderPipeline.builder()
+                .withLocation(Identifier.of("overvisuals", "pipeline/" + name))
+                .withVertexShader(Identifier.of("overvisuals", "core/ov_screen"))
+                .withFragmentShader(Identifier.of("overvisuals", "core/" + name))
+                .withUniform("OvGlow", UniformType.UNIFORM_BUFFER)
+                .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                .withDepthWrite(false)
+                .withCull(false)
+                .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES);
+        for (int i = 0; i < samplers; i++) b.withSampler("Sampler" + i);
+        if (blend) b.withBlend(BlendFunction.TRANSLUCENT);
+        else b.withoutBlend();
+        return b.build();
+    }
+
+    private static final RenderPipeline COMPOSITE = pipe("ov_glow", 3, true);
+    private static final RenderPipeline DILATE = pipe("ov_glow_dilate", 1, false);
+    private static final RenderPipeline BLUR = pipe("ov_glow_blur", 1, false);
+
+    /** Буфер-текстура: цвет (+ глубина у маски). */
+    private static final class Target {
+        GpuTexture color, depth;
+        GpuTextureView colorView, depthView;
+        int w, h;
+
+        void ensure(String name, int w, int h, boolean withDepth) {
+            w = Math.max(1, w);
+            h = Math.max(1, h);
+            if (color != null && this.w == w && this.h == h) return;
+            close();
+            this.w = w;
+            this.h = h;
+            var dev = RenderSystem.getDevice();
+            color = dev.createTexture(() -> "Over Visuals " + name, GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_DST,
+                    TextureFormat.RGBA8, w, h, 1, 1);
+            colorView = dev.createTextureView(color);
+            if (withDepth) {
+                depth = dev.createTexture(() -> "Over Visuals " + name + " depth", GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_DST,
+                        TextureFormat.DEPTH32, w, h, 1, 1);
+                depthView = dev.createTextureView(depth);
+            }
+        }
+
+        void close() {
+            if (colorView != null) colorView.close();
+            if (color != null) color.close();
+            if (depthView != null) depthView.close();
+            if (depth != null) depth.close();
+            color = depth = null;
+            colorView = depthView = null;
+        }
+    }
+
+    private static final Target mask = new Target(), dil = new Target(), nearA = new Target(), nearB = new Target(), wideA = new Target(), wideB = new Target();
+    private static final GpuBuffer[] ubos = new GpuBuffer[6];
+    /** Сейчас идёт отрисовка силуэта. */
     public static boolean capturing;
+    /** В этом кадре силуэт рук и предметов уже снят. */
     public static boolean handReady;
-    public static boolean handOn() { return false; }
-    public static void begin() { }
-    public static void end() { }
-    public static void afterHand() { }
-    public static void target(net.minecraft.entity.LivingEntity t, float delta, int color, float size) { }
+    private static boolean broken;
+    private static float smokeSpeed = 1f;
+
+    public static boolean handOn() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return Modules.GLOW_AURA.enabled && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
+    }
+
+    private static void ensure() {
+        var win = MinecraftClient.getInstance().getWindow();
+        int fw = win.getFramebufferWidth(), fh = win.getFramebufferHeight();
+        mask.ensure("glow mask", fw, fh, true);
+        dil.ensure("glow dilate", fw / 2, fh / 2, false);
+        nearA.ensure("glow near A", fw / 2, fh / 2, false);
+        nearB.ensure("glow near B", fw / 2, fh / 2, false);
+        wideA.ensure("glow wide A", fw / 4, fh / 4, false);
+        wideB.ensure("glow wide B", fw / 4, fh / 4, false);
+        for (int i = 0; i < ubos.length; i++) {
+            final int k = i;
+            if (ubos[i] == null) ubos[i] = RenderSystem.getDevice().createBuffer(() -> "Over Visuals glow " + k,
+                    GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 32);
+        }
+    }
+
+    /** Начать рисовать силуэт в маску: всё, что рисует игра, уходит в неё. */
+    public static void begin() {
+        ensure();
+        RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(mask.color, 0, mask.depth, 1.0);
+        RenderSystem.outputColorTextureOverride = mask.colorView;
+        RenderSystem.outputDepthTextureOverride = mask.depthView;
+    }
+
+    /** Вернуться к обычному экрану игры. */
+    public static void end() {
+        RenderSystem.outputColorTextureOverride = null;
+        RenderSystem.outputDepthTextureOverride = null;
+    }
+
+    private static GpuBuffer ubo(int i, float a0, float a1, float a2, float a3, float b0, float b1, float b2, float b3) {
+        try (MemoryStack st = MemoryStack.stackPush()) {
+            ByteBuffer bb = st.malloc(32);
+            Std140Builder.intoBuffer(bb).putVec4(a0, a1, a2, a3).putVec4(b0, b1, b2, b3);
+            bb.rewind();
+            RenderSystem.getDevice().createCommandEncoder().writeToBuffer(ubos[i].slice(), bb);
+        }
+        return ubos[i];
+    }
+
+    private static void pass(RenderPipeline p, GpuTextureView dst, GpuBuffer u, GpuTextureView... src) {
+        CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
+        try (RenderPass pass = enc.createRenderPass(() -> "Over Visuals glow", dst, OptionalInt.of(0))) {
+            pass.setPipeline(p);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("OvGlow", u);
+            for (int i = 0; i < src.length; i++)
+                pass.bindTexture("Sampler" + i, src[i], RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
+            pass.draw(0, 3);
+        }
+    }
+
+    private static void blur(int slot, Target src, Target dst, float sigma, float dx, float dy) {
+        pass(BLUR, dst.colorView, ubo(slot, 1f / src.w, 1f / src.h, dx, dy, sigma, 0, 0, 0), src.colorView);
+    }
+
+    /** smoke 0..1 - сила эффекта дыма (ореол клубится и поднимается вверх, цвет тот же). */
+    public static void composite(int color, float radius, float strength, float smoke) {
+        if (mask.color == null || broken) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        try {
+            float scale = Math.max(0.75f, mc.getWindow().getFramebufferHeight() / 1080f);
+            float r = Math.max(4f, radius * scale);
+            pass(DILATE, dil.colorView, ubo(0, 1f / mask.w, 1f / mask.h, Math.max(1f, r * 0.08f), 0, 0, 0, 0, 0), mask.colorView);
+            float nearSigma = Math.max(1f, r * 0.16f / 2f);
+            blur(1, dil, nearA, nearSigma, 1, 0);
+            blur(2, nearA, nearB, nearSigma, 0, 1);
+            float wide = r * 0.8f;
+            blur(3, dil, wideA, Math.max(1f, wide / 2f), 1, 0);
+            blur(4, wideA, wideB, Math.max(1f, wide / 4f), 0, 1);
+            float time = (System.nanoTime() / 1_000_000L % 3_600_000L) / 1000f * Math.max(0.05f, smokeSpeed);
+            float aspect = mc.getWindow().getFramebufferWidth() / (float) Math.max(1, mc.getWindow().getFramebufferHeight());
+            GpuBuffer u = ubo(5, ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1f, strength, smoke, time, aspect);
+            CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
+            try (RenderPass pass = enc.createRenderPass(() -> "Over Visuals glow composite", mc.getFramebuffer().getColorAttachmentView(), OptionalInt.empty())) {
+                pass.setPipeline(COMPOSITE);
+                RenderSystem.bindDefaultUniforms(pass);
+                pass.setUniform("OvGlow", u);
+                var sampler = RenderSystem.getSamplerCache().get(FilterMode.LINEAR);
+                pass.bindTexture("Sampler0", mask.colorView, sampler);
+                pass.bindTexture("Sampler1", nearB.colorView, sampler);
+                pass.bindTexture("Sampler2", wideB.colorView, sampler);
+                pass.draw(0, 3);
+            }
+        } catch (Throwable t) {
+            broken = true;
+            System.err.println("[Over Visuals] GlowAura выключена: " + t);
+        }
+    }
+
+    /** После того как силуэт рук снят - накладываем ауру. */
+    public static void afterHand() {
+        if (!handReady) return;
+        handReady = false;
+        Module m = Modules.GLOW_AURA;
+        smokeSpeed = m.f("smokespeed") / 100f;
+        composite(m.color(), m.f("radius"), m.f("power") / 100f, m.on("smoke") ? m.f("smokeamt") / 100f : 0f);
+    }
+
+    /** Target ESP «Аура»: свечение вокруг всей модели цели. */
+    public static void target(net.minecraft.entity.LivingEntity t, float delta, int color, float size) {
+        if (broken || capturing) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        var imm = mc.getBufferBuilders().getEntityVertexConsumers();
+        var dispatcher = mc.gameRenderer.getEntityRenderDispatcher();
+        try {
+            imm.draw();
+            capturing = true;
+            begin();
+            var camera = mc.gameRenderer.getCamera();
+            var cam = camera.getCameraPos();
+            var pos = t.getLerpedPos(delta);
+            var mgr = mc.getEntityRenderDispatcher();
+            var state = mgr.getAndUpdateRenderState(t, delta);
+            state.shadowPieces.clear(); // тень под ногами не должна попадать в силуэт ауры
+            state.displayName = null;
+            var camState = new net.minecraft.client.render.state.CameraRenderState();
+            camState.initialized = true;
+            camState.pos = cam;
+            camState.orientation = new org.joml.Quaternionf(camera.getRotation());
+            mgr.render(state, camState, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, new net.minecraft.client.util.math.MatrixStack(), mc.gameRenderer.getEntityRenderCommandQueue());
+            dispatcher.render();
+            imm.draw();
+        } catch (Throwable e) {
+            broken = true;
+            System.err.println("[Over Visuals] Аура цели выключена: " + e);
+        } finally {
+            capturing = false;
+            end();
+        }
+        Module g = Modules.GLOW_AURA;
+        smokeSpeed = g.f("smokespeed") / 100f;
+        composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
+    }
 }

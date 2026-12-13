@@ -8,10 +8,15 @@ public class Module {
     public final boolean hud;
     public final List<Setting> settings;
     public boolean enabled;
-    public boolean misc;
+    public boolean misc, player;
 
-    /** 0 - Visuals, 1 - HUD, 2 - Misc. */
-    public int tab() { return misc ? 2 : hud ? 1 : 0; }
+    /** 0 - Visuals, 1 - HUD, 2 - Misc, 4 - Игрок. */
+    public int tab() { return player ? 4 : misc ? 2 : hud ? 1 : 0; }
+
+    public Module asPlayer() {
+        player = true;
+        return this;
+    }
 
     /** Не показывается в меню (управляется из гардероба). */
     public boolean hidden;

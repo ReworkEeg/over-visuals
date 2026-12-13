@@ -72,6 +72,8 @@ public class OverVisuals implements ClientModInitializer {
             dev.overvisuals.car.Cars.tick(client);
             dev.overvisuals.ui.Island.Tps.tick(client);
             dev.overvisuals.visual.Utilities.tick(client);
+            dev.overvisuals.visual.PlayerUtils.tick(client);
+            dev.overvisuals.visual.FpsBoost.tick(client);
             if (client.isPaused()) return;
             FakePlayer.tick(client);
             Combat.tick(client);

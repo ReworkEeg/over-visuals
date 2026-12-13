@@ -35,4 +35,21 @@ public class GameRendererMixin {
         }
         if (changed) cir.setReturnValue(m);
     }
+
+    /** Motion Blur - сразу после мира, до интерфейса. */
+    @Inject(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(Lnet/minecraft/client/render/RenderTickCounter;)V",
+            shift = At.Shift.AFTER))
+    private void overvisuals$motionBlur(net.minecraft.client.render.RenderTickCounter counter, boolean tick,
+                                        org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        dev.overvisuals.visual.MotionBlur.apply();
+    }
+
+    /** Liquid Glass: снимок мира перед отрисовкой интерфейса. */
+    @Inject(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
+    private void overvisuals$glass(net.minecraft.client.render.RenderTickCounter counter, boolean tick,
+                                   org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        dev.overvisuals.ui.LiquidGlass.captureIfNeeded();
+    }
 }
