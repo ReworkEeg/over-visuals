@@ -53,6 +53,7 @@ public class OverVisuals implements ClientModInitializer {
                 FakePlayer.reset();
                 Extras.reset();
                 WorldVisuals.reset();
+                dev.overvisuals.visual.WorldPlus.reset();
                 Pool.reset();
                 dev.overvisuals.visual.Chess.reset();
                 Emotes.reset();
@@ -71,6 +72,8 @@ public class OverVisuals implements ClientModInitializer {
             dev.overvisuals.visual.Utilities.tick(client);
             dev.overvisuals.visual.PlayerUtils.tick(client);
             dev.overvisuals.visual.FpsBoost.tick(client);
+            dev.overvisuals.visual.PlayerPlus.tick(client);
+            dev.overvisuals.visual.WorldPlus.tick(client);
             if (client.isPaused()) return;
             FakePlayer.tick(client);
             Combat.tick(client);
@@ -85,13 +88,18 @@ public class OverVisuals implements ClientModInitializer {
                 // FAIL: удар по манекену не уходит на сервер
                 if (FakePlayer.hit(entity)) return ActionResult.FAIL;
                 Combat.onAttack(entity);
+                dev.overvisuals.visual.WorldPlus.onAttack(entity);
             }
             return ActionResult.PASS;
         });
 
         // пока вы целитесь кием, ЛКМ не ломает блоки
-        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) ->
-                world.isClient && (Pool.blocking() || dev.overvisuals.visual.Chess.blocking()) ? ActionResult.FAIL : ActionResult.PASS);
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (!world.isClient) return ActionResult.PASS;
+            if (Pool.blocking() || dev.overvisuals.visual.Chess.blocking()) return ActionResult.FAIL;
+            dev.overvisuals.visual.PlayerPlus.onAttackBlock(pos);
+            return ActionResult.PASS;
+        });
 
         // сообщаем серверу с Over Visuals, что у нас тоже мод, и получаем список таких игроков
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
@@ -103,6 +111,9 @@ public class OverVisuals implements ClientModInitializer {
                 (message, signed, sender, params, time) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register(
                 (message, overlay) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (overlay) dev.overvisuals.visual.PlayerPlus.onMessage(message.getString()); // титры/actionbar "Победа!"
+        });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             dev.overvisuals.net.OvUsers.clear();
             if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(dev.overvisuals.net.OvNetwork.Hello.ID)) {
@@ -138,13 +149,41 @@ public class OverVisuals implements ClientModInitializer {
                                     return 1;
                                 }))));
 
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
+            var L = (java.util.function.Function<String, com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>>)
+                    net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal;
+            var name = (java.util.function.Supplier<com.mojang.brigadier.builder.RequiredArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource, String>>)
+                    () -> net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString());
+            dispatcher.register(L.apply("wp")
+                    .then(L.apply("add").executes(c -> { c.getSource().sendFeedback(net.minecraft.text.Text.literal(dev.overvisuals.visual.WorldPlus.addWaypoint(null))); return 1; })
+                            .then(name.get().executes(c -> { c.getSource().sendFeedback(net.minecraft.text.Text.literal(
+                                    dev.overvisuals.visual.WorldPlus.addWaypoint(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name")))); return 1; })))
+                    .then(L.apply("del").then(name.get().executes(c -> {
+                        boolean ok = dev.overvisuals.visual.WorldPlus.removeWaypoint(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"));
+                        c.getSource().sendFeedback(net.minecraft.text.Text.literal(ok ? "Точка удалена" : "Нет такой точки"));
+                        return 1;
+                    })))
+                    .then(L.apply("clear").executes(c -> { dev.overvisuals.visual.WorldPlus.clearWaypoints(); c.getSource().sendFeedback(net.minecraft.text.Text.literal("Все точки этого мира удалены")); return 1; }))
+                    .then(L.apply("list").executes(c -> {
+                        var list = dev.overvisuals.visual.WorldPlus.here(net.minecraft.client.MinecraftClient.getInstance());
+                        if (list.isEmpty()) c.getSource().sendFeedback(net.minecraft.text.Text.literal("Точек нет. /wp add <имя>"));
+                        for (var w : list) c.getSource().sendFeedback(net.minecraft.text.Text.literal(String.format(java.util.Locale.ROOT,
+                                "%s: %.0f %.0f %.0f", w.name(), w.x(), w.y(), w.z())));
+                        return 1;
+                    }))
+                    .executes(c -> { c.getSource().sendFeedback(net.minecraft.text.Text.literal("/wp add <имя>, /wp del <имя>, /wp list, /wp clear")); return 1; }));
+        });
+
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             WorldVisuals.render(context);
             KillEffects.render(context);
             dev.overvisuals.car.Cars.render(context);
             WorldVisuals.flush(context);
         });
-        WorldRenderEvents.LAST.register(WorldVisuals::flushLate);
+        WorldRenderEvents.LAST.register(c -> {
+            WorldVisuals.flushLate(c);
+            dev.overvisuals.visual.Shaders.apply();
+        });
 
         WorldRenderEvents.BLOCK_OUTLINE.register((context, outline) -> {
             if (!Modules.BLOCK_OVERLAY.enabled) return true;

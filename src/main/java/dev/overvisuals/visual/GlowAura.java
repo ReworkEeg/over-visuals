@@ -50,7 +50,7 @@ public final class GlowAura {
 
     public static boolean handOn() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        return Modules.GLOW_AURA.enabled && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
+        return (Modules.GLOW_AURA.enabled || Modules.HAND_SHADER.enabled) && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
     }
 
     /** Буфер, в который сейчас должны рисовать слои игры (null - обычный экран). */
@@ -196,10 +196,47 @@ public final class GlowAura {
         }
     }
 
+    private static final ShaderProgramKey HAND = key("ov_hand");
+    private static final long START = System.nanoTime();
+
+    /** Hand Shader: эффект поверх силуэта рук. */
+    private static void handShader() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Module m = Modules.HAND_SHADER;
+        try {
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            mc.getFramebuffer().beginWrite(true);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            ShaderProgram p = RenderSystem.setShader(HAND);
+            if (p == null) throw new IllegalStateException("нет шейдера ov_hand");
+            RenderSystem.setShaderTexture(0, mask.getColorAttachment());
+            int c = m.i("mode") == 1 ? dev.overvisuals.ui.Theme.accent() : m.color();
+            set(p, "Tint", ((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, m.i("mode"));
+            float h = Math.max(1, mc.getWindow().getFramebufferHeight());
+            set(p, "Params", m.f("power") / 100f, (System.nanoTime() - START) / 1e9f % 3600f * m.f("speed") / 100f,
+                    mc.getWindow().getFramebufferWidth() / h, h);
+            quad();
+        } catch (Throwable t) {
+            System.err.println("[Over Visuals] Hand Shader: " + t);
+            Modules.HAND_SHADER.enabled = false;
+        } finally {
+            RenderSystem.setShaderTexture(0, 0);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
     /** После того как руки нарисованы - накладываем ауру. */
     public static void afterHand() {
         if (!handReady) return;
         handReady = false;
+        if (Modules.HAND_SHADER.enabled && mask != null) handShader();
+        if (!Modules.GLOW_AURA.enabled) return;
         Module m = Modules.GLOW_AURA;
         smokeSpeed = m.f("smokespeed") / 100f;
         composite(m.color(), m.f("radius"), m.f("power") / 100f,

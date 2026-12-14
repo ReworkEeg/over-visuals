@@ -32,6 +32,10 @@ public class EntityRendererMixin {
             state.nameLabelPos = player.getAttachments().getPointNullable(EntityAttachmentType.NAME_TAG, 0,
                     player.getLerpedYaw(tickDelta));
         }
+        if (Modules.NAMETAGS.enabled) { // свои ники рисует Nametags
+            state.displayName = null;
+            return;
+        }
         if (state.displayName == null || !Modules.SELF_NAMETAG.on("logo")) return;
         if (self || OvUsers.has(player)) {
             state.displayName = Text.empty().append(LOGO).append(" ").append(state.displayName);

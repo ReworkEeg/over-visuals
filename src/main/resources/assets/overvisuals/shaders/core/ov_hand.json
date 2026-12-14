@@ -1,0 +1,9 @@
+{
+    "vertex": "overvisuals:core/ov_glow",
+    "fragment": "overvisuals:core/ov_hand",
+    "samplers": [ { "name": "Sampler0" } ],
+    "uniforms": [
+        { "name": "Tint", "type": "float", "count": 4, "values": [ 1.0, 1.0, 1.0, 0.0 ] },
+        { "name": "Params", "type": "float", "count": 4, "values": [ 0.7, 0.0, 1.7, 1080.0 ] }
+    ]
+}

@@ -547,6 +547,14 @@ public class ClickGui extends Screen {
             String nm = m.name;
             while (nm.length() > 1 && nameF.width(nm) > textW) nm = nm.substring(0, nm.length() - 1);
             Draw.text(ctx, nameF, nm, c.x + 14 * s, cy0 + 13 * s, mix(mix(GREY, WHITE, h * 0.4f), WHITE, on));
+            String kl = bindModule == m ? "Нажмите клавишу..." : keyLabel(m.key);
+            if (!kl.isEmpty() && m != Modules.MENU) {
+                float kw = sm.width(kl) + 12 * s, kx = c.x + c.w - (st ? 82 : 58) * s - kw, ky = cy0 + 12 * s;
+                if (kx < c.x + 14 * s + nameF.width(nm) + 6 * s) ky = cy0 + headH - 24 * s;
+                int kc = bindModule == m ? Theme.accent() : DIM;
+                Draw.round(ctx, kx, ky, kw, 18 * s, 6 * s, Draw.alpha(kc, bindModule == m ? 0.22f : 0.12f));
+                Draw.text(ctx, sm, kl, kx + 6 * s, ky + 3 * s, bindModule == m ? WHITE : GREY);
+            }
             String d = m == Modules.MENU ? "Вид, анимации и размер интерфейса" : ModuleInfo.desc(m);
             if (sm.width(d) > textW) {
                 while (d.length() > 1 && sm.width(d + "…") > textW) d = d.substring(0, d.length() - 1);
@@ -935,9 +943,22 @@ public class ClickGui extends Screen {
         scrollTarget = scroll = 0;
     }
 
+    private Module bindModule;
+
+    private static String keyLabel(int k) {
+        if (k == -1) return "";
+        if (k <= -100) return switch (-100 - k) { case 0 -> "ЛКМ"; case 1 -> "ПКМ"; case 2 -> "СКМ"; default -> "Мышь " + (-99 - k); };
+        return net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(k).getLocalizedText().getString();
+    }
+
     private boolean onClick(double mouseX, double mouseY, int button) {
         if (closing) return true;
         mouse(mouseX, mouseY);
+        if (bindModule != null) {
+            if (button > 2) { bindModule.key = -100 - button; Config.save(); }
+            bindModule = null;
+            return true;
+        }
         typing = null;
         searchFocus = holo && inside(searchX(), headY(), searchW(), headH());
         if (binding != null) {
@@ -986,6 +1007,10 @@ public class ClickGui extends Screen {
                 if (my < c.y + headH) {
                     boolean gear = hasSettings(m) && (m == Modules.MENU ? inside(c.x + c.w - 42 * s, c.y, 42 * s, headH)
                             : inside(c.x + c.w - 76 * s, c.y, 28 * s, headH));
+                    if (button == 2 && m != Modules.MENU) {
+                        bindModule = m;
+                        return true;
+                    }
                     if (button == 1 || button == 0 && gear) {
                         if (hasSettings(m)) toggleOpen(m);
                     } else if (button == 0 && m != Modules.MENU) {
@@ -1083,6 +1108,12 @@ public class ClickGui extends Screen {
         if (holo && (keyCode == 257 || keyCode == 256) && searchFocus) {
             searchFocus = false;
             if (keyCode == 257) return true;
+        }
+        if (bindModule != null) {
+            bindModule.key = keyCode == 256 || keyCode == 259 || keyCode == 261 ? -1 : keyCode;
+            bindModule = null;
+            Config.save();
+            return true;
         }
         if (binding != null) {
             binding.value = keyCode == 256 || keyCode == 259 || keyCode == 261 ? -1 : keyCode;
@@ -1192,6 +1223,7 @@ public class ClickGui extends Screen {
         Config.save();
         typing = null;
         binding = null;
+        bindModule = null;
         dragging = null;
         closing = true;
     }

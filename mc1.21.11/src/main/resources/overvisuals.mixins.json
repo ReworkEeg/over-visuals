@@ -54,7 +54,13 @@
     "NoRenderGameMixin",
     "NoRenderBossMixin",
     "NoRenderArmorMixin",
-    "NoRenderFogMixin"
+    "NoRenderFogMixin",
+    "InteractionManagerAccessor",
+    "GameRendererFovAccessor",
+    "FreelookCameraMixin",
+    "FreelookEntityMixin",
+    "ChatHudMixin",
+    "ClientWorldBreakMixin"
   ],
   "injectors": {
     "defaultRequire": 0

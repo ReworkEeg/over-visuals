@@ -98,7 +98,7 @@ public final class GlowAura {
 
     public static boolean handOn() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        return Modules.GLOW_AURA.enabled && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
+        return (Modules.GLOW_AURA.enabled || Modules.HAND_SHADER.enabled) && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
     }
 
     private static void ensure() {
@@ -191,10 +191,58 @@ public final class GlowAura {
         }
     }
 
+    private static final RenderPipeline HAND = RenderPipeline.builder()
+            .withLocation(Identifier.of("overvisuals", "pipeline/ov_hand"))
+            .withVertexShader(Identifier.of("overvisuals", "core/ov_screen"))
+            .withFragmentShader(Identifier.of("overvisuals", "core/ov_hand"))
+            .withUniform("OvHand", UniformType.UNIFORM_BUFFER)
+            .withSampler("Sampler0")
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withDepthWrite(false)
+            .withCull(false)
+            .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+            .build();
+    private static GpuBuffer handUbo;
+    private static final long START = System.nanoTime();
+
+    /** Hand Shader: эффект поверх силуэта рук. */
+    private static void handShader() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Module m = Modules.HAND_SHADER;
+        try {
+            var gpu = RenderSystem.getDevice();
+            if (handUbo == null) handUbo = gpu.createBuffer(() -> "Over Visuals hand", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 32);
+            int c = m.i("mode") == 1 ? dev.overvisuals.ui.Theme.accent() : m.color();
+            float h = Math.max(1, mc.getWindow().getFramebufferHeight());
+            CommandEncoder enc = gpu.createCommandEncoder();
+            try (MemoryStack st = MemoryStack.stackPush()) {
+                ByteBuffer bb = st.malloc(32);
+                Std140Builder.intoBuffer(bb).putVec4(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, m.i("mode"))
+                        .putVec4(m.f("power") / 100f, (System.nanoTime() - START) / 1e9f % 3600f * m.f("speed") / 100f,
+                                mc.getWindow().getFramebufferWidth() / h, h);
+                bb.rewind();
+                enc.writeToBuffer(handUbo.slice(), bb);
+            }
+            try (RenderPass pass = enc.createRenderPass(() -> "Over Visuals hand shader", mc.getFramebuffer().getColorAttachmentView(), OptionalInt.empty())) {
+                pass.setPipeline(HAND);
+                RenderSystem.bindDefaultUniforms(pass);
+                pass.setUniform("OvHand", handUbo);
+                pass.bindTexture("Sampler0", mask.colorView, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
+                pass.draw(0, 3);
+            }
+        } catch (Throwable t) {
+            System.err.println("[Over Visuals] Hand Shader: " + t);
+            Modules.HAND_SHADER.enabled = false;
+        }
+    }
+
     /** После того как силуэт рук снят - накладываем ауру. */
     public static void afterHand() {
         if (!handReady) return;
         handReady = false;
+        if (Modules.HAND_SHADER.enabled && mask.color != null) handShader();
+        if (!Modules.GLOW_AURA.enabled) return;
         Module m = Modules.GLOW_AURA;
         smokeSpeed = m.f("smokespeed") / 100f;
         composite(m.color(), m.f("radius"), m.f("power") / 100f, m.on("smoke") ? m.f("smokeamt") / 100f : 0f);

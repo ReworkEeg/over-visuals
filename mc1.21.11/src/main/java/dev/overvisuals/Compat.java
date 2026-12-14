@@ -81,4 +81,20 @@ public final class Compat {
     public static boolean keyDown(int code) {
         return net.minecraft.client.util.InputUtil.isKeyPressed(net.minecraft.client.MinecraftClient.getInstance().getWindow(), code);
     }
+
+    public static net.minecraft.util.math.Vec3d pos(net.minecraft.entity.Entity e) {
+        return e.getEntityPos();
+    }
+
+    public static int slot(net.minecraft.entity.player.PlayerEntity p) {
+        return p.getInventory().getSelectedSlot();
+    }
+
+    public static void setSlot(net.minecraft.entity.player.PlayerEntity p, int s) {
+        p.getInventory().setSelectedSlot(s);
+    }
+
+    public static net.minecraft.util.math.Vec3d camPos(net.minecraft.client.render.Camera c) {
+        return c.getCameraPos();
+    }
 }

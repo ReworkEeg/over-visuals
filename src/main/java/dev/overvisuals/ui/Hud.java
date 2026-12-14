@@ -50,6 +50,7 @@ public final class Hud {
             if (appear <= 0) lastTarget = null;
         }
         HudElements.render(ctx, mc, dt);
+        HudPlus.render(ctx, mc);
         if (mc.currentScreen instanceof ChatScreen) HudDrag.outline(ctx); // в чате элементы можно тянуть мышью
     }
 

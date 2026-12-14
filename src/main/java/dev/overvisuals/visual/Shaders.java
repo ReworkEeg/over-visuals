@@ -1,0 +1,100 @@
+package dev.overvisuals.visual;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.overvisuals.core.Modules;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Defines;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.gl.SimpleFramebuffer;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.util.Identifier;
+
+/** «Шейдеры»: один полноэкранный проход по готовому кадру мира (до рук и интерфейса). */
+public final class Shaders {
+    private Shaders() { }
+
+    private static final ShaderProgramKey KEY = new ShaderProgramKey(Identifier.of("overvisuals", "core/ov_post"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    private static SimpleFramebuffer copy;
+    private static boolean broken;
+    private static final long START = System.nanoTime();
+
+    public static void apply() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!Modules.SHADERS.enabled || broken || mc.world == null) {
+            if (copy != null) {
+                copy.delete();
+                copy = null;
+            }
+            return;
+        }
+        Framebuffer main = mc.getFramebuffer();
+        int w = main.textureWidth, h = main.textureHeight;
+        try {
+            if (copy == null) {
+                copy = new SimpleFramebuffer(w, h, true);
+                copy.setTexFilter(org.lwjgl.opengl.GL11.GL_LINEAR);
+            } else if (copy.textureWidth != w || copy.textureHeight != h) {
+                copy.resize(w, h);
+                copy.setTexFilter(org.lwjgl.opengl.GL11.GL_LINEAR);
+            }
+            // кадр и глубина -> копия (видеокарта копирует сама)
+            GlStateManager._glBindFramebuffer(0x8CA8, main.fbo);
+            GlStateManager._glBindFramebuffer(0x8CA9, copy.fbo);
+            GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, 0x4000, 0x2601); // цвет, GL_LINEAR
+            GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, 0x100, 0x2600); // глубина, GL_NEAREST
+            main.beginWrite(true);
+
+            float[] v = PostParams.values(), sun = PostParams.sun(mc);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.disableBlend();
+            ShaderProgram p = RenderSystem.setShader(KEY);
+            if (p == null) throw new IllegalStateException("нет шейдера ov_post");
+            RenderSystem.setShaderTexture(0, copy.getColorAttachment());
+            RenderSystem.setShaderTexture(1, copy.getDepthAttachment());
+            set(p, "InSize", w, h);
+            set(p, "NearFar", 0.05f, PostParams.far(mc));
+            set(p, "P1", v[0], v[1], v[2], v[3]);
+            set(p, "P2", v[4], v[5], v[6], v[7]);
+            set(p, "P3", v[8], v[9], v[10], (System.nanoTime() - START) / 1e9f % 1000f);
+            set(p, "Sun", sun[0], sun[1], sun[2], sun[3]);
+            BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+            b.vertex(-1, -1, 0).texture(0, 0);
+            b.vertex(1, -1, 0).texture(1, 0);
+            b.vertex(1, 1, 0).texture(1, 1);
+            b.vertex(-1, 1, 0).texture(0, 1);
+            BufferRenderer.drawWithGlobalProgram(b.end());
+        } catch (Throwable t) {
+            broken = true;
+            System.err.println("[Over Visuals] Шейдеры выключены: " + t);
+        } finally {
+            RenderSystem.setShaderTexture(0, 0);
+            RenderSystem.setShaderTexture(1, 0);
+            main.beginWrite(true);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
+    private static void set(ShaderProgram p, String name, float... v) {
+        GlUniform u = p.getUniform(name);
+        if (u == null) return;
+        switch (v.length) {
+            case 1 -> u.set(v[0]);
+            case 2 -> u.set(v[0], v[1]);
+            case 3 -> u.set(v[0], v[1], v[2]);
+            default -> u.set(v[0], v[1], v[2], v[3]);
+        }
+    }
+}

@@ -47,7 +47,7 @@ public final class HudElements {
     }
 
     /** Иконка предмета размером 16*k пикселей экрана; поверх - число и полоска прочности. */
-    private static void item(DrawContext ctx, ItemStack stack, float x, float y, float k, Fonts.Atlas small) {
+    static void item(DrawContext ctx, ItemStack stack, float x, float y, float k, Fonts.Atlas small) {
         if (stack.isEmpty()) return;
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);

@@ -187,6 +187,7 @@ public final class WorldVisuals {
         Pool.render(mc);
         Chess.render(mc);
         Utilities.render(mc, delta);
+        WorldPlus.render(mc, delta);
         dev.overvisuals.model.ModelSkin.render(mc, delta);
     }
 
