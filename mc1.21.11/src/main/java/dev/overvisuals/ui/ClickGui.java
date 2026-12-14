@@ -68,6 +68,11 @@ public class ClickGui extends Screen {
     /** Для проверки на скриншотах: застывшая фаза анимации (0..1), -1 - выкл. */
     public static float DEBUG_FX = -1;
 
+    /** Меню выбранного типа (Настройки меню → Тип меню). */
+    public static Screen menu() {
+        return Modules.MENU.i("type") == 1 ? new PulseGui() : new ClickGui();
+    }
+
     public ClickGui() {
         super(Text.literal("Over Visuals"));
         GuiFx.reseed();
@@ -267,6 +272,11 @@ public class ClickGui extends Screen {
     // ================= отрисовка =================
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        if (Modules.MENU.i("type") == 1 && !closing) {
+            Config.save();
+            MinecraftClient.getInstance().setScreen(new PulseGui());
+            return;
+        }
         LiquidGlass.newFrame();
         renderBackground(ctx, mouseX, mouseY, delta);
         int fx = Modules.MENU.i("anim");
@@ -750,11 +760,11 @@ public class ClickGui extends Screen {
 
     // ================= значки =================
     /** Свои значки (размер ~24*k). */
-    private void icon(DrawContext ctx, String kind, float cx, float cy, float k, int ink, int fill) {
+    static void icon(DrawContext ctx, String kind, float cx, float cy, float k, int ink, int fill) {
         icon(ctx, kind, cx, cy, k, ink, fill, 0f);
     }
 
-    private void icon(DrawContext ctx, String kind, float cx, float cy, float k, int ink, int fill, float rot) {
+    static void icon(DrawContext ctx, String kind, float cx, float cy, float k, int ink, int fill, float rot) {
         switch (kind) {
             case "player" -> {
                 Draw.circle(ctx, cx, cy - 5 * k, 5.5f * k, ink);

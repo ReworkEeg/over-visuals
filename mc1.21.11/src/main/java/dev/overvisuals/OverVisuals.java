@@ -49,7 +49,7 @@ public class OverVisuals implements ClientModInitializer {
             if (client.world != null) MainMenu.vanilla = false;
             if (client.currentScreen instanceof TitleScreen && !MainMenu.vanilla) client.setScreen(new MainMenu());
             while (open.wasPressed()) {
-                if (client.currentScreen == null) client.setScreen(new dev.overvisuals.ui.ClickGui());
+                if (client.currentScreen == null) client.setScreen(dev.overvisuals.ui.ClickGui.menu());
             }
             if (client.world == null || client.player == null) {
                 Combat.reset();

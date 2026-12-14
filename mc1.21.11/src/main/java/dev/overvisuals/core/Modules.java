@@ -91,10 +91,11 @@ public final class Modules {
 
     /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
     public static final Module MENU = new Module("menu", "Настройки меню", true,
-            Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
-            Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный"),
-            Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги"),
-            Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),
+            Setting.mode("type", "Тип меню", "Обычное", "Пульс"),
+            Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass").when(() -> Modules.MENU.i("type") == 0),
+            Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный").when(() -> Modules.MENU.i("type") == 0),
+            Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги").when(() -> Modules.MENU.i("type") == 0),
+            Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1 && Modules.MENU.i("type") == 0),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
             Setting.hue("hue", "Цвет акцента", 0), sat(0),
