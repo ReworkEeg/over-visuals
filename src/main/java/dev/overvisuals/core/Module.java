@@ -8,6 +8,8 @@ public class Module {
     public final boolean hud;
     public final List<Setting> settings;
     public boolean enabled;
+    /** Клавиша включения (-1 - нет). */
+    public int key = -1;
     public boolean misc, player;
 
     /** 0 - Visuals, 1 - HUD, 2 - Misc, 4 - Игрок. */

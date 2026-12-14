@@ -31,6 +31,7 @@ public final class Config {
                 if (!root.has(m.id)) continue;
                 JsonObject o = root.getAsJsonObject(m.id);
                 if (o.has("enabled")) m.enabled = o.get("enabled").getAsBoolean();
+                m.key = o.has("#key") ? o.get("#key").getAsInt() : -1;
                 for (Setting s : m.settings) {
                     if (!o.has(s.id) || s.type == Setting.Type.BUTTON) continue;
                     // старую насыщенность Target ESP не переносим: значение по умолчанию изменилось
@@ -137,6 +138,7 @@ public final class Config {
         for (Module m : Modules.ALL) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);
+            if (m.key >= 0) o.addProperty("#key", m.key);
             for (Setting s : m.settings) {
                 if (s.type == Setting.Type.BUTTON) continue;
                 if (s.type == Setting.Type.TEXT) o.addProperty(s.id, s.text);

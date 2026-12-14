@@ -437,6 +437,6 @@ public class CosmeticsScreen extends Screen {
     @Override
     public void close() {
         Config.save();
-        MinecraftClient.getInstance().setScreen(new ClickGui());
+        MinecraftClient.getInstance().setScreen(DropGui.menu());
     }
 }
