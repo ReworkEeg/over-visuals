@@ -17,7 +17,7 @@ public final class Crosshair {
         Module m = Modules.CROSSHAIR;
         if (!m.enabled) return false;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null) return true;
+        if (mc.player == null || mc.currentScreen != null) return true;
         if (!mc.options.getPerspective().isFirstPerson() || mc.player.isSpectator()) return true;
         if (mc.inGameHud.getDebugHud().shouldShowDebugHud()) return false;
         float gs = (float) mc.getWindow().getScaleFactor();

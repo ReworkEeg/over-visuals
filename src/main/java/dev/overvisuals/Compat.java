@@ -55,4 +55,17 @@ public final class Compat {
     public static Identifier skin(net.minecraft.client.network.AbstractClientPlayerEntity p) {
         return p.getSkinTextures().texture();
     }
+
+    /** Выход из мира или с сервера, как кнопка в меню паузы. */
+    public static void quit(net.minecraft.client.MinecraftClient mc) {
+        boolean sp = mc.isInSingleplayer();
+        net.minecraft.client.network.ServerInfo info = mc.getCurrentServerEntry();
+        mc.world.disconnect();
+        if (sp) mc.disconnect(new net.minecraft.client.gui.screen.MessageScreen(net.minecraft.text.Text.translatable("menu.savingLevel")));
+        else mc.disconnect();
+        net.minecraft.client.gui.screen.TitleScreen t = new net.minecraft.client.gui.screen.TitleScreen();
+        if (sp) mc.setScreen(t);
+        else if (info != null && info.isRealm()) mc.setScreen(new net.minecraft.client.realms.gui.screen.RealmsMainScreen(t));
+        else mc.setScreen(new net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen(t));
+    }
 }

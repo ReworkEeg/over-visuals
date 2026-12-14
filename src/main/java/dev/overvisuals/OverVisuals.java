@@ -45,6 +45,9 @@ public class OverVisuals implements ClientModInitializer {
             dev.overvisuals.core.Accounts.fromLauncher();
             if (client.world != null) MainMenu.vanilla = false;
             if (client.currentScreen instanceof TitleScreen && !MainMenu.vanilla) client.setScreen(new MainMenu());
+            if (client.currentScreen != null && client.currentScreen.getClass() == net.minecraft.client.gui.screen.GameMenuScreen.class
+                    && ((net.minecraft.client.gui.screen.GameMenuScreen) client.currentScreen).shouldShowMenu()
+                    && dev.overvisuals.core.Modules.MENU.get("pause").on()) client.setScreen(new dev.overvisuals.ui.PauseMenu());
             while (open.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(dev.overvisuals.ui.ClickGui.menu());
             }

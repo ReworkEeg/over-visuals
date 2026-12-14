@@ -102,4 +102,10 @@ public final class Compat {
     public static void screenshot(net.minecraft.client.MinecraftClient mc, java.util.function.Consumer<net.minecraft.text.Text> done) {
         net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, null, mc.getFramebuffer(), 1, done);
     }
+
+    /** Выход из мира или с сервера, как кнопка в меню паузы. */
+    public static void quit(net.minecraft.client.MinecraftClient mc) {
+        mc.getAbuseReportContext().tryShowDraftScreen(mc, mc.currentScreen,
+                () -> mc.disconnect(net.minecraft.client.world.ClientWorld.QUITTING_MULTIPLAYER_TEXT), true);
+    }
 }

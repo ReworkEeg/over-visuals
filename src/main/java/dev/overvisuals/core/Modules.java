@@ -104,6 +104,8 @@ public final class Modules {
             Setting.button("pvp", "Пресет: PvP", () -> dev.overvisuals.core.Presets.apply(0)),
             Setting.button("pretty", "Пресет: Красивый", () -> dev.overvisuals.core.Presets.apply(1)),
             Setting.button("fps", "Пресет: Максимум FPS", () -> dev.overvisuals.core.Presets.apply(2)),
+            Setting.toggle("pause", "Меню паузы Over", true),
+            Setting.slider("bg", "Фон главного меню", 4, 0, 5, 1).hide(),
             Setting.text("favs", "Избранное", "").hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
