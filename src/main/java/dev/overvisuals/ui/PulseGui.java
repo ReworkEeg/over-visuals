@@ -154,9 +154,9 @@ public class PulseGui extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        if (Modules.MENU.i("type") != 1 && !closing) {
+        if (Modules.MENU.i("type") != 2 && !closing) {
             Config.save();
-            MinecraftClient.getInstance().setScreen(new ClickGui());
+            MinecraftClient.getInstance().setScreen(ClickGui.menu());
             return;
         }
         renderBackground(ctx, mouseX, mouseY, delta);

@@ -10,6 +10,14 @@ public final class OverUi {
     public static final int BG = 0xFF0E0E10, BTN = 0xFF18181B, BTN_H = 0xFF27272C, DIM = 0xFF6E6E78, TEXT = 0xFFF2F2F5,
             SOFT = 0xFFDCDCE2, RED = 0xFFF35242;
 
+    /** Тихий щелчок интерфейса (если в настройках меню включены звуки). */
+    public static void sound(float pitch, float volume) {
+        try {
+            if (!Modules.MENU.on("sounds")) return;
+            dev.overvisuals.visual.Sounds.vanilla("ui.button.click", pitch, volume);
+        } catch (Exception ignored) { }
+    }
+
     /** Цвет Over: цвет акцента меню, а если он серый - светлое серебро. */
     public static int accent() {
         return Modules.MENU.f("sat") > 8 ? Theme.accent() | 0xFF000000 : 0xFFE9E9EE;

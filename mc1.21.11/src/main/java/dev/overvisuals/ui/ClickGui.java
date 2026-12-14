@@ -70,7 +70,12 @@ public class ClickGui extends Screen {
 
     /** Меню выбранного типа (Настройки меню → Тип меню). */
     public static Screen menu() {
-        return Modules.MENU.i("type") == 1 ? new PulseGui() : new ClickGui();
+        return switch (Modules.MENU.i("type")) {
+            case 1 -> new ClickGui();
+            case 2 -> new PulseGui();
+            case 3 -> new RockGui();
+            default -> new OverGui();
+        };
     }
 
     public ClickGui() {
@@ -272,9 +277,9 @@ public class ClickGui extends Screen {
     // ================= отрисовка =================
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        if (Modules.MENU.i("type") == 1 && !closing) {
+        if (Modules.MENU.i("type") != 1 && !closing) {
             Config.save();
-            MinecraftClient.getInstance().setScreen(new PulseGui());
+            MinecraftClient.getInstance().setScreen(menu());
             return;
         }
         LiquidGlass.newFrame();
