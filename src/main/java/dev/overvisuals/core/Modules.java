@@ -91,10 +91,10 @@ public final class Modules {
 
     /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
     public static final Module MENU = new Module("menu", "Настройки меню", true,
-            Setting.mode("gui", "Тип меню", "Панели", "Классическое"),
-            Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass").when(() -> Modules.MENU.i("gui") == 1),
-            Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный").when(() -> Modules.MENU.i("gui") == 1),
-            Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги").when(() -> Modules.MENU.i("gui") == 1),
+            Setting.mode("gui", "Тип меню", "Окно", "Панели", "Классическое"),
+            Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass").when(() -> Modules.MENU.i("gui") == 2),
+            Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный").when(() -> Modules.MENU.i("gui") == 2),
+            Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги").when(() -> Modules.MENU.i("gui") == 2),
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),

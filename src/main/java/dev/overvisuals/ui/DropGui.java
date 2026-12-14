@@ -408,7 +408,7 @@ public class DropGui extends Screen {
     }
 
     /** Простые значки категорий. */
-    private static void glyph(DrawContext ctx, String kind, float cx, float cy, float r, int c) {
+    static void glyph(DrawContext ctx, String kind, float cx, float cy, float r, int c) {
         float lw = Math.max(1f, r * 0.28f);
         switch (kind) {
             case "eye" -> {
@@ -442,7 +442,7 @@ public class DropGui extends Screen {
     }
 
     /** Меню выбранного типа. */
-    public static Screen menu() { return Modules.MENU.i("gui") == 0 ? new DropGui() : new ClickGui(); }
+    public static Screen menu() { return WinGui.menu(); }
 
     private static final java.util.Set<String> HELD = new java.util.HashSet<>();
 
@@ -545,7 +545,7 @@ public class DropGui extends Screen {
                 g.debugTab(3);
             }
             default -> {
-                Modules.MENU.get("gui").value = 1;
+                Modules.MENU.get("gui").value = 2;
                 Config.save();
                 mc.setScreen(new ClickGui());
             }
