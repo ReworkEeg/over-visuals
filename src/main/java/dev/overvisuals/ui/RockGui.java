@@ -23,9 +23,10 @@ import java.util.Map;
  */
 public class RockGui extends Screen {
     private static final float PW = 140, PH = 290, GAP = 10, HEAD = 24, ROW = 23;
-    private static final String[] NAMES = {"Визуалы", "Игрок", "HUD", "Утилиты", "Конфиги"};
+    private static final String[] NAMES = {"Визуалы", "Игрок", "HUD", "Утилиты", "Меню"};
     private static final int[] TABS = {0, 4, 1, 2, -1};
-    private static final String[] ICONS = {"eye", "person", "hud", "grid", "folder"};
+    private static final String[] ICONS = {"eye", "person", "hud", "grid", "gear"};
+    private static final String[] TYPES = {"Over", "Обычное", "Пульс", "Rockstar"};
 
     private static final int BG = 0xF2101014, TXT = 0xFFF2F2F5, DIMT = 0xFF8A8A94;
 
@@ -98,7 +99,7 @@ public class RockGui extends Screen {
         u = Math.max(0.8f, fh / 540f) * Modules.MENU.f("menuScale") / 100f;
         float need = 5 * PW + 4 * GAP + 20;
         if (need * u > fw) u = fw / need;
-        if ((PH + 140) * u > fh) u = fh / (PH + 140);
+        if ((PH + 180) * u > fh) u = fh / (PH + 180);
         sw = fw / u;
         sh = fh / u;
     }
@@ -112,7 +113,7 @@ public class RockGui extends Screen {
 
     private float panelsX() { return (sw - (PW * 5 + GAP * 4)) / 2f; }
 
-    private float panelsY() { return (sh - PH) / 2f; }
+    private float panelsY() { return (sh - PH) / 2f - 22; }
 
     private List<Module> modules(int p) {
         List<Module> list = new ArrayList<>();
@@ -206,7 +207,8 @@ public class RockGui extends Screen {
         }
         Draw.fade = ease(shown);
         descLine(py);
-        searchArea(py + PH + 15);
+        dock(py + PH + 12);
+        searchArea(py + PH + 52);
         bindOverlay();
         Draw.fade = base;
         Draw.end(c);
@@ -224,10 +226,6 @@ public class RockGui extends Screen {
         float lw = (PW - 20) * lk;
         rect(x + 10 + (PW - 20 - lw) / 2f, y + HEAD + 1.5f, lw, 1, 0.5f, Draw.alpha(TXT, 0.16f));
         hits.add(new Object[]{"panel", x, y, PW, PH, p});
-        if (p == 4) {
-            configs(x, y);
-            return;
-        }
         if (open[p] != null) lastOpen[p] = open[p];
         float swap = animate("swap" + p, open[p] != null, 9);
         // список функций уезжает влево, настройки приезжают справа
@@ -235,7 +233,8 @@ public class RockGui extends Screen {
             float ox = x - PW * swap;
             float fade = Draw.fade;
             Draw.fade = fade * (1 - swap);
-            moduleList(p, ox, y, x);
+            if (p == 4) configs(ox, y, x);
+            else moduleList(p, ox, y, x);
             Draw.fade = fade;
         }
         if (swap > 0.001f && lastOpen[p] != null) {
@@ -416,32 +415,56 @@ public class RockGui extends Screen {
     }
 
     // ---------- конфиги ----------
-    private void configs(float x, float y) {
+    private void configs(float x, float y, float clipX) {
         float top = y + HEAD + 4, h = PH - HEAD - 4.5f;
         List<String[]> list = Config.profiles();
         String q = search.toLowerCase(Locale.ROOT).trim();
         List<String[]> shownList = new ArrayList<>();
         for (String[] p : list) if (q.isEmpty() || p[0].toLowerCase(Locale.ROOT).contains(q)) shownList.add(p);
-        float max = Math.max(0, (shownList.size() + 1) * ROW - h + 4);
+        float max = Math.max(0, (shownList.size() + 3) * ROW + 6 - h + 4);
         scrollTo[4] = Math.max(0, Math.min(max, scrollTo[4]));
         scroll[4] += (scrollTo[4] - scroll[4]) * Math.min(1, dt * 14);
-        scissor(x, top, PW, h);
+        scissor(clipX, top, PW, h);
         float ry = top - scroll[4];
-        boolean nh = hit(x, ry, PW, ROW) && hit(x, top, PW, h);
+        boolean live = open[4] == null && hit(clipX, top, PW, h);
+        // вид меню: ЛКМ - следующий, ПКМ - предыдущий
+        boolean th = live && hit(x, ry, PW, ROW);
+        float tk = animate("typeRow", th);
+        if (tk > 0.01f) rect(x + 3, ry + 1.5f, PW - 6, ROW - 3, 6, Draw.alpha(0xFFFFFFFF, 0.06f * tk));
+        textMid(9, "Вид меню", x + 11, ry, ROW, Draw.alpha(TXT, 0.82f + 0.18f * tk));
+        String tn = TYPES[Math.max(0, Math.min(3, Modules.MENU.i("type")))];
+        rect(x + PW - 11 - fW(7, tn) - 10, ry + 6, fW(7, tn) + 10, ROW - 12, 4, mix(0xFF26262E, Draw.alpha(acc(), 0.45f), tk));
+        textMid(7, tn, x + PW - 11 - fW(7, tn) - 5, ry + 6, ROW - 12, TXT);
+        if (th) desc = "ЛКМ - следующий вид меню, ПКМ - предыдущий (Over, Обычное, Пульс, Rockstar)";
+        if (live) hits.add(new Object[]{"menuType", x, ry, PW, ROW, null});
+        ry += ROW;
+        boolean sh = live && hit(x, ry, PW, ROW);
+        float sk = animate("menuSet", sh);
+        if (sk > 0.01f) rect(x + 3, ry + 1.5f, PW - 6, ROW - 3, 6, Draw.alpha(0xFFFFFFFF, 0.06f * sk));
+        textMid(9, "Настройки меню", x + 11, ry, ROW, Draw.alpha(TXT, 0.82f + 0.18f * sk));
+        float ax = x + PW - 14, ay = ry + ROW / 2f;
+        Draw.line(ctx, (ax - 1.5f) * u, (ay - 3) * u, (ax + 1.5f) * u, ay * u, 1.1f * u, DIMT);
+        Draw.line(ctx, (ax + 1.5f) * u, ay * u, (ax - 1.5f) * u, (ay + 3) * u, 1.1f * u, DIMT);
+        if (sh) desc = "Размер, цвет акцента, звуки и меню паузы";
+        if (live) hits.add(new Object[]{"menuSettings", x, ry, PW, ROW, null});
+        ry += ROW;
+        rect(x + 10, ry + 2.5f, PW - 20, 0.5f, 0, Draw.alpha(TXT, 0.12f));
+        ry += 6;
+        boolean nh = live && hit(x, ry, PW, ROW);
         float nk = animate("cfgNew", nh);
         if (nk > 0.01f) rect(x + 3, ry + 1.5f, PW - 6, ROW - 3, 6, Draw.alpha(0xFFFFFFFF, 0.06f * nk));
         textMid(9, "+ Сохранить текущие", x + 11, ry, ROW, mix(DIMT, TXT, nk));
         if (nh) desc = "Сохранить все настройки в новый конфиг";
-        hits.add(new Object[]{"cfgNew", x, ry, PW, ROW, null});
+        if (live) hits.add(new Object[]{"cfgNew", x, ry, PW, ROW, null});
         ry += ROW;
         for (String[] p : shownList) {
-            boolean hv = hit(x, ry, PW, ROW) && hit(x, top, PW, h);
+            boolean hv = live && hit(x, ry, PW, ROW);
             float hh = animate("cfg" + p[0], hv);
             if (hh > 0.01f) rect(x + 3, ry + 1.5f, PW - 6, ROW - 3, 6, Draw.alpha(0xFFFFFFFF, 0.06f * hh));
             textMid(9, fit(9, p[0], PW - 50), x + 11, ry, ROW, Draw.alpha(TXT, 0.82f + 0.18f * hh));
             textMid(6.5f, p[1], x + PW - 9 - fW(6.5f, p[1]), ry, ROW, DIMT);
             if (hv) desc = "ЛКМ - загрузить «" + p[0] + "»,  ПКМ - удалить";
-            hits.add(new Object[]{"cfg", x, ry, PW, ROW, p[0]});
+            if (live) hits.add(new Object[]{"cfg", x, ry, PW, ROW, p[0]});
             ry += ROW;
         }
         ctx.disableScissor();
@@ -501,6 +524,52 @@ public class RockGui extends Screen {
             text(8, t2, sw / 2f - fW(8, t2) / 2f, y + h + 18, Draw.alpha(0xFFFFFFFF, 0.6f * ak));
         }
         Draw.fade = fade;
+    }
+
+    // ---------- нижняя панель ----------
+    private static final String[][] DOCK = {
+            {"wardrobe", "Гардероб", "shirt"}, {"hudedit", "Редактор HUD", "hud"},
+            {"menuSettings", "Настройки меню", "gear"}, {"menuType", "", "theme"}};
+
+    private void dock(float y) {
+        float h = 26, pad = 4, gap = 3;
+        float[] ws = new float[DOCK.length];
+        float total = pad * 2;
+        for (int i = 0; i < DOCK.length; i++) {
+            String l = label(i);
+            ws[i] = 8 + 10 + 5 + fW(8, l) + 9;
+            total += ws[i] + (i > 0 ? gap : 0);
+        }
+        float x = sw / 2f - total / 2f;
+        for (int i = 3; i >= 1; i--) rect(x - i * 2, y - i * 2 + 2, total + i * 4, h + i * 4, 9 + i * 2, Draw.alpha(0xFF000000, 0.06f));
+        rect(x, y, total, h, 9, BG);
+        rect(x + 0.5f, y + 0.5f, total - 1, 1, 0.5f, 0x0CFFFFFF);
+        float bx = x + pad;
+        for (int i = 0; i < DOCK.length; i++) {
+            if (i > 0) {
+                if (i == 3) rect(bx + gap / 2f - 0.25f, y + 7, 0.5f, h - 14, 0, Draw.alpha(TXT, 0.15f));
+                bx += gap;
+            }
+            boolean hv = hit(bx, y + 3, ws[i], h - 6);
+            boolean act = i == 2 && open[4] == Modules.MENU;
+            float hh = animate("dock" + i, hv), a = animate("docka" + i, act);
+            if (hh > 0.01f || a > 0.01f) rect(bx, y + 3, ws[i], h - 6, 6, Draw.alpha(0xFFFFFFFF, 0.06f * hh + 0.08f * a));
+            int col = Draw.alpha(mix(TXT, acc(), a), 0.75f + 0.25f * Math.max(hh, a));
+            OverUi.icon(ctx, DOCK[i][2], (bx + 8 + 5) * u, (y + h / 2f) * u, 4.6f * u, col, 0xFF101014);
+            textMid(8, label(i), bx + 8 + 10 + 5, y, h, col);
+            hits.add(new Object[]{DOCK[i][0], bx, y + 3, ws[i], h - 6, null});
+            if (hv) desc = switch (i) {
+                case 0 -> "Косметика: плащи, шапки, питомцы и другое";
+                case 1 -> "Перетащить и настроить элементы HUD";
+                case 2 -> "Тип, размер и цвет меню, звуки, меню паузы";
+                default -> "ЛКМ - следующий вид меню, ПКМ - предыдущий";
+            };
+            bx += ws[i];
+        }
+    }
+
+    private String label(int i) {
+        return i == 3 ? "Вид: " + TYPES[Math.max(0, Math.min(3, Modules.MENU.i("type")))] : DOCK[i][1];
     }
 
     private void bindOverlay() {
@@ -617,6 +686,29 @@ public class RockGui extends Screen {
                 OverUi.sound(1.7f, 0.25f);
                 Config.save();
             }
+            case "menuType" -> {
+                Setting ty = Modules.MENU.get("type");
+                ty.value = ((ty.i() + (button == 1 ? -1 : 1)) % 4 + 4) % 4;
+                OverUi.sound(1.6f, 0.3f);
+                Config.save();
+            }
+            case "wardrobe" -> {
+                Config.save();
+                MinecraftClient.getInstance().setScreen(new CosmeticsScreen());
+            }
+            case "hudedit" -> {
+                Config.save();
+                MinecraftClient.getInstance().setScreen(new HudEditor());
+            }
+            case "menuSettings" -> {
+                if (open[4] == Modules.MENU) {
+                    open[4] = null;
+                    return true;
+                }
+                open[4] = Modules.MENU;
+                setScroll[4] = 0;
+                OverUi.sound(1.25f, 0.3f);
+            }
             case "cfgNew" -> {
                 int n = 1;
                 List<String[]> list = Config.profiles();
@@ -654,7 +746,7 @@ public class RockGui extends Screen {
         for (int p = 0; p < 5; p++) {
             float x = px0 + p * (PW + GAP);
             if (!hit(x, py, PW, PH)) continue;
-            if (p < 4 && open[p] != null) setScroll[p] -= (float) v * 20;
+            if (open[p] != null) setScroll[p] -= (float) v * 20;
             else scrollTo[p] -= (float) v * 24;
         }
         return true;
@@ -727,8 +819,8 @@ public class RockGui extends Screen {
                 searchFocus = false;
                 return true;
             }
-            for (int p = 0; p < 4; p++) if (open[p] != null) {
-                for (int q = 0; q < 4; q++) open[q] = null;
+            for (int p = 0; p < 5; p++) if (open[p] != null) {
+                for (int q = 0; q < 5; q++) open[q] = null;
                 return true;
             }
             close();
@@ -759,7 +851,7 @@ public class RockGui extends Screen {
         search = q == null ? "" : q;
         searchFocus = q != null;
         if (openId != null) for (Module m : Modules.ALL) if (m.id.equals(openId)) {
-            for (int p = 0; p < 4; p++) if (TABS[p] == m.tab()) {
+            for (int p = 0; p < 5; p++) if (m == Modules.MENU ? p == 4 : p < 4 && TABS[p] == m.tab()) {
                 open[p] = m;
                 lastOpen[p] = m;
                 anim.put("swap" + p, 1f);
