@@ -36,6 +36,7 @@ public final class Hud {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
+        QuickHud.dt = dt;
         RECTS.clear();
         if (mc.player == null || mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud()) return;
         if (Modules.WATERMARK.enabled) watermark(ctx, mc);
@@ -51,6 +52,8 @@ public final class Hud {
         }
         HudElements.render(ctx, mc, dt);
         HudPlus.render(ctx, mc);
+        if (Modules.HOTKEYS.enabled) QuickHud.hotkeys(ctx, mc);
+        if (Modules.STAFF.enabled) QuickHud.staff(ctx, mc);
         if (mc.currentScreen instanceof ChatScreen) HudDrag.outline(ctx); // в чате элементы можно тянуть мышью
     }
 
@@ -79,6 +82,10 @@ public final class Hud {
     }
 
     private static void watermark(DrawContext ctx, MinecraftClient mc) {
+        if (QuickHud.on()) {
+            QuickHud.watermark(ctx, mc);
+            return;
+        }
         Module m = Modules.WATERMARK;
         float s = scale(mc, m);
         if (m.i("style") == 4) {

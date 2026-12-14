@@ -108,4 +108,8 @@ public final class Compat {
         mc.getAbuseReportContext().tryShowDraftScreen(mc, mc.currentScreen,
                 () -> mc.disconnect(net.minecraft.client.world.ClientWorld.QUITTING_MULTIPLAYER_TEXT), true);
     }
+    /** Ник игрока из таба. */
+    public static String name(net.minecraft.client.network.PlayerListEntry e) {
+        return e.getProfile().name();
+    }
 }

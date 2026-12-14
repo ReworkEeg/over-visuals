@@ -303,6 +303,13 @@ public final class HudPlus {
             }
         }
         if (rows.isEmpty() && Hud.editing()) rows.add(new Row(new ItemStack(Items.ENDER_PEARL), "Эндер-жемчуг", 0.6f));
+        if (QuickHud.on()) {
+            List<Object[]> q = new ArrayList<>();
+            for (Row r : rows) q.add(new Object[]{r.icon, r.name, r.p,
+                    r.name.equals("Удар") ? (Float) ((1 - r.p) * mc.player.getAttackCooldownProgressPerTick() / 20f) : null});
+            QuickHud.cooldowns(ctx, mc, q);
+            return;
+        }
         float w = 150 * s, row = 24 * s, pad = 7 * s;
         float h = pad * 2 + Math.max(1, rows.size()) * row - 4 * s;
         float[] p = place(mc, m, w, h);
@@ -564,6 +571,10 @@ public final class HudPlus {
             lines.add(new String[]{"Онлайн", String.valueOf(mc.getNetworkHandler().getPlayerList().size())});
         if (m.on("brand") && mc.getNetworkHandler() != null && mc.getNetworkHandler().getBrand() != null)
             lines.add(new String[]{"Ядро", mc.getNetworkHandler().getBrand()});
+        if (QuickHud.on()) {
+            QuickHud.server(ctx, mc, lines);
+            return;
+        }
         Fonts.Atlas f = font(12 * s), b = font(12 * s);
         float tw = 0;
         for (String[] l : lines) tw = Math.max(tw, f.width(l[0]) + 14 * s + b.width(l[1]));

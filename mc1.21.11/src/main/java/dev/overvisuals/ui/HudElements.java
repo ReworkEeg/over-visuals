@@ -99,6 +99,10 @@ public final class HudElements {
     }
 
     private static void potions(DrawContext ctx, MinecraftClient mc) {
+        if (QuickHud.on()) {
+            QuickHud.potions(ctx, mc);
+            return;
+        }
         Module m = Modules.POTIONS;
         float s = Hud.scale(mc, m);
         Fonts.Atlas f = Fonts.get(Math.round(13 * s)), small = Fonts.get(Math.round(11 * s));
@@ -155,7 +159,7 @@ public final class HudElements {
     }
 
     /** Иконка эффекта из атласа игры (mob_effect/<имя>), size - сторона в пикселях экрана. */
-    private static void effectIcon(DrawContext ctx, StatusEffectInstance e, float x, float y, float size) {
+    static void effectIcon(DrawContext ctx, StatusEffectInstance e, float x, float y, float size) {
         // иконки эффектов лежат в своём атласе (textures/mob_effect), а не в атласе интерфейса
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);
@@ -293,6 +297,10 @@ public final class HudElements {
     private static final Map<Module, Float> SLIDE = new HashMap<>();
 
     private static void arrayList(DrawContext ctx, MinecraftClient mc, float dt) {
+        if (QuickHud.on()) {
+            QuickHud.arrayList(ctx, mc);
+            return;
+        }
         Module m = Modules.ARRAY_LIST;
         float s = Hud.scale(mc, m), row = 20 * s, pad = 8 * s;
         Fonts.Atlas f = Fonts.get(Math.round(13 * s));
@@ -370,6 +378,21 @@ public final class HudElements {
             chips.add(new Object[]{0xFFFFB86B, mc.getNetworkHandler().getPlayerList().size() + " онлайн"});
         }
         if (chips.isEmpty()) return;
+        if (QuickHud.on()) {
+            // "60 FPS" -> значение белым + подпись цветом акцента
+            List<String[]> q = new ArrayList<>();
+            for (Object[] c : chips) {
+                String t = (String) c[1];
+                int sp = t.lastIndexOf(' ');
+                String tail = sp > 0 ? t.substring(sp + 1) : "";
+                if (sp > 0 && tail.matches("[A-Za-zА-Яа-яё/]+")) {
+                    String label = switch (tail) { case "FPS" -> "Fps"; case "ms" -> "Ping"; case "б/с" -> "Б/с"; case "онлайн" -> "Онлайн"; default -> tail; };
+                    q.add(new String[]{t.substring(0, sp), label});
+                } else q.add(new String[]{t.replace("  ", " "), ""});
+            }
+            QuickHud.info(ctx, mc, m, q, m.on("attach") ? Hud.RECTS.get(Modules.WATERMARK) : null);
+            return;
+        }
         float ch = 22 * s, gap = 5 * s, padX = 9 * s, dot = 10 * s;
         int firstRow = (chips.size() + 1) / 2;
         float[] widths = new float[chips.size()];

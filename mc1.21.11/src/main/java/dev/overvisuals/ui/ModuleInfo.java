@@ -24,6 +24,8 @@ public final class ModuleInfo {
             Map.entry("damagenumbers", "Вылетающие цифры урона при ударе"),
             Map.entry("blockbreak", "Блоки трескаются и красиво рассыпаются"),
             Map.entry("notifications", "Уведомления о включении функций и событиях"),
+            Map.entry("hotkeys", "Список включённых функций, у которых есть клавиша"),
+            Map.entry("stafflist", "Модераторы и админы сервера онлайн (по префиксу в табе)"),
             Map.entry("cooldowns", "Откаты удара, жемчуга, щита и других предметов"),
             Map.entry("radar", "Круглый радар с игроками и мобами рядом"),
             Map.entry("totems", "Сколько тотемов в инвентаре"),

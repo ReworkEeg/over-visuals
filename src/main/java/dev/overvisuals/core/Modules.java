@@ -99,6 +99,7 @@ public final class Modules {
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1 && Modules.MENU.i("type") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
+            Setting.mode("hud", "Стиль HUD", "Quick", "Over"),
             Setting.hue("hue", "Цвет акцента", 0), sat(0),
             Setting.button("editor", "Открыть редактор HUD", () -> net.minecraft.client.MinecraftClient.getInstance()
                     .setScreen(new dev.overvisuals.ui.HudEditor())),
@@ -502,6 +503,11 @@ public final class Modules {
             Setting.toggle("attack", "Откат удара", true),
             Setting.toggle("items", "Предметы (жемчуг, щит...)", true)));
 
+    public static final Module HOTKEYS = new Module("hotkeys", "Hotkeys", true, with(place(22, 1)));
+
+    public static final Module STAFF = new Module("stafflist", "Staff List", true, with(place(22, 20),
+            Setting.slider("max", "Сколько показывать", 8, 1, 20, 1)));
+
     public static final Module BETTER_NEAR = new Module("betternear", "Better Near", true, with(place(1, 38),
             Setting.slider("range", "Радиус, блоков", 64, 8, 256, 4),
             Setting.slider("max", "Сколько игроков показывать", 5, 1, 12, 1),
@@ -591,6 +597,6 @@ public final class Modules {
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, CROSSHAIR,
             NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
-            NOTIFICATIONS, COOLDOWNS, BETTER_NEAR, RADAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC,
+            NOTIFICATIONS, COOLDOWNS, HOTKEYS, STAFF, BETTER_NEAR, RADAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC,
             FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, AUTO_TOOL, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

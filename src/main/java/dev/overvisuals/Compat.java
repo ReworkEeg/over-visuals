@@ -68,4 +68,8 @@ public final class Compat {
         else if (info != null && info.isRealm()) mc.setScreen(new net.minecraft.client.realms.gui.screen.RealmsMainScreen(t));
         else mc.setScreen(new net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen(t));
     }
+    /** Ник игрока из таба. */
+    public static String name(net.minecraft.client.network.PlayerListEntry e) {
+        return e.getProfile().getName();
+    }
 }

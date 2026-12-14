@@ -38,6 +38,10 @@ public final class Theme {
 
     /** Панель HUD с прозрачностью a. */
     public static void panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, float a) {
+        if (QuickHud.on()) {
+            QuickHud.panel(ctx, x, y, w, h, r, s, a);
+            return;
+        }
         if (glass()) {
             glassPanel(ctx, x, y, w, h, r, s, a, (0.38f + glassAlpha() * 0.55f) * a); // чуть плотнее, чтобы текст HUD читался на светлом небе
             return;
