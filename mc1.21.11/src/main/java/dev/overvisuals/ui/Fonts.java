@@ -27,7 +27,7 @@ public final class Fonts {
         StringBuilder b = new StringBuilder();
         for (char c = 32; c < 127; c++) b.append(c);
         for (char c = 0x0400; c <= 0x045F; c++) b.append(c);
-        b.append("ҐґЄєІіЇї«»—–…•№°❤✓");
+        b.append("ҐґЄєІіЇї«»—–…•№°❤✓·×→←↑↓");
         CHARS = b.toString();
     }
 

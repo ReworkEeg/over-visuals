@@ -1,0 +1,731 @@
+{
+ "version": 3,
+ "watermark": {
+  "enabled": true,
+  "x": 50.0,
+  "y": 1.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "style": 4.0,
+  "title": "Over Visuals",
+  "nick": 1.0,
+  "fps": 1.0,
+  "ping": 1.0,
+  "time": 1.0,
+  "server": 0.0,
+  "music": 1.0,
+  "lyrics": 1.0,
+  "glow": 1.0,
+  "source": ""
+ },
+ "targethud": {
+  "enabled": true,
+  "x": 62.0,
+  "y": 58.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "style": 0.0
+ },
+ "inventory": {
+  "enabled": false,
+  "x": 1.0,
+  "y": 70.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "title": 1.0
+ },
+ "potions": {
+  "enabled": true,
+  "x": 1.0,
+  "y": 30.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "bar": 1.0
+ },
+ "armor": {
+  "enabled": true,
+  "x": 42.0,
+  "y": 82.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "hands": 1.0,
+  "percent": 1.0
+ },
+ "keystrokes": {
+  "enabled": false,
+  "x": 1.0,
+  "y": 45.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "mouse": 1.0,
+  "space": 1.0
+ },
+ "coords": {
+  "enabled": false,
+  "x": 43.2,
+  "y": 39.400000000000006,
+  "size": 100.0,
+  "alpha": 85.0,
+  "nether": 1.0,
+  "facing": 1.0
+ },
+ "arraylist": {
+  "enabled": false,
+  "x": 100.0,
+  "y": 1.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "hue": 210.0,
+  "sat": 60.0
+ },
+ "info": {
+  "enabled": false,
+  "x": 1.0,
+  "y": 6.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "attach": 1.0,
+  "fps": 1.0,
+  "ping": 1.0,
+  "speed": 1.0,
+  "time": 1.0,
+  "coords": 1.0,
+  "online": 0.0
+ },
+ "hitmarker": {
+  "enabled": true,
+  "size": 100.0,
+  "kill": 1.0,
+  "hue": 0.0,
+  "sat": 0.0
+ },
+ "car": {
+  "enabled": false,
+  "mode": 0.0,
+  "enter": 71.0,
+  "car": 0.0,
+  "factory": 1.0,
+  "hue": 0.0,
+  "sat": 80.0,
+  "height": 0.0,
+  "stiff": 55.0,
+  "travel": 12.0,
+  "camber": 0.0,
+  "track": 0.0,
+  "wheel": 100.0,
+  "scale": 100.0,
+  "steering": 1.0
+ },
+ "browser": {
+  "enabled": false
+ },
+ "combo": {
+  "enabled": false,
+  "x": 50.0,
+  "y": 60.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "window": 1.5
+ },
+ "stats": {
+  "enabled": false,
+  "x": 1.0,
+  "y": 55.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "kd": 1.0,
+  "streak": 1.0,
+  "time": 1.0
+ },
+ "lowhp": {
+  "enabled": true,
+  "hp": 3.0,
+  "strength": 70.0,
+  "pulse": 1.0
+ },
+ "menu": {
+  "enabled": true,
+  "style": 1.0,
+  "view": 1.0,
+  "anim": 0.0,
+  "glass": 55.0,
+  "menuScale": 100.0,
+  "hudScale": 100.0,
+  "hue": 275.0,
+  "sat": 55.0,
+  "favs": ""
+ },
+ "targetesp": {
+  "enabled": true,
+  "mode": 1.0,
+  "hue": 285.0,
+  "sat": 70.0,
+  "speed": 1.0,
+  "size": 1.0,
+  "dist": 100.0
+ },
+ "glowaura": {
+  "enabled": false,
+  "hue": 300.0,
+  "sat": 60.0,
+  "radius": 32.0,
+  "power": 100.0,
+  "smoke": 1.0,
+  "smokeamt": 100.0,
+  "smokespeed": 100.0
+ },
+ "killeffect": {
+  "enabled": true,
+  "mode": 0.0,
+  "pieces": 26.0,
+  "speed": 1.0,
+  "volume": 70.0,
+  "mobs": 1.0,
+  "fx": 100.0,
+  "shake": 1.0,
+  "hue": 210.0,
+  "sat": 30.0
+ },
+ "hitsound": {
+  "enabled": false,
+  "sound": 0.0,
+  "kill": 0.0,
+  "volume": 80.0,
+  "pitch": 100.0,
+  "random": 1.0
+ },
+ "deathpoint": {
+  "enabled": false,
+  "clear": 1.0,
+  "hue": 0.0,
+  "sat": 70.0
+ },
+ "items": {
+  "enabled": true,
+  "radius": 24.0,
+  "names": 1.0,
+  "walls": 1.0,
+  "aura": 1.0,
+  "hue": 285.0,
+  "sat": 40.0
+ },
+ "weather": {
+  "enabled": true,
+  "clear": 1.0,
+  "mode": 1.0,
+  "amount": 70.0
+ },
+ "blockoverlay": {
+  "enabled": true,
+  "hue": 285.0,
+  "sat": 50.0,
+  "fill": 15.0,
+  "line": 1.5
+ },
+ "skybox": {
+  "enabled": false,
+  "style": 0.0,
+  "sspeed": 100.0,
+  "sscale": 100.0,
+  "sint": 100.0,
+  "apal": 0.0,
+  "aint": 100.0,
+  "aspeed": 100.0,
+  "astars": 1.0,
+  "anight": 1.0,
+  "aclouds": 0.0,
+  "hue": 270.0,
+  "sat": 60.0,
+  "bright": 70.0,
+  "horizon": 30.0,
+  "nosun": 1.0,
+  "fog": 1.0,
+  "fogdist": 45.0,
+  "fogsky": 35.0
+ },
+ "motionblur": {
+  "enabled": false,
+  "strength": 55.0
+ },
+ "aspect": {
+  "enabled": false,
+  "ratio": 130.0
+ },
+ "trails": {
+  "enabled": true,
+  "mode": 3.0,
+  "hue": 290.0,
+  "sat": 60.0,
+  "life": 1.2,
+  "alpha": 45.0,
+  "interval": 250.0
+ },
+ "particles": {
+  "enabled": false,
+  "mode": 0.0,
+  "text": "Over Visuals",
+  "count": 150.0,
+  "radius": 16.0,
+  "size": 1.0,
+  "speed": 1.0,
+  "hue": 200.0,
+  "sat": 40.0
+ },
+ "hitparticles": {
+  "enabled": true,
+  "mode": 0.0,
+  "count": 24.0,
+  "size": 1.0,
+  "palette": 1.0,
+  "hue": 300.0,
+  "sat": 70.0
+ },
+ "fakeplayer": {
+  "enabled": false,
+  "armor": 1.0,
+  "hp": 20.0,
+  "respawn": 8.0
+ },
+ "fullbright": {
+  "enabled": false
+ },
+ "norender": {
+  "enabled": false,
+  "fire": 1.0,
+  "hurtcam": 1.0,
+  "pumpkin": 1.0,
+  "water": 1.0,
+  "portal": 1.0,
+  "blind": 1.0,
+  "totem": 0.0,
+  "vignette": 1.0,
+  "bossbar": 0.0,
+  "scoreboard": 0.0,
+  "armor": 0.0,
+  "weather": 0.0
+ },
+ "chinahat": {
+  "enabled": true,
+  "hue": 285.0,
+  "sat": 55.0,
+  "size": 100.0,
+  "alpha": 45.0
+ },
+ "viewmodel": {
+  "enabled": false,
+  "x": 0.0,
+  "y": 0.0,
+  "z": 0.0,
+  "rx": 0.0,
+  "ry": 0.0,
+  "rz": 0.0,
+  "scale": 100.0
+ },
+ "swing": {
+  "enabled": true,
+  "mode": 1.0
+ },
+ "items3d": {
+  "enabled": false,
+  "shape": 0.0,
+  "puff": 1.0,
+  "third": 1.0,
+  "ground": 0.0
+ },
+ "custominv": {
+  "enabled": true,
+  "anim": 1.0,
+  "rarity": 1.0,
+  "accent": 1.0,
+  "chests": 1.0,
+  "creative": 1.0,
+  "hotbar": 1.0
+ },
+ "fpsboost": {
+  "enabled": false,
+  "power": 0.0,
+  "texanim": 1.0,
+  "unlock": 1.0,
+  "clouds": 1.0,
+  "entities": 64.0,
+  "items": 32.0,
+  "players": 1.0,
+  "occlusion": 1.0,
+  "blocks": 48.0,
+  "particles": 60.0,
+  "pdist": 32.0,
+  "background": 1.0,
+  "bgfps": 15.0
+ },
+ "clickpearl": {
+  "enabled": false,
+  "key": -102.0,
+  "back": 1.0,
+  "msg": 1.0
+ },
+ "jumpcircles": {
+  "enabled": true,
+  "hue": 295.0,
+  "sat": 60.0,
+  "radius": 1.4,
+  "width": 0.16,
+  "life": 0.9000000000000001
+ },
+ "pet": {
+  "enabled": true,
+  "size": 100.0,
+  "distance": 1.8
+ },
+ "emotes": {
+  "enabled": false,
+  "mode": 0.0,
+  "camera": 1.0,
+  "dist": 5.0,
+  "kill": 0.0,
+  "time": 4.0,
+  "volume": 60.0
+ },
+ "pool": {
+  "enabled": false,
+  "volume": 80.0
+ },
+ "chess": {
+  "enabled": false,
+  "bot": 0.0,
+  "color": 0.0,
+  "hints": 1.0,
+  "volume": 80.0,
+  "hue": 190.0,
+  "sat": 70.0
+ },
+ "zoom": {
+  "enabled": true,
+  "mode": 0.0,
+  "factor": 4.0,
+  "smooth": 1.0
+ },
+ "sprint": {
+  "enabled": true
+ },
+ "cosmetics": {
+  "enabled": true,
+  "head": "",
+  "body": "",
+  "cape": "",
+  "back": "",
+  "neck": "",
+  "wrist": "",
+  "character": "",
+  "pet": "",
+  "weapon_cos": "",
+  "bow": "",
+  "elytra": "",
+  "pulsecos": "",
+  "edits": "",
+  "skin_axe": "",
+  "skin_pickaxe": "",
+  "skin_shovel": "",
+  "skin_hoe": "",
+  "skin_mace": "",
+  "skin_trident": "",
+  "skin_shield": "",
+  "skin_totem": "",
+  "skin_gapple": "",
+  "skin_egapple": "",
+  "skin_crystal": "",
+  "skin_anchor": "",
+  "skin_rod": "",
+  "skin_brush": "",
+  "skin_shears": "",
+  "skin_firework": "",
+  "skin_bow": "",
+  "skin_crossbow": "",
+  "weapon": 0.0
+ },
+ "spin": {
+  "enabled": false,
+  "speed": 360.0,
+  "dir": 0.0
+ },
+ "selfnametag": {
+  "enabled": false,
+  "logo": 1.0
+ },
+ "nameprotect": {
+  "enabled": false,
+  "name": "Player"
+ },
+ "autoeat": {
+  "enabled": false,
+  "hunger": 16.0,
+  "health": 1.0,
+  "hp": 10.0,
+  "gapple": 1.0
+ },
+ "lockslot": {
+  "enabled": false,
+  "all": 0.0,
+  "s1": 0.0,
+  "s2": 0.0,
+  "s3": 0.0,
+  "s4": 0.0,
+  "s5": 0.0,
+  "s6": 0.0,
+  "s7": 0.0,
+  "s8": 0.0,
+  "s9": 0.0
+ },
+ "commandfix": {
+  "enabled": false,
+  "dot": 1.0
+ },
+ "itemphysics": {
+  "enabled": true,
+  "spin": 100.0,
+  "flat": 1.0
+ },
+ "betteranim": {
+  "enabled": true,
+  "inv": 1.0,
+  "slots": 1.0,
+  "pop": 1.0,
+  "hotbar": 1.0,
+  "tab": 1.0,
+  "speed": 100.0
+ },
+ "customtab": {
+  "enabled": true,
+  "heads": 1.0,
+  "ping": 1.0,
+  "headerfooter": 1.0,
+  "rows": 20.0,
+  "y": 13.0,
+  "size": 100.0,
+  "alpha": 85.0
+ },
+ "customscoreboard": {
+  "enabled": true,
+  "x": 100.0,
+  "y": 35.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "scores": 1.0
+ },
+ "crosshair": {
+  "enabled": true,
+  "style": 4.0,
+  "hue": 285.0,
+  "sat": 45.0,
+  "len": 5.0,
+  "gap": 2.5,
+  "thick": 1.5,
+  "outline": 1.0,
+  "dynamic": 1.0,
+  "target": 1.0,
+  "cooldown": 1.0
+ },
+ "nametags": {
+  "enabled": true,
+  "health": 1.0,
+  "armor": 1.0,
+  "ping": 1.0,
+  "dist": 0.0,
+  "mobs": 1.0,
+  "range": 64.0,
+  "mobrange": 32.0,
+  "scale": 100.0,
+  "alpha": 70.0
+ },
+ "shaders": {
+  "enabled": true,
+  "preset": 3.0,
+  "bloom": 60.0,
+  "rays": 85.0,
+  "ao": 65.0,
+  "dof": 15.0,
+  "vibrance": 35.0,
+  "contrast": 15.0,
+  "sharp": 35.0,
+  "vignette": 35.0,
+  "chroma": 5.0,
+  "grain": 5.0,
+  "warm": 20.0
+ },
+ "handshader": {
+  "enabled": true,
+  "mode": 0.0,
+  "hue": 285.0,
+  "sat": 65.0,
+  "power": 55.0,
+  "speed": 100.0
+ },
+ "timechanger": {
+  "enabled": true,
+  "mode": 2.0,
+  "time": 6000.0,
+  "speed": 20.0
+ },
+ "breadcrumbs": {
+  "enabled": false,
+  "hue": 160.0,
+  "sat": 70.0,
+  "length": 300.0,
+  "width": 0.06,
+  "fade": 1.0
+ },
+ "trajectories": {
+  "enabled": false,
+  "hue": 45.0,
+  "sat": 80.0,
+  "bow": 1.0,
+  "pearl": 1.0,
+  "throw": 1.0,
+  "hit": 1.0
+ },
+ "damagenumbers": {
+  "enabled": true,
+  "size": 100.0,
+  "heal": 1.0,
+  "crit": 1.0,
+  "life": 1.2000000000000002
+ },
+ "blockbreak": {
+  "enabled": true,
+  "progress": 1.0,
+  "shatter": 1.0,
+  "pieces": 14.0,
+  "hue": 0.0,
+  "sat": 0.0
+ },
+ "notifications": {
+  "enabled": true,
+  "x": 99.0,
+  "y": 80.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "modules": 1.0,
+  "totem": 1.0,
+  "lowdura": 1.0,
+  "time": 2.5
+ },
+ "cooldowns": {
+  "enabled": true,
+  "x": 60.0,
+  "y": 70.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "attack": 1.0,
+  "items": 1.0
+ },
+ "betternear": {
+  "enabled": true,
+  "x": 1.0,
+  "y": 38.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "range": 64.0,
+  "max": 5.0,
+  "health": 1.0,
+  "arrow": 1.0,
+  "hide": 1.0
+ },
+ "radar": {
+  "enabled": false,
+  "x": 99.0,
+  "y": 22.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "range": 48.0,
+  "players": 1.0,
+  "mobs": 1.0,
+  "animals": 0.0,
+  "names": 1.0
+ },
+ "totems": {
+  "enabled": false,
+  "x": 46.0,
+  "y": 76.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "hide": 0.0
+ },
+ "durability": {
+  "enabled": true,
+  "x": 50.0,
+  "y": 30.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "percent": 15.0,
+  "sound": 1.0
+ },
+ "serverinfo": {
+  "enabled": false,
+  "x": 1.0,
+  "y": 20.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "ip": 1.0,
+  "tps": 1.0,
+  "ping": 1.0,
+  "online": 1.0,
+  "brand": 0.0
+ },
+ "musicplayer": {
+  "enabled": false,
+  "x": 1.0,
+  "y": 80.0,
+  "size": 100.0,
+  "alpha": 85.0,
+  "cover": 1.0,
+  "bar": 1.0,
+  "hide": 1.0
+ },
+ "freelook": {
+  "enabled": true,
+  "key": 342.0,
+  "mode": 0.0,
+  "third": 1.0
+ },
+ "togglesneak": {
+  "enabled": false,
+  "show": 1.0
+ },
+ "autorespawn": {
+  "enabled": false,
+  "delay": 0.5,
+  "coords": 1.0
+ },
+ "autogg": {
+  "enabled": false,
+  "message": "gg",
+  "delay": 1.0,
+  "words": "победил;выиграл;победа;won the game;winner;game over;игра окончена"
+ },
+ "autotool": {
+  "enabled": false,
+  "back": 1.0,
+  "sword": 1.0
+ },
+ "chatplus": {
+  "enabled": true,
+  "time": 1.0,
+  "stack": 1.0,
+  "history": 1.0
+ },
+ "screenshot": {
+  "enabled": true,
+  "key": 301.0,
+  "chat": 1.0,
+  "copy": 1.0,
+  "preview": 1.0
+ },
+ "waypoints": {
+  "enabled": true,
+  "beam": 1.0,
+  "dist": 1.0,
+  "range": 1008.0,
+  "hue": 120.0,
+  "sat": 70.0,
+  "list": ""
+ }
+}

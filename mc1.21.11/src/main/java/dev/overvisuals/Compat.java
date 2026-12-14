@@ -97,4 +97,9 @@ public final class Compat {
     public static net.minecraft.util.math.Vec3d camPos(net.minecraft.client.render.Camera c) {
         return c.getCameraPos();
     }
+
+    /** Скриншот как по F2 (файл в screenshots с датой в имени). */
+    public static void screenshot(net.minecraft.client.MinecraftClient mc, java.util.function.Consumer<net.minecraft.text.Text> done) {
+        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, null, mc.getFramebuffer(), 1, done);
+    }
 }

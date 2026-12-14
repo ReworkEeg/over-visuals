@@ -16,7 +16,8 @@ public final class ModuleInfo {
     private static final Map<String, String> DESC = Map.ofEntries(
             Map.entry("nametags", "Красивые ники над игроками: здоровье, броня, пинг"),
             Map.entry("shaders", "Шейдеры: свечение, лучи солнца, мягкие тени, размытие фона"),
-            Map.entry("handshader", "Руки и предмет в руке с переливом: радуга, хром, галактика"),
+            Map.entry("betternear", "Игроки рядом: лицо, ник, расстояние и направление"),
+            Map.entry("handshader", "Руки и предмет в руке со стилями неба: сияние, волны, звёзды"),
             Map.entry("timechanger", "Своё время суток только у вас"),
             Map.entry("breadcrumbs", "Линия пройденного пути"),
             Map.entry("trajectories", "Куда полетит стрела, жемчуг или трезубец"),

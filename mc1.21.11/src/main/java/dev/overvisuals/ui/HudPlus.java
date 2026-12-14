@@ -45,6 +45,7 @@ public final class HudPlus {
         if (Modules.NAMETAGS.enabled) nametags(ctx, mc);
         if (Modules.WAYPOINTS.enabled) waypointLabels(ctx, mc);
         if (Modules.COOLDOWNS.enabled) cooldowns(ctx, mc);
+        if (Modules.BETTER_NEAR.enabled) betterNear(ctx, mc);
         if (Modules.RADAR.enabled) radar(ctx, mc);
         if (Modules.TOTEMS.enabled) totems(ctx, mc);
         if (Modules.DURABILITY.enabled) durability(ctx, mc);
@@ -81,6 +82,7 @@ public final class HudPlus {
             float[] p = Proj.project(mc, at);
             if (p == null) continue;
             double dist = eye.distanceTo(new Vec3d(w.x(), w.y(), w.z()));
+            if (dist > m.f("range")) continue;
             String d = m.on("dist") ? String.format(Locale.ROOT, "%.0f м", dist) : null;
             float tw = f.width(w.name()), dw = d == null ? 0 : small.width(d) + 8 * s;
             float bw = tw + dw + 24 * s, bh = 20 * s, x = p[0] - bw / 2, y = p[1] - bh / 2;
@@ -104,7 +106,7 @@ public final class HudPlus {
             if (e == mc.player && (mc.options.getPerspective().isFirstPerson() || !Modules.SELF_NAMETAG.enabled)) continue;
             if (!(e instanceof PlayerEntity) && (!m.on("mobs") || !(e instanceof net.minecraft.entity.mob.MobEntity))) continue;
             double d = e.distanceTo(mc.player);
-            if (d > (e instanceof PlayerEntity ? 96 : 32)) continue;
+            if (d > (e instanceof PlayerEntity ? m.f("range") : m.f("mobrange"))) continue;
             list.add(le);
         }
         list.sort((a, b) -> Double.compare(b.squaredDistanceTo(mc.player), a.squaredDistanceTo(mc.player)));
@@ -449,6 +451,100 @@ public final class HudPlus {
         Draw.outline(ctx, p[0], p[1], w, h, 9 * s, Math.max(1, 1.2f * s), Draw.alpha(0xFFFF4A3A, pulse), Draw.alpha(0xFFFF4A3A, pulse * 0.5f));
         HudElements.item(ctx, worst, p[0] + 7 * s, p[1] + 7 * s, s, small);
         Draw.text(ctx, f, t, p[0] + 28 * s, p[1] + (h - f.lineHeight) / 2, Draw.alpha(0xFFFF6A5A, 0.6f + 0.4f * pulse));
+        Draw.end(ctx);
+    }
+
+    // ===================== Better Near =====================
+    private static final Map<java.util.UUID, Float> NEAR_ANIM = new HashMap<>();
+
+    private static void betterNear(DrawContext ctx, MinecraftClient mc) {
+        Module m = Modules.BETTER_NEAR;
+        float s = Hud.scale(mc, m);
+        float delta = Compat.tickDelta();
+        Vec3d me = mc.player.getLerpedPos(delta);
+        List<net.minecraft.client.network.AbstractClientPlayerEntity> list = new ArrayList<>();
+        for (var pl : mc.world.getPlayers()) {
+            if (pl == mc.player || !pl.isAlive() || pl.isSpectator()) continue;
+            if (pl.getLerpedPos(delta).distanceTo(me) > m.f("range")) continue;
+            list.add(pl);
+        }
+        list.sort((a, c) -> Double.compare(a.squaredDistanceTo(mc.player), c.squaredDistanceTo(mc.player)));
+        int max = m.i("max");
+        if (list.size() > max) list = list.subList(0, max);
+        boolean editing = Hud.editing();
+        if (list.isEmpty() && m.on("hide") && !editing) return;
+        Fonts.Atlas title = font(12.5f * s), f = font(12 * s), small = font(10 * s);
+        float pad = 8 * s, head = 22 * s, row = (m.on("health") ? 26 : 22) * s;
+        float w = 168 * s;
+        for (var pl : list) w = Math.max(w, 40 * s + f.width(pl.getName().getString()) + 64 * s);
+        float h = head + pad + Math.max(1, list.size()) * row;
+        float[] p = place(mc, m, w, h);
+        float a = m.f("alpha") / 100f;
+        int accent = Theme.accent() | 0xFF000000;
+        Draw.begin(ctx);
+        Hud.panel(ctx, p[0], p[1], w, h, 10 * s, s, a);
+        // заголовок: иконка-радар, надпись и счётчик
+        float hx = p[0] + pad, hy = p[1] + 7 * s;
+        Draw.circle(ctx, hx + 5 * s, hy + 6 * s, 5 * s, Draw.alpha(accent, 0.25f));
+        Draw.circle(ctx, hx + 5 * s, hy + 6 * s, 2.2f * s, accent);
+        Draw.text(ctx, title, "Рядом", hx + 15 * s, hy, WHITE);
+        String cnt = String.valueOf(list.size());
+        float cw = small.width(cnt) + 10 * s;
+        Draw.round(ctx, p[0] + w - pad - cw, hy - s, cw, 14 * s, 7 * s, Draw.alpha(accent, 0.22f));
+        Draw.text(ctx, small, cnt, p[0] + w - pad - cw + 5 * s, hy + 0.5f * s, WHITE);
+        Draw.round(ctx, p[0] + pad, p[1] + head, w - pad * 2, Math.max(0.5f, 0.6f * s), 0.3f * s, Draw.alpha(0xFFFFFFFF, 0.07f));
+        if (list.isEmpty()) {
+            Draw.text(ctx, f, "Никого рядом", p[0] + pad, p[1] + head + pad, GREY);
+            Draw.end(ctx);
+            return;
+        }
+        float camYaw = mc.player.getYaw(delta);
+        Set<java.util.UUID> seen = new HashSet<>();
+        for (int i = 0; i < list.size(); i++) {
+            var pl = list.get(i);
+            seen.add(pl.getUuid());
+            float k = NEAR_ANIM.merge(pl.getUuid(), 0f, (o, n) -> o);
+            k = Math.min(1, k + dt * 5);
+            NEAR_ANIM.put(pl.getUuid(), k);
+            float ry = p[1] + head + pad * 0.6f + i * row;
+            float ox = (1 - k) * -12 * s;
+            Draw.fade = k;
+            float fx = p[0] + pad + 9 * s + ox, fy = ry + row / 2 - 1 * s;
+            Draw.circle(ctx, fx, fy, 10 * s, Draw.alpha(accent, 0.35f));
+            Draw.face(ctx, Compat.skin(pl), fx, fy, 8.5f * s);
+            double dist = pl.getLerpedPos(delta).distanceTo(me);
+            int dc = dist < 8 ? 0xFFFF5A5A : dist < 24 ? 0xFFFFC93A : 0xFF5BE37D;
+            String name = pl.getName().getString();
+            float nx = fx + 15 * s;
+            Draw.text(ctx, f, name, nx, ry + (m.on("health") ? 3 : 5) * s, WHITE);
+            String ds = String.format(Locale.ROOT, "%.0f м", dist);
+            float rx = p[0] + w - pad + ox;
+            if (m.on("arrow")) {
+                // направление на игрока относительно взгляда
+                Vec3d d = pl.getLerpedPos(delta).subtract(me);
+                double ang = Math.toRadians(Math.toDegrees(Math.atan2(d.z, d.x)) - 90 - camYaw);
+                float ax = rx - 6 * s, ay = fy;
+                float sx = (float) Math.sin(ang), sy = (float) -Math.cos(ang);
+                float tipX = ax + sx * 5.5f * s, tipY = ay + sy * 5.5f * s;
+                float bx = ax - sx * 3.5f * s, by = ay - sy * 3.5f * s;
+                Draw.line(ctx, bx, by, tipX, tipY, 1.6f * s, dc);
+                Draw.line(ctx, tipX, tipY, tipX - (sx * 3 - sy * 2.4f) * s, tipY - (sy * 3 + sx * 2.4f) * s, 1.6f * s, dc);
+                Draw.line(ctx, tipX, tipY, tipX - (sx * 3 + sy * 2.4f) * s, tipY - (sy * 3 - sx * 2.4f) * s, 1.6f * s, dc);
+                rx -= 17 * s;
+            }
+            float dw = small.width(ds) + 10 * s;
+            Draw.round(ctx, rx - dw, fy - 7 * s, dw, 14 * s, 7 * s, Draw.alpha(dc, 0.16f));
+            Draw.text(ctx, small, ds, rx - dw + 5 * s, fy - 6 * s, dc);
+            if (m.on("health")) {
+                float hp = pl.getHealth() + pl.getAbsorptionAmount(), mx = Math.max(1, pl.getMaxHealth());
+                float bw = rx - dw - 6 * s - nx, by = ry + 18 * s;
+                Draw.round(ctx, nx, by, bw, 2.5f * s, 1.25f * s, 0x30FFFFFF);
+                Draw.round(ctx, nx, by, Math.max(s, bw * Math.min(1, hp / mx)), 2.5f * s, 1.25f * s,
+                        Draw.lerpColor(0xFFFF5A5A, 0xFF5BE37D, Math.min(1, hp / mx)));
+            }
+            Draw.fade = 1;
+        }
+        NEAR_ANIM.keySet().retainAll(seen);
         Draw.end(ctx);
     }
 

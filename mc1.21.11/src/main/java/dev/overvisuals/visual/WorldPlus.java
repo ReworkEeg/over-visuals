@@ -323,6 +323,7 @@ public final class WorldPlus {
         for (Waypoint w : here(mc)) {
             Vec3d base = new Vec3d(w.x, w.y, w.z);
             double dist = eye.distanceTo(base);
+            if (dist > m.f("range")) continue;
             if (m.on("beam")) Fx.lightColumn(base, 80, 0.5, color, 0.4f * (float) Math.min(1, 0.4 + dist / 40), clock);
             Mesh.glowRing(base.add(0, 0.05, 0), 0.6 + 0.06 * Math.sin(clock * 3), 0.07, color, 0.8f);
         }

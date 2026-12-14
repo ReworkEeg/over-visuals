@@ -241,7 +241,7 @@ public final class PlayerPlus {
     }
 
     // ===================== Screenshot+ =====================
-    private static boolean shotKeyWas;
+    private static boolean shotKeyWas, bindWas;
     private static long shotWatch, shotSince;
     public static volatile File shot;
     public static volatile long shotAt;
@@ -256,6 +256,21 @@ public final class PlayerPlus {
             shotSince = now - 1000;
         }
         shotKeyWas = d;
+        // своя клавиша скриншота (не в чате и не при вводе текста)
+        boolean bd = Modules.SCREENSHOT.get("key").down()
+                && !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen);
+        if (bd && !bindWas) {
+            shotWatch = now + 4000;
+            shotSince = now - 1000;
+            try {
+                dev.overvisuals.Compat.screenshot(mc, msg -> {
+                    if (Modules.SCREENSHOT.on("chat")) mc.execute(() -> mc.inGameHud.getChatHud().addMessage(msg));
+                });
+            } catch (Throwable e) {
+                System.err.println("[Over Visuals] Скриншот не удался: " + e);
+            }
+        }
+        bindWas = bd;
         if (shotWatch == 0 || now % 250 > 60) return;
         if (now > shotWatch) {
             shotWatch = 0;

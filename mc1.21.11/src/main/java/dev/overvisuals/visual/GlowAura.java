@@ -213,7 +213,7 @@ public final class GlowAura {
         try {
             var gpu = RenderSystem.getDevice();
             if (handUbo == null) handUbo = gpu.createBuffer(() -> "Over Visuals hand", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 32);
-            int c = m.i("mode") == 1 ? dev.overvisuals.ui.Theme.accent() : m.color();
+            int c = m.color();
             float h = Math.max(1, mc.getWindow().getFramebufferHeight());
             CommandEncoder enc = gpu.createCommandEncoder();
             try (MemoryStack st = MemoryStack.stackPush()) {

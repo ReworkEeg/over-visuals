@@ -42,15 +42,20 @@ public final class Theme {
             glassPanel(ctx, x, y, w, h, r, s, a, (0.38f + glassAlpha() * 0.55f) * a); // чуть плотнее, чтобы текст HUD читался на светлом небе
             return;
         }
-        for (int i = 4; i >= 1; i--) {
-            float e = i * 3 * s;
-            Draw.round(ctx, x - e, y - e + 2 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.07f));
+        // мягкая тень
+        for (int i = 5; i >= 1; i--) {
+            float e = i * 2.6f * s;
+            Draw.round(ctx, x - e, y - e + 3 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.06f));
         }
-        Draw.round(ctx, x - s, y - s, w + 2 * s, h + 2 * s, r + s, Draw.alpha(0xFF2E2E34, a));
-        Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF0B0B0C, a));
-        for (int i = 0; i < 5; i++) {
-            Draw.round(ctx, x + s, y + s, w - 2 * s, Math.max(r * 2, h * (0.55f - i * 0.09f)), r, Draw.alpha(0xFFFFFFFF, a * 0.014f));
-        }
+        int ac = accent();
+        // фон: градиент сверху вниз с лёгким оттенком акцента
+        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(Draw.lerpColor(0xFF17171C, ac, 0.07f), a), Draw.alpha(0xFF0A0A0D, a));
+        // обводка: светлее сверху, с акцентом, и почти невидимая снизу
+        Draw.outline(ctx, x, y, w, h, r, Math.max(1f, s), Draw.alpha(Draw.lerpColor(0xFF3A3A44, ac, 0.35f), a * 0.95f),
+                Draw.alpha(0xFF1C1C22, a * 0.8f));
+        // стеклянный блик в верхней части
+        Draw.gradient(ctx, x + s, y + s, w - 2 * s, Math.min(h - 2 * s, Math.max(r * 2, h * 0.5f)), Math.max(0.5f, r - s),
+                Draw.alpha(0xFFFFFFFF, a * 0.06f), Draw.alpha(0xFFFFFFFF, 0f));
     }
 
     /**

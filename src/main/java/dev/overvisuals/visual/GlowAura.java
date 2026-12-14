@@ -213,7 +213,7 @@ public final class GlowAura {
             ShaderProgram p = RenderSystem.setShader(HAND);
             if (p == null) throw new IllegalStateException("нет шейдера ov_hand");
             RenderSystem.setShaderTexture(0, mask.getColorAttachment());
-            int c = m.i("mode") == 1 ? dev.overvisuals.ui.Theme.accent() : m.color();
+            int c = m.color();
             set(p, "Tint", ((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, m.i("mode"));
             float h = Math.max(1, mc.getWindow().getFramebufferHeight());
             set(p, "Params", m.f("power") / 100f, (System.nanoTime() - START) / 1e9f % 3600f * m.f("speed") / 100f,

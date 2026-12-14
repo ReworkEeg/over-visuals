@@ -431,6 +431,8 @@ public final class Modules {
             Setting.toggle("ping", "Пинг", true),
             Setting.toggle("dist", "Расстояние", false),
             Setting.toggle("mobs", "У мобов", false),
+            Setting.slider("range", "Дальность показа ников, блоков", 64, 8, 256, 4),
+            Setting.slider("mobrange", "Дальность для мобов, блоков", 32, 8, 128, 4).when(() -> Modules.NAMETAGS.on("mobs")),
             Setting.slider("scale", "Размер, %", 100, 50, 200, 5),
             Setting.slider("alpha", "Непрозрачность фона, %", 70, 10, 100, 5));
 
@@ -449,8 +451,8 @@ public final class Modules {
             Setting.slider("warm", "Тёплый свет, %", 15, -50, 60, 5).when(() -> Modules.SHADERS.i("preset") == 3));
 
     public static final Module HAND_SHADER = new Module("handshader", "Hand Shader", false,
-            Setting.mode("mode", "Эффект", "Радуга", "Цвет темы", "Галактика", "Хром", "Голограмма", "Огонь"),
-            Setting.hue("hue", "Цвет", 200).when(() -> Modules.HAND_SHADER.i("mode") == 4), sat(80),
+            Setting.mode("mode", "Стиль неба", "Полярное сияние", "Световые волны", "Каустика", "Облака", "Матрица", "Звёздное поле", "Тьма"),
+            Setting.hue("hue", "Цвет", 270), sat(65),
             Setting.slider("power", "Сила, %", 70, 10, 100, 5),
             Setting.slider("speed", "Скорость, %", 100, 0, 300, 10));
 
@@ -494,6 +496,13 @@ public final class Modules {
     public static final Module COOLDOWNS = new Module("cooldowns", "Cooldowns", true, with(place(60, 70),
             Setting.toggle("attack", "Откат удара", true),
             Setting.toggle("items", "Предметы (жемчуг, щит...)", true)));
+
+    public static final Module BETTER_NEAR = new Module("betternear", "Better Near", true, with(place(1, 38),
+            Setting.slider("range", "Радиус, блоков", 64, 8, 256, 4),
+            Setting.slider("max", "Сколько игроков показывать", 5, 1, 12, 1),
+            Setting.toggle("health", "Полоска здоровья", true),
+            Setting.toggle("arrow", "Стрелка направления", true),
+            Setting.toggle("hide", "Прятать, когда никого нет", true)));
 
     public static final Module RADAR = new Module("radar", "Radar", true, with(place(99, 22),
             Setting.slider("range", "Радиус, блоков", 48, 16, 128, 8),
@@ -548,6 +557,8 @@ public final class Modules {
             Setting.toggle("history", "Длинная история (1000)", true)).asMisc();
 
     public static final Module SCREENSHOT = new Module("screenshot", "Screenshot+", false,
+            Setting.bind("key", "Клавиша скриншота", 301),
+            Setting.toggle("chat", "Сообщение в чате", true),
             Setting.toggle("copy", "Копировать в буфер обмена", true),
             Setting.toggle("preview", "Превью на экране", true)).asMisc();
 
@@ -556,6 +567,7 @@ public final class Modules {
             Setting.button("clear", "Удалить все точки этого мира", () -> dev.overvisuals.visual.WorldPlus.clearWaypoints()),
             Setting.toggle("beam", "Луч в небо", true),
             Setting.toggle("dist", "Расстояние", true),
+            Setting.slider("range", "Дальность показа меток, блоков", 1000, 16, 5000, 16),
             Setting.hue("hue", "Цвет", 120), sat(70),
             Setting.text("list", "Точки", "").hide()).asMisc();
 
@@ -574,6 +586,6 @@ public final class Modules {
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, CROSSHAIR,
             NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
-            NOTIFICATIONS, COOLDOWNS, RADAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC,
+            NOTIFICATIONS, COOLDOWNS, BETTER_NEAR, RADAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC,
             FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, AUTO_TOOL, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

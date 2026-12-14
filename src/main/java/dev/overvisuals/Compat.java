@@ -46,4 +46,13 @@ public final class Compat {
     public static net.minecraft.client.texture.NativeImageBackedTexture texture(net.minecraft.client.texture.NativeImage img) {
         return new net.minecraft.client.texture.NativeImageBackedTexture(img);
     }
+
+    /** Скриншот как по F2 (файл в screenshots с датой в имени). */
+    public static void screenshot(net.minecraft.client.MinecraftClient mc, java.util.function.Consumer<net.minecraft.text.Text> done) {
+        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, null, mc.getFramebuffer(), done);
+    }
+
+    public static Identifier skin(net.minecraft.client.network.AbstractClientPlayerEntity p) {
+        return p.getSkinTextures().texture();
+    }
 }
