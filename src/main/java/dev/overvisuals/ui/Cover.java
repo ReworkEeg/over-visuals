@@ -64,6 +64,54 @@ final class Cover {
         return path;
     }
 
+    private static final Pattern VIDEO = Pattern.compile("\"videoId\"\\s*:\\s*\"([A-Za-z0-9_-]{11})\"");
+
+    /**
+     * Обложка видео YouTube: первое видео в поиске YouTube по названию и каналу, его превью (16:9, остров обрежет до квадрата).
+     * Путь к картинке или null.
+     */
+    static String youtube(String title, String channel, int slot) throws Exception {
+        String t = title == null ? "" : title.replaceAll("\\s*[-|–—]\\s*YouTube( Music)?\\s*$", "").trim();
+        if (t.isEmpty()) return null;
+        String key = "yt|" + channel + "|" + t;
+        synchronized (CACHE) {
+            if (CACHE.containsKey(key)) return CACHE.get(key);
+        }
+        String q = t + (channel == null || channel.isBlank() ? "" : " " + channel);
+        HttpResponse<String> r = client().send(HttpRequest.newBuilder(URI.create("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, StandardCharsets.UTF_8)))
+                .timeout(Duration.ofSeconds(8)).header("User-Agent", "Mozilla/5.0").header("Accept-Language", "ru,en;q=0.8")
+                .header("Cookie", "CONSENT=YES+1").build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        String path = null;
+        if (r.statusCode() == 200) {
+            Matcher m = VIDEO.matcher(r.body());
+            if (m.find()) {
+                String id = m.group(1);
+                File f = new File(System.getProperty("java.io.tmpdir"), "ov_cover_yt_" + slot + ".jpg");
+                // hq720 - без чёрных полос; у старых видео его нет - тогда mqdefault
+                for (String name : new String[]{"hq720.jpg", "mqdefault.jpg"}) {
+                    HttpResponse<java.nio.file.Path> img = client().send(HttpRequest.newBuilder(URI.create("https://i.ytimg.com/vi/" + id + "/" + name))
+                            .timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofFile(f.toPath()));
+                    if (img.statusCode() == 200 && f.length() > 0) {
+                        path = f.getAbsolutePath();
+                        break;
+                    }
+                }
+            }
+        }
+        synchronized (CACHE) {
+            CACHE.put(key, path);
+        }
+        return path;
+    }
+
+    /** Источник - браузер (YouTube и другие сайты с видео). */
+    static boolean browser(String source) {
+        String s = source == null ? "" : source.toLowerCase(java.util.Locale.ROOT);
+        for (String b : new String[]{"chrome", "msedge", "firefox", "opera", "yandex", "brave", "vivaldi", "browser"})
+            if (s.contains(b)) return true;
+        return false;
+    }
+
     private static String art(String url) throws Exception {
         HttpResponse<String> r = client().send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(8))
                 .header("User-Agent", "OverVisuals").build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));

@@ -221,8 +221,6 @@ public final class HudPlus {
         for (Module m : Modules.ALL) {
             Boolean was = STATES.put(m, m.enabled);
             if (was == null || was == m.enabled || m.hidden || m == Modules.MENU || m == Modules.NOTIFICATIONS) continue;
-            if (n.enabled && n.on("modules"))
-                push(m.name, m.enabled ? "Включено" : "Выключено", m.enabled ? 0xFF5BE37D : 0xFFFF5A5A);
         }
         // тотем сработал: был в руке, исчез, а игрок жив
         // (только при получении урона и уменьшении общего числа тотемов — не при смене предмета в руке)

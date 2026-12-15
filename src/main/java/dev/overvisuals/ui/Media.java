@@ -166,10 +166,16 @@ public final class Media {
         String key = artist + "|" + title;
         if (key.equals(looked) || System.currentTimeMillis() - trackAt < 400) return;
         looked = key;
-        String t = title, a = artist;
+        String t = title, a = artist, src = source;
         Thread th = new Thread(() -> {
             try {
-                String path = Cover.find(t, a, ++netN % 2);
+                int slot = ++netN % 2;
+                String path = null;
+                // видео в браузере (YouTube): превью самого видео, иначе - поиск обложки по названию
+                if (Cover.browser(src) || t.toLowerCase(java.util.Locale.ROOT).contains("youtube")) {
+                    try { path = Cover.youtube(t, a, slot); } catch (Throwable ignored) { }
+                }
+                if (path == null) path = Cover.find(t, a, slot);
                 if (path != null && cover.isEmpty() && (artist + "|" + title).equals(key)) setCover(path);
             } catch (Throwable ignored) { }
         }, "Over Visuals cover");

@@ -39,6 +39,8 @@ public final class Config {
                     // v3: чёрно-белая тема по умолчанию - старый цвет акцента сбрасываем
                     int ver = root.has("version") ? root.get("version").getAsInt() : 0;
                     if (ver < 3 && m == Modules.MENU && (s.id.equals("sat") || s.id.equals("hue"))) continue;
+                    // v4: HUD непрозрачный по умолчанию - старую прозрачность элементов сбрасываем
+                    if (ver < 4 && m.hud && s.id.equals("alpha")) continue;
                     if (s.type == Setting.Type.TEXT) s.text = o.get(s.id).getAsString();
                     else if (m == Modules.TARGET_HUD && s.id.equals("style") && o.get(s.id).getAsDouble() >= 2) s.set(0); // вид «Голограмма» убран - возвращаем компактный
                     else s.set(o.get(s.id).getAsDouble());
@@ -134,7 +136,7 @@ public final class Config {
 
     private static JsonObject toJson() {
         JsonObject root = new JsonObject();
-        root.addProperty("version", 3);
+        root.addProperty("version", 4);
         for (Module m : Modules.ALL) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);

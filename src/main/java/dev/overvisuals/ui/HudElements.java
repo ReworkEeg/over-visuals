@@ -28,6 +28,7 @@ public final class HudElements {
         if (Modules.ARMOR.enabled) armor(ctx, mc);
         if (Modules.KEYSTROKES.enabled) keystrokes(ctx, mc, dt);
         if (Modules.COORDS.enabled) coords(ctx, mc);
+        if (Modules.ARRAY_LIST.enabled) arrayList(ctx, mc, dt);
         if (Modules.INFO.enabled) info(ctx, mc);
         if (Modules.HITMARKER.enabled) hitmarker(ctx, mc, dt);
         if (Modules.LOW_HP.enabled) lowHp(ctx, mc);
@@ -295,6 +296,49 @@ public final class HudElements {
         Draw.end(ctx);
     }
 
+    // ---------------- ArrayList ----------------
+    private static final Map<Module, Float> SLIDE = new HashMap<>();
+
+    private static void arrayList(DrawContext ctx, MinecraftClient mc, float dt) {
+        if (QuickHud.on()) {
+            QuickHud.arrayList(ctx, mc);
+            return;
+        }
+        Module m = Modules.ARRAY_LIST;
+        float s = Hud.scale(mc, m), row = 20 * s, pad = 8 * s;
+        Fonts.Atlas f = Fonts.get(Math.round(13 * s));
+        List<Module> list = new ArrayList<>();
+        for (Module mod : Modules.ALL) {
+            if (mod == Modules.MENU || mod == m || mod.hidden) continue;
+            float v = SLIDE.getOrDefault(mod, 0f);
+            v += ((mod.enabled ? 1f : 0f) - v) * Math.min(1f, dt * 12f);
+            SLIDE.put(mod, v);
+            if (v > 0.02f) list.add(mod);
+        }
+        list.sort((a, b) -> Integer.compare(f.width(b.name), f.width(a.name)));
+        float maxW = 0;
+        for (Module mod : list) maxW = Math.max(maxW, f.width(mod.name));
+        if (list.isEmpty()) maxW = f.width("ArrayList");
+        float w = maxW + pad * 2 + 4 * s, h = Math.max(1, list.size()) * row;
+        float[] p = place(mc, m, w, h);
+        float x = p[0], y = p[1], a = m.f("alpha") / 100f;
+        // прижимаемся к той стороне экрана, к которой ближе
+        boolean right = x + w / 2 > mc.getWindow().getFramebufferWidth() / 2f;
+        Draw.begin(ctx);
+        float ry = y;
+        for (Module mod : list) {
+            float v = SLIDE.get(mod), e = 1 - (1 - v) * (1 - v);
+            float tw = f.width(mod.name) + pad * 2;
+            float rx = right ? x + w - tw + (1 - e) * tw : x - (1 - e) * tw;
+            Draw.fade = e;
+            Hud.panel(ctx, rx, ry, tw, row * e, 5 * s, s * 0.5f, a);
+            Draw.round(ctx, right ? rx + tw - 3 * s : rx, ry + 3 * s, 3 * s, row * e - 6 * s, 1.5f * s, m.color());
+            Draw.text(ctx, f, mod.name, rx + pad, ry + (row * e - f.lineHeight) / 2f, WHITE);
+            Draw.fade = 1f;
+            ry += row * e;
+        }
+        Draw.end(ctx);
+    }
 
     // ---------------- Info ----------------
     private static double lastX, lastZ;

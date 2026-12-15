@@ -223,7 +223,7 @@ public final class Island {
         float a = Math.max(0.35f, Math.min(1f, alpha));
         if (glow) for (int i = 4; i >= 1; i--)
             Draw.round(ctx, x - i * 2 * s, y - i * 2 * s + s, w + i * 4 * s, h + i * 4 * s, r + i * 2 * s, Draw.alpha(0xFF000000, 0.09f * a));
-        Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF050506, 0.97f * a));
+        Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF050506, a));
         Draw.outline(ctx, x, y, w, h, r, 1 * s, Draw.alpha(WHITE, 0.13f * a), Draw.alpha(WHITE, 0.04f * a));
     }
 

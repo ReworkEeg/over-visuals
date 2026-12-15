@@ -16,7 +16,7 @@ public final class Modules {
         return new Setting[]{Setting.slider("x", "Позиция X, %", x, 0, 100, 0.1),
                 Setting.slider("y", "Позиция Y, %", y, 0, 100, 0.1),
                 Setting.slider("size", "Размер", 100, 50, 200, 5),
-                Setting.slider("alpha", "Непрозрачность", 85, 20, 100, 5)};
+                Setting.slider("alpha", "Непрозрачность", 100, 20, 100, 5)};
     }
 
     private static Setting[] with(Setting[] a, Setting... b) {
@@ -58,6 +58,9 @@ public final class Modules {
     public static final Module COORDS = new Module("coords", "Coordinates", true, with(place(1, 92),
             Setting.toggle("nether", "Координаты в Аду/мире", true),
             Setting.toggle("facing", "Направление", true)));
+
+    public static final Module ARRAY_LIST = new Module("arraylist", "ArrayList", true, with(place(100, 1),
+            Setting.hue("hue", "Цвет полоски", 210), sat(60)));
 
     public static final Module INFO = new Module("info", "Info", true, with(place(1, 6),
             Setting.toggle("attach", "Рядом с Watermark", true),
@@ -359,7 +362,7 @@ public final class Modules {
             Setting.slider("rows", "Строк в колонке", 20, 5, 40, 1),
             Setting.slider("y", "Отступ сверху, %", 13, 0, 40, 0.5),
             Setting.slider("size", "Размер", 100, 50, 200, 5),
-            Setting.slider("alpha", "Непрозрачность", 85, 20, 100, 5));
+            Setting.slider("alpha", "Непрозрачность", 100, 20, 100, 5));
 
     public static final Module CUSTOM_SCOREBOARD = new Module("customscoreboard", "Custom Scoreboard", true, with(place(100, 35),
             Setting.toggle("scores", "Показывать очки", true)));
@@ -468,7 +471,6 @@ public final class Modules {
             Setting.hue("hue", "Цвет заливки", 0), sat(0));
 
     public static final Module NOTIFICATIONS = new Module("notifications", "Notifications", true, with(place(99, 80),
-            Setting.toggle("modules", "Вкл/выкл функций", true),
             Setting.toggle("totem", "Тотем сработал", true),
             Setting.toggle("lowdura", "Броня ломается", true),
             Setting.slider("time", "Показывать, сек", 2.5, 1, 6, 0.5)));
@@ -546,7 +548,7 @@ public final class Modules {
     }
 
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
-            INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
+            ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
