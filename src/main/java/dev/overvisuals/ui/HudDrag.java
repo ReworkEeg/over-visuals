@@ -34,7 +34,8 @@ public final class HudDrag {
         float mx = (float) mouseX * gs(), my = (float) mouseY * gs();
         Module m = at(mx, my);
         if (m == null) return false;
-        float[] r = Hud.RECTS.get(m);
+        float[] r = rect(m);
+        if (r == null || mx < r[0] || my < r[1] || mx > r[0] + r[2] || my > r[1] + r[3]) return false;
         if (m == dev.overvisuals.core.Modules.INFO && m.on("attach")) {
             m.get("attach").value = 0;
             m.get("x").value = r[0] / MinecraftClient.getInstance().getWindow().getFramebufferWidth() * 100;
@@ -48,7 +49,7 @@ public final class HudDrag {
 
     public static boolean drag(double mouseX, double mouseY) {
         if (dragging == null) return false;
-        float[] r = Hud.RECTS.get(dragging);
+        float[] r = rect(dragging);
         if (r == null) return true;
         MinecraftClient mc = MinecraftClient.getInstance();
         float pw = mc.getWindow().getFramebufferWidth(), ph = mc.getWindow().getFramebufferHeight();
@@ -64,7 +65,15 @@ public final class HudDrag {
         if (ph - r[3] - y < snap) y = ph - r[3];
         set(dragging.get("x"), x / pw * 100);
         set(dragging.get("y"), y / ph * 100);
+        // остров по центру экрана остаётся ровно по центру, даже когда меняется его ширина
+        if (dragging == dev.overvisuals.core.Modules.WATERMARK && Math.abs(x + r[2] / 2 - pw / 2) < snap) dragging.get("x").value = 50;
         return true;
+    }
+
+    /** У острова тянем только сам остров, без раскрытой под ним панели. */
+    private static float[] rect(Module m) {
+        if (m == dev.overvisuals.core.Modules.WATERMARK) return Island.rect();
+        return Hud.RECTS.get(m);
     }
 
     private static void set(Setting st, double v) {

@@ -679,8 +679,12 @@ public final class Island {
             return true;
         }
         listOpen = false;
-        return onPanel || onIsland;
+        // по самому острову ЛКМ не занимаем: его тянут мышью (HudDrag)
+        return onPanel && !onIsland;
     }
+
+    /** Прямоугольник самого острова (без раскрытой панели) - для перетаскивания. */
+    public static float[] rect() { return iw > 0 ? new float[]{ix, iy, iw, ih} : null; }
 
     private static void marquee(DrawContext ctx, MinecraftClient mc, Fonts.Atlas f, String text, float x, float y, float avail, int color,
                                 long elapsed) {

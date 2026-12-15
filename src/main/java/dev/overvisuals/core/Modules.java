@@ -502,6 +502,11 @@ public final class Modules {
             Setting.toggle("online", "Онлайн", true),
             Setting.toggle("brand", "Ядро сервера", false)));
 
+    public static final Module MUSIC = new Module("musicplayer", "Music Player", true, with(place(1, 62),
+            Setting.toggle("cover", "Обложка", true),
+            Setting.toggle("bar", "Полоса прогресса", true),
+            Setting.toggle("hide", "Скрывать без музыки", true)));
+
     public static final Module FREELOOK = new Module("freelook", "Freelook", false,
             Setting.bind("key", "Клавиша (удерживать)", org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT),
             Setting.mode("mode", "Режим", "Удерживать", "Нажать - вкл/выкл"),
@@ -542,6 +547,7 @@ public final class Modules {
     static {
         SELF_NAMETAG.enabled = true; // включено по умолчанию, пока не выключите
         MENU.enabled = true;
+        MUSIC.enabled = true;
         BETTER_ANIM.enabled = true;
         CUSTOM_TAB.enabled = true;
         CUSTOM_SCOREBOARD.enabled = true;
@@ -552,5 +558,5 @@ public final class Modules {
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
-            NOTIFICATIONS, COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
+            NOTIFICATIONS, COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

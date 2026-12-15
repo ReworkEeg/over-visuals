@@ -49,6 +49,7 @@ public final class HudPlus {
         if (Modules.TOTEMS.enabled) totems(ctx, mc);
         if (Modules.DURABILITY.enabled) durability(ctx, mc);
         if (Modules.SERVER_INFO.enabled) serverInfo(ctx, mc);
+        if (Modules.MUSIC.enabled) music(ctx, mc);
         if (PlayerPlus.sneakShown()) sneak(ctx, mc);
         if (Modules.NOTIFICATIONS.enabled) notifications(ctx, mc);
         if (Modules.SCREENSHOT.enabled && Modules.SCREENSHOT.on("preview")) preview(ctx, mc);
@@ -536,6 +537,56 @@ public final class HudPlus {
         Draw.end(ctx);
     }
 
+
+    // ===================== Music Player =====================
+    private static void music(DrawContext ctx, MinecraftClient mc) {
+        Module m = Modules.MUSIC;
+        Media.poll();
+        float s = Hud.scale(mc, m);
+        boolean has = !Media.title.isEmpty();
+        float w = 230 * s, h = 64 * s;
+        float[] p = place(mc, m, w, h);
+        if (!has && m.on("hide") && !Hud.editing()) return;
+        String title = has ? Media.title : "Ничего не играет";
+        String artist = has ? Media.artist : "Включите музыку в браузере или плеере";
+        Fonts.Atlas f = font(13.5f * s), small = font(10.5f * s);
+        float a = m.f("alpha") / 100f;
+        int accent = Theme.accent();
+        Draw.begin(ctx);
+        Hud.panel(ctx, p[0], p[1], w, h, 12 * s, s, a);
+        float pad = 8 * s, art = h - pad * 2, tx = p[0] + pad;
+        if (m.on("cover")) {
+            net.minecraft.util.Identifier cov = has ? Island.coverTexture(mc) : null;
+            float ax = p[0] + pad, ay = p[1] + pad;
+            if (cov != null) Draw.image(ctx, cov, ax, ay, art, art, 8 * s, (qx, qy) -> new float[]{(qx - ax) / art, (qy - ay) / art},
+                    Draw.alpha(0xFFFFFFFF, Island.coverAlpha()));
+            else {
+                Draw.gradient(ctx, ax, ay, art, art, 8 * s, Draw.alpha(accent, 0.6f), Draw.alpha(accent, 0.2f));
+                float nx = ax + art / 2, ny = ay + art / 2; // нота
+                Draw.circle(ctx, nx - 4 * s, ny + 7 * s, 4 * s, WHITE);
+                Draw.round(ctx, nx - 0.5f * s, ny - 9 * s, 2.2f * s, 17 * s, s, WHITE);
+                Draw.line(ctx, nx + 1 * s, ny - 8 * s, nx + 7 * s, ny - 4 * s, 2.2f * s, WHITE);
+            }
+            tx += art + 9 * s;
+        }
+        float maxW = p[0] + w - pad - tx;
+        Draw.text(ctx, f, cut(f, title, maxW), tx, p[1] + 10 * s, WHITE);
+        Draw.text(ctx, small, cut(small, artist, maxW), tx, p[1] + 27 * s, GREY);
+        if (m.on("bar") && has && Media.duration > 0) {
+            double pos = Math.max(0, Math.min(Media.duration, Media.now()));
+            float by = p[1] + h - 15 * s;
+            Draw.round(ctx, tx, by, maxW, 3 * s, 1.5f * s, 0x30FFFFFF);
+            Draw.round(ctx, tx, by, Math.max(s, maxW * (float) (pos / Media.duration)), 3 * s, 1.5f * s, accent);
+            String t1 = time(pos), t2 = time(Media.duration);
+            Fonts.Atlas tf = font(8.5f * s);
+            Draw.text(ctx, tf, t1, tx, by + 5 * s, GREY);
+            Draw.text(ctx, tf, t2, tx + maxW - tf.width(t2), by + 5 * s, GREY);
+        } else if (has) {
+            String app = Media.appName(Media.source);
+            if (!app.isEmpty()) Draw.text(ctx, small, app, tx, p[1] + 43 * s, Draw.alpha(accent, 0.9f));
+        }
+        Draw.end(ctx);
+    }
 
     private static String time(double sec) {
         int t = (int) sec;
