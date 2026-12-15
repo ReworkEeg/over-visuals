@@ -56,7 +56,7 @@ public final class Shaders {
 
     public static void apply() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!Modules.SHADERS.enabled || broken || mc.world == null) {
+        if (!PostParams.active() || broken || mc.world == null) {
             free();
             return;
         }
@@ -74,16 +74,20 @@ public final class Shaders {
             }
             enc.copyTextureToTexture(main.getColorAttachment(), color, 0, 0, 0, 0, 0, w, h);
             enc.copyTextureToTexture(main.getDepthAttachment(), depth, 0, 0, 0, 0, 0, w, h);
-            if (ubo == null) ubo = dev.createBuffer(() -> "Over Visuals post", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 80);
-            float[] v = PostParams.values(), sun = PostParams.sun(mc);
+            if (ubo == null) ubo = dev.createBuffer(() -> "Over Visuals post", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 128);
+            float time = (System.nanoTime() - START) / 1e9f % 1000f;
+            float[] v = PostParams.effects(), sun = PostParams.sun(mc), g = PostParams.ground(mc, time);
             try (MemoryStack st = MemoryStack.stackPush()) {
-                ByteBuffer bb = st.malloc(80);
+                ByteBuffer bb = st.malloc(128);
                 Std140Builder.intoBuffer(bb)
                         .putVec4(w, h, 0.05f, PostParams.far(mc))
                         .putVec4(v[0], v[1], v[2], v[3])
                         .putVec4(v[4], v[5], v[6], v[7])
                         .putVec4(v[8], v[9], v[10], (System.nanoTime() - START) / 1e9f % 1000f)
-                        .putVec4(sun[0], sun[1], sun[2], sun[3]);
+                        .putVec4(sun[0], sun[1], sun[2], sun[3])
+                        .putVec4(g[0], g[1], g[2], g[3])
+                        .putVec4(g[4], g[5], g[6], g[7])
+                        .putVec4(g[8], g[9], g[10], 0);
                 bb.rewind();
                 enc.writeToBuffer(ubo.slice(), bb);
             }

@@ -433,6 +433,12 @@ public final class Modules {
             Setting.slider("grain", "Зерно плёнки, %", 0, 0, 100, 5).when(() -> Modules.SHADERS.i("preset") == 3),
             Setting.slider("warm", "Тёплый свет, %", 15, -50, 60, 5).when(() -> Modules.SHADERS.i("preset") == 3));
 
+    public static final Module GROUND_SHADER = new Module("groundshader", "Ground Shader", false,
+            Setting.mode("when", "Когда мокро", "Всегда", "Только в дождь"),
+            Setting.slider("strength", "Сила отражений, %", 75, 10, 100, 5),
+            Setting.slider("puddles", "Лужи, %", 55, 0, 100, 5),
+            Setting.toggle("ripples", "Рябь от капель в дождь", true));
+
     public static final Module HAND_SHADER = new Module("handshader", "Hand Shader", false,
             Setting.mode("mode", "Стиль неба", "Полярное сияние", "Световые волны", "Каустика", "Облака", "Матрица", "Звёздное поле", "Тьма"),
             Setting.hue("hue", "Цвет", 270), sat(65),
@@ -558,6 +564,6 @@ public final class Modules {
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             NOTIFICATIONS, COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

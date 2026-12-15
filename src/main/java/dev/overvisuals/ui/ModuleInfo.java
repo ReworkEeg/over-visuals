@@ -44,6 +44,7 @@ public final class ModuleInfo {
             Map.entry("keystrokes", "Нажатия клавиш WASD и мыши"),
             Map.entry("coords", "Координаты и направление взгляда"),
             Map.entry("musicplayer", "Плеер под Dynamic Island: обложка, название, волны и прогресс. ЛКМ по нему в чате - пауза"),
+            Map.entry("groundshader", "Мокрая земля и лужи: в них отражаются блоки, небо и мобы, в дождь - рябь от капель"),
             Map.entry("arraylist", "Список включённых функций"),
             Map.entry("info", "FPS, пинг, скорость и другое"),
             Map.entry("combo", "Счётчик ударов подряд"),

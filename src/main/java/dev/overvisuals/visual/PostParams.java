@@ -53,6 +53,36 @@ public final class PostParams {
         return out;
     }
 
+    private static final float[] ZERO = new float[11];
+
+    /** Эффекты «Шейдеров» или нули, если включён только Ground Shader. */
+    public static float[] effects() { return Modules.SHADERS.enabled ? values() : ZERO; }
+
+    public static boolean active() { return Modules.SHADERS.enabled || Modules.GROUND_SHADER.enabled; }
+
+    /** Ground Shader: {сила, лужи, m00, m11, наклон, поворот, рябь, время, x, y, z}. */
+    public static float[] ground(MinecraftClient mc, float time) {
+        float[] g = new float[11];
+        Module m = Modules.GROUND_SHADER;
+        net.minecraft.client.render.Camera cam = mc.gameRenderer.getCamera();
+        dev.overvisuals.ui.Proj.begin(mc);
+        float rain = mc.world == null ? 0 : mc.world.getRainGradient(dev.overvisuals.Compat.tickDelta());
+        float wet = m.i("when") == 1 ? rain : 1f;
+        g[0] = m.enabled ? m.f("strength") / 100f * wet : 0f;
+        g[1] = m.f("puddles") / 100f;
+        g[2] = dev.overvisuals.ui.Proj.m00();
+        g[3] = dev.overvisuals.ui.Proj.m11();
+        g[4] = (float) Math.toRadians(cam.getPitch());
+        g[5] = (float) Math.toRadians(cam.getYaw());
+        g[6] = m.on("ripples") ? rain : 0f;
+        g[7] = time;
+        net.minecraft.util.math.Vec3d c = dev.overvisuals.Compat.camPos(cam);
+        g[8] = (float) (c.x - Math.floor(c.x / 4096.0) * 4096.0);
+        g[9] = (float) c.y;
+        g[10] = (float) (c.z - Math.floor(c.z / 4096.0) * 4096.0);
+        return g;
+    }
+
     public static float far(MinecraftClient mc) {
         return Math.max(64, mc.options.getClampedViewDistance() * 16 * 4f);
     }

@@ -35,6 +35,11 @@ public final class Proj {
 
     public static Vec3d camera() { return camPos; }
 
+    /** Масштабы проекции по X и Y (для экранных отражений Ground Shader). */
+    public static float m00() { return proj == null ? 1f : proj.m00(); }
+
+    public static float m11() { return proj == null ? 1f : proj.m11(); }
+
     /** {x, y, глубина} в пикселях окна или null, если точка позади камеры. */
     public static float[] project(MinecraftClient mc, Vec3d p) {
         return dir(mc, p.x - camPos.x, p.y - camPos.y, p.z - camPos.z);

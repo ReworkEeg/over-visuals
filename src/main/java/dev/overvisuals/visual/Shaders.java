@@ -28,7 +28,7 @@ public final class Shaders {
 
     public static void apply() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!Modules.SHADERS.enabled || broken || mc.world == null) {
+        if (!PostParams.active() || broken || mc.world == null) {
             if (copy != null) {
                 copy.delete();
                 copy = null;
@@ -52,7 +52,8 @@ public final class Shaders {
             GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, 0x100, 0x2600); // глубина, GL_NEAREST
             main.beginWrite(true);
 
-            float[] v = PostParams.values(), sun = PostParams.sun(mc);
+            float time = (System.nanoTime() - START) / 1e9f % 1000f;
+            float[] v = PostParams.effects(), sun = PostParams.sun(mc), g = PostParams.ground(mc, time);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
@@ -67,6 +68,9 @@ public final class Shaders {
             set(p, "P2", v[4], v[5], v[6], v[7]);
             set(p, "P3", v[8], v[9], v[10], (System.nanoTime() - START) / 1e9f % 1000f);
             set(p, "Sun", sun[0], sun[1], sun[2], sun[3]);
+            set(p, "G1", g[0], g[1], g[2], g[3]);
+            set(p, "G2", g[4], g[5], g[6], g[7]);
+            set(p, "G3", g[8], g[9], g[10], 0);
             BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
             b.vertex(-1, -1, 0).texture(0, 0);
             b.vertex(1, -1, 0).texture(1, 0);
