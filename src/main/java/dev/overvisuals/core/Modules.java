@@ -166,18 +166,21 @@ public final class Modules {
 
     /** Skybox: цвет неба и тумана без границ + объёмные элементы прямо в мире (сияние, облака, светлячки, искры). */
     public static final Module SKYBOX = new Module("skybox", "Skybox", false,
-            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Облака", "Светлячки", "Тьма"),
+            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Облака", "Светлячки", "Тьма", "Световые волны", "Каустика", "Матрица", "Звёздное поле"),
+            Setting.slider("sspeed", "Скорость анимации, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 5),
+            Setting.slider("sscale", "Масштаб рисунка, %", 100, 30, 300, 10).when(() -> Modules.SKYBOX.i("style") >= 5),
+            Setting.slider("sint", "Яркость неба, %", 100, 20, 250, 10).when(() -> Modules.SKYBOX.i("style") >= 5),
             Setting.mode("apal", "Цвета сияния", "Зелёное", "Зелёно-розовое", "Синее", "Цвет неба").when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.slider("aint", "Яркость сияния, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.toggle("astars", "Звёзды", true).when(() -> Modules.SKYBOX.i("style") == 1),
-            Setting.slider("aspeed", "Скорость движения, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 1),
-            Setting.slider("density", "Плотность, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
+            Setting.slider("aspeed", "Скорость движения, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 1 && Modules.SKYBOX.i("style") <= 4),
+            Setting.slider("density", "Плотность, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") >= 2 && Modules.SKYBOX.i("style") <= 4),
             Setting.toggle("anight", "Ночное освещение мира", true).when(() -> dev.overvisuals.visual.SkyShader.dark()),
             Setting.toggle("aclouds", "Обычные облака", false).when(() -> Modules.SKYBOX.i("style") >= 1),
-            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("style") == 4 || Modules.SKYBOX.i("style") == 1 && Modules.SKYBOX.i("apal") == 3), sat(60),
+            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("style") >= 4 || Modules.SKYBOX.i("style") == 1 && Modules.SKYBOX.i("apal") == 3), sat(60),
             Setting.slider("bright", "Яркость, %", 70, 5, 100, 5),
             Setting.slider("horizon", "Оттенок горизонта", 30, -180, 180, 5).when(() -> Modules.SKYBOX.i("style") == 0),
-            Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") != 1),
+            Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") != 1 && Modules.SKYBOX.i("style") < 5),
             Setting.toggle("fog", "Туман", true),
             Setting.slider("fogdist", "Дальность тумана, %", 85, 5, 100, 5).when(() -> Modules.SKYBOX.on("fog")),
             Setting.slider("fogsky", "Туман в небе, %", 100, 0, 100, 5).when(() -> Modules.SKYBOX.on("fog")));
@@ -319,9 +322,6 @@ public final class Modules {
             Setting.slider("time", "Танец после убийства, сек", 4, 1, 12, 0.5),
             Setting.slider("volume", "Громкость музыки, %", 60, 0, 100, 5)).asMisc();
 
-    public static final Module POOL = new Module("pool", "Pool", false,
-            Setting.slider("volume", "Громкость, %", 80, 0, 100, 5)).asMisc();
-
     public static final Module ZOOM = new Module("zoom", "Zoom", true,
             Setting.mode("mode", "Клавиша зума (C)", "Удерживать", "Нажать - вкл/выкл"),
             Setting.slider("factor", "Увеличение", 4, 1.5, 10, 0.5),
@@ -370,13 +370,6 @@ public final class Modules {
     public static final Module ITEM_PHYSICS = new Module("itemphysics", "Item Physics", false,
             Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
             Setting.toggle("flat", "Ложатся плашмя", true));
-
-    public static final Module CHESS = new Module("chess", "Chess", false,
-            Setting.mode("bot", "Сложность бота", "Лёгкий", "Средний", "Сложный"),
-            Setting.mode("color", "Играть за", "Белых", "Чёрных", "Случайно"),
-            Setting.toggle("hints", "Подсказки ходов", true),
-            Setting.slider("volume", "Громкость, %", 80, 0, 100, 5),
-            Setting.hue("hue", "Цвет подсветки", 190), sat(70)).asMisc();
 
     public static final Module COSMETICS = new Module("cosmetics", "Cosmetics", false,
             Setting.text("head", "Голова", "").hide(), Setting.text("body", "Одежда", "").hide(),
@@ -563,7 +556,7 @@ public final class Modules {
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
-            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
+            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             NOTIFICATIONS, COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

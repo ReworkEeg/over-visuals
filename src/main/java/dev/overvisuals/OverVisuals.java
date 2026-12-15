@@ -10,7 +10,6 @@ import dev.overvisuals.visual.Combat;
 import dev.overvisuals.visual.Extras;
 import dev.overvisuals.visual.Pet;
 import dev.overvisuals.visual.Emotes;
-import dev.overvisuals.visual.Pool;
 import dev.overvisuals.visual.FakePlayer;
 import dev.overvisuals.visual.KillEffects;
 import dev.overvisuals.visual.WorldVisuals;
@@ -58,8 +57,6 @@ public class OverVisuals implements ClientModInitializer {
                 Extras.reset();
                 WorldVisuals.reset();
                 dev.overvisuals.visual.WorldPlus.reset();
-                Pool.reset();
-                dev.overvisuals.visual.Chess.reset();
                 Emotes.reset();
                 return;
             }
@@ -86,7 +83,6 @@ public class OverVisuals implements ClientModInitializer {
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient && (Pool.blocking() || dev.overvisuals.visual.Chess.blocking())) return ActionResult.FAIL;
             if (world.isClient) {
                 // FAIL: удар по манекену не уходит на сервер
                 if (FakePlayer.hit(entity)) return ActionResult.FAIL;
@@ -96,23 +92,9 @@ public class OverVisuals implements ClientModInitializer {
             return ActionResult.PASS;
         });
 
-        // пока вы целитесь кием, ЛКМ не ломает блоки
-        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
-            if (!world.isClient) return ActionResult.PASS;
-            if (Pool.blocking() || dev.overvisuals.visual.Chess.blocking()) return ActionResult.FAIL;
-            return ActionResult.PASS;
-        });
-
         // сообщаем серверу с Over Visuals, что у нас тоже мод, и получаем список таких игроков
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
                 dev.overvisuals.net.OvNetwork.Users.ID, (payload, context) -> dev.overvisuals.net.OvUsers.set(payload.uuids()));
-        // шахматы: ходы через сервер с модом или скрытыми личными сообщениями
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
-                dev.overvisuals.net.OvNetwork.ChessMsg.ID, (payload, context) -> dev.overvisuals.visual.Chess.receive(payload.from(), payload.data()));
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_CHAT.register(
-                (message, signed, sender, params, time) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register(
-                (message, overlay) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             dev.overvisuals.ui.IslandInfo.message(message.getString()); // таймеры PvP/телепорта для Dynamic Island
             if (overlay) dev.overvisuals.visual.PlayerPlus.onMessage(message.getString()); // титры/actionbar "Победа!"
@@ -132,7 +114,6 @@ public class OverVisuals implements ClientModInitializer {
             context.getMatrices().translate(0, 0, 5000);
             try {
                 Hud.render(context);
-                Pool.hud(context, net.minecraft.client.MinecraftClient.getInstance());
             } finally {
                 context.getMatrices().pop();
             }

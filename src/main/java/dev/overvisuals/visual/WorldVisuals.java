@@ -184,8 +184,6 @@ public final class WorldVisuals {
         hits(dt);
         if (Modules.TRAILS.enabled) trails(mc, delta);
         Extras.render(mc, delta);
-        Pool.render(mc);
-        Chess.render(mc);
         Utilities.render(mc, delta);
         WorldPlus.render(mc, delta);
         dev.overvisuals.model.ModelSkin.render(mc, delta);

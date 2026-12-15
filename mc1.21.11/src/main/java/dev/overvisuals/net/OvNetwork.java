@@ -44,16 +44,6 @@ public final class OvNetwork implements ModInitializer {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
-    /** Шахматы: сообщение другому игроку с модом (to - кому, from - от кого, data - текст хода). */
-    public record ChessMsg(UUID to, UUID from, String data) implements CustomPayload {
-        public static final Id<ChessMsg> ID = new Id<>(Identifier.of("overvisuals", "chess"));
-        public static final PacketCodec<RegistryByteBuf, ChessMsg> CODEC = PacketCodec.tuple(
-                Uuids.PACKET_CODEC, ChessMsg::to, Uuids.PACKET_CODEC, ChessMsg::from, PacketCodecs.STRING, ChessMsg::data, ChessMsg::new);
-
-        @Override
-        public Id<? extends CustomPayload> getId() { return ID; }
-    }
-
     private static final Set<UUID> USERS = new LinkedHashSet<>();
 
     @Override
@@ -63,16 +53,6 @@ public final class OvNetwork implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(Hello.ID, (payload, context) -> {
             if (USERS.add(context.player().getUuid())) broadcast(context.server());
             else ServerPlayNetworking.send(context.player(), new Users(new ArrayList<>(USERS)));
-        });
-        PayloadTypeRegistry.playC2S().register(ChessMsg.ID, ChessMsg.CODEC);
-        PayloadTypeRegistry.playS2C().register(ChessMsg.ID, ChessMsg.CODEC);
-        // сервер с модом просто пересылает ход нужному игроку
-        ServerPlayNetworking.registerGlobalReceiver(ChessMsg.ID, (payload, context) -> {
-            if (payload.data().length() > 200) return;
-            ServerPlayerEntity target = context.server().getPlayerManager().getPlayer(payload.to());
-            if (target != null && ServerPlayNetworking.canSend(target, ChessMsg.ID)) {
-                ServerPlayNetworking.send(target, new ChessMsg(payload.to(), context.player().getUuid(), payload.data()));
-            }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             if (USERS.remove(handler.getPlayer().getUuid())) broadcast(server);

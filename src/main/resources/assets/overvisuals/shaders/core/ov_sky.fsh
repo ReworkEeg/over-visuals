@@ -10,6 +10,7 @@ uniform float Time;
 uniform float Mode;   // 0 волны, 1 каустика, 2 облака, 3 матрица, 4 звёзды, 5 тьма
 uniform vec3 Tint;
 uniform vec3 Params;  // масштаб, яркость, прозрачность
+uniform vec4 Fog;     // цвет тумана у горизонта, сила слияния
 
 in vec2 texCoord0;
 out vec4 fragColor;
@@ -163,5 +164,7 @@ void main() {
     c *= Params.y;
     // мягкое тонирование, чтобы яркие гребни не выгорали в белое пятно
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.35);
+    // рисунок висит на бесконечно далёком куполе и у горизонта растворяется в тумане мира - без шва и "коробки"
+    if (Fog.w > 0.001) c = mix(Fog.rgb, c, mix(1.0, smoothstep(-0.03, 0.3, d.y), Fog.w));
     fragColor = vec4(c, Params.z);
 }

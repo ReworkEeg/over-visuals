@@ -35,6 +35,11 @@ public class SkyRenderingMixin {
     @Inject(method = "renderCelestialBodies", at = @At("HEAD"), cancellable = true)
     private void overvisuals$noSun(MatrixStack matrices, float sunAngle, float moonAngle, float starAngle, MoonPhase phase,
                                    float alpha, float starBrightness, CallbackInfo ci) {
+        if (dev.overvisuals.visual.SkyShader.active()) {
+            dev.overvisuals.visual.SkyShader.render();
+            ci.cancel(); // купол заменяет солнце, луну и звёзды
+            return;
+        }
         if (Aurora.active()) {
             Aurora.render(matrices);
             ci.cancel();

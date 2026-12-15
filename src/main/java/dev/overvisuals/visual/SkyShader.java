@@ -31,16 +31,47 @@ public final class SkyShader {
     private static long last;
     private static boolean broken;
 
+    /** Стили Skybox с шейдерным куполом: 5 волны, 6 каустика, 7 матрица, 8 звёздное поле. */
+    public static final int[] MODES = {0, 1, 3, 4};
+
     public static boolean active() {
-        return false; // шейдерное небо осталось только фоном главного меню
+        return Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") >= 5 && !broken;
     }
 
     /** Небо тёмное (ночной свет мира и т.п.): сияние и все шейдерные стили, кроме облаков. */
     public static boolean dark() {
         if (!Modules.SKYBOX.enabled) return false;
         int s = Modules.SKYBOX.i("style");
-        return s == 1 || s == 4;
+        return s == 1 || s == 4 || s >= 5;
     }
+
+    /**
+     * Купол в мире: направление взгляда и поле зрения берутся ровно как у камеры игры (с учётом динамического FOV),
+     * поэтому рисунок не "плавает" при беге и повороте, а у горизонта сливается с туманом.
+     */
+    public static void render() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Module m = Modules.SKYBOX;
+        long now = System.nanoTime();
+        float dt = last == 0 ? 0 : Math.min(0.1f, (now - last) / 1e9f);
+        last = now;
+        time += dt * m.f("sspeed") / 100f;
+        net.minecraft.client.render.Camera cam = mc.gameRenderer.getCamera();
+        double yaw = Math.toRadians(cam.getYaw()), pitch = Math.toRadians(cam.getPitch());
+        float fx = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy = (float) -Math.sin(pitch), fz = (float) (Math.cos(yaw) * Math.cos(pitch));
+        float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
+        float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        dev.overvisuals.ui.Proj.begin(mc);
+        float lx = 1f / Math.max(1e-4f, dev.overvisuals.ui.Proj.m00()), ly = 1f / Math.max(1e-4f, dev.overvisuals.ui.Proj.m11());
+        int style = Math.max(5, Math.min(8, m.i("style")));
+        fog = Sky.shaderFog() | 0xFF000000;
+        fogK = 1f;
+        draw(fx, fy, fz, rx, rz, ux, uy, uz, lx, ly, time, MODES[style - 5], m.color(), m.f("sscale") / 100f, m.f("sint") / 100f);
+        fogK = 0f;
+    }
+
+    private static int fog;
+    private static float fogK;
 
 
     private static float menuTime;
@@ -84,6 +115,7 @@ public final class SkyShader {
             set(p, "Mode", mode);
             set(p, "Tint", ((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);
             set(p, "Params", scale, inten, 1f);
+            set(p, "Fog", ((fog >> 16) & 255) / 255f, ((fog >> 8) & 255) / 255f, (fog & 255) / 255f, fogK);
             BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
             b.vertex(-1, -1, 0).texture(0, 0);
             b.vertex(1, -1, 0).texture(1, 0);

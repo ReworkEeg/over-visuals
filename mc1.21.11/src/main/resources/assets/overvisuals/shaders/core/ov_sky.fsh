@@ -18,6 +18,7 @@ layout(std140) uniform OvSky {
 #define Lens Misc4.xy
 #define Time Misc4.z
 #define Mode Misc4.w
+#define Fog vec4(CamF4.w, CamR4.w, CamU4.w, Tint4.w)
 
 in vec2 texCoord0;
 out vec4 fragColor;
@@ -171,5 +172,7 @@ void main() {
     c *= Params.y;
     // мягкое тонирование, чтобы яркие гребни не выгорали в белое пятно
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.35);
+    // рисунок висит на бесконечно далёком куполе и у горизонта растворяется в тумане мира - без шва и "коробки"
+    if (Fog.w > 0.001) c = mix(Fog.rgb, c, mix(1.0, smoothstep(-0.03, 0.3, d.y), Fog.w));
     fragColor = vec4(c, Params.z);
 }

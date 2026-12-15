@@ -16,12 +16,26 @@ public final class Sky {
 
     private static boolean horizonCall;
 
+    /** Цвет тумана у горизонта для шейдерного купола (совпадает с туманом мира - нет шва). */
+    public static int shaderFog() { return dome(true, 1f); }
+
+    private static int dome(boolean horizon, float brightness) {
+        Module m = Modules.SKYBOX;
+        int c = m.color();
+        float[] hsb = java.awt.Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, null);
+        float v = Math.min(1f, (horizon ? 0.17f : 0.09f) * brightness * (0.5f + m.f("bright") / 100f) * Math.max(0.4f, m.f("sint") / 100f));
+        return java.awt.Color.HSBtoRGB(hsb[0], hsb[1] * 0.75f, v);
+    }
+
     public static int color(float hueShift, float brightness) {
         Module m = Modules.SKYBOX;
         if (Aurora.active()) { // тёмное ночное небо, у горизонта чуть светлее и зеленее
             boolean horizon = horizonCall;
             float v = Math.min(1f, (horizon ? 0.13f : 0.075f) * brightness * (0.5f + m.f("bright") / 100f));
             return java.awt.Color.HSBtoRGB(horizon ? 0.53f : 0.63f, horizon ? 0.55f : 0.75f, v);
+        }
+        if (m.i("style") >= 5) { // шейдерный купол: тёмное небо с оттенком выбранного цвета, туман того же цвета
+            return dome(horizonCall, brightness);
         }
         if (m.i("style") == 4) { // тьма: почти чёрное небо с оттенком выбранного цвета
             float[] hsb = java.awt.Color.RGBtoHSB((m.color() >> 16) & 255, (m.color() >> 8) & 255, m.color() & 255, null);

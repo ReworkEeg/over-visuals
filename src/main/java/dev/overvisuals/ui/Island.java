@@ -41,7 +41,7 @@ public final class Island {
     static boolean notePositive() { return notePositive; }
     static long noteStart() { return noteStart; }
     static long noteUntil() { return noteUntil; }
-    static void watch() { watchModules(); }
+    static void watch() { }
     static Identifier coverTexture(MinecraftClient mc) { return cover(mc); }
 
     /** Показать уведомление в острове. */
@@ -162,7 +162,7 @@ public final class Island {
     }
 
     public static void render(DrawContext ctx, MinecraftClient mc, Module m, float s) {
-        watchModules();
+        // уведомлений о включении функций нет: они мешали
         IslandInfo.tick();
         musicX0 = musicX1 = 0;
         long now = System.currentTimeMillis();
@@ -217,10 +217,12 @@ public final class Island {
 
         panel(ctx, mc, m, s, x + w / 2, y + h, w);
         musicCard(ctx, mc, m, s, x + w / 2, y + h, w);
+        hint(ctx, mc, s, x, y, w, h, dt);
     }
 
     // ---------- плеер под островом (Music Player в стиле острова) ----------
-    private static float cardK, cardX, cardY, cardW, cardH;
+    private static float cardK, cardX, cardY, cardW, cardH, ctlK, cardBtnSize, cardBtnY;
+    private static final float[] CARD_BTN = new float[3];
     private static long cardFrame = System.nanoTime();
 
     /** Music Player прикреплён под островом (по умолчанию). */
@@ -262,6 +264,22 @@ public final class Island {
             Draw.circle(ctx, ax + art / 2, ay + art / 2, art / 2, 0xFF1E1E24);
             icon(ctx, 10, ax + art / 2, ay + art / 2, s, WHITE);
         }
+        // в чате (T) вместо волн - кнопки управления
+        boolean chat = mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen;
+        ctlK += ((chat && has ? 1 : 0) - ctlK) * Math.min(1, dt * 12);
+        float cbs = 20 * s, ctlW = cbs * 3 + 12 * s, ctlX = x + w - 13 * s - ctlW;
+        cardBtnSize = 0;
+        if (ctlK > 0.01f) {
+            float of = Draw.fade;
+            Draw.fade = of * ctlK;
+            buttons(ctx, ctlX + (1 - ctlK) * 8 * s, y + h / 2, s, cbs, CARD_BTN);
+            Draw.fade = of;
+            if (ctlK > 0.5f) {
+                cardBtnSize = cbs;
+                cardBtnY = y + h / 2 - cbs / 2;
+            }
+        }
+        float waveFade = 1 - ctlK;
         // волны справа: живые, пока играет; на паузе - ровная линия
         int bars = 5;
         float bw = 2.6f * s, gap = 2.4f * s, wavesW = bars * bw + (bars - 1) * gap;
@@ -270,9 +288,9 @@ public final class Island {
         for (int i = 0; i < bars; i++) {
             float t = Media.playing ? (float) (0.5 + 0.5 * Math.sin(now / (110.0 + i * 37) + i * 1.7)) * (float) (0.6 + 0.4 * Math.sin(now / 420.0 + i)) : 0;
             float bh = (3 + 15 * Math.abs(t)) * s;
-            Draw.round(ctx, wx + i * (bw + gap), wcy - bh / 2, bw, bh, bw / 2, Draw.alpha(WHITE, Media.playing ? 0.9f : 0.4f));
+            Draw.round(ctx, wx + i * (bw + gap), wcy - bh / 2, bw, bh, bw / 2, Draw.alpha(WHITE, (Media.playing ? 0.9f : 0.4f) * waveFade));
         }
-        float tx = ax + art + 9 * s, maxW = wx - 10 * s - tx;
+        float tx = ax + art + 9 * s, maxW = (wx - 10 * s) * (1 - ctlK) + (ctlX - 8 * s) * ctlK - tx;
         Fonts.Atlas ft = Fonts.get(Math.round(12.5f * s)), fa = Fonts.get(Math.round(10 * s));
         String title = has ? Media.title : "Ничего не играет", artist = has ? Media.artist : "Включите музыку";
         if (artist.isEmpty() && has) artist = Media.appName(Media.source);
@@ -281,7 +299,7 @@ public final class Island {
         // прогресс трека тонкой линией снизу
         if (m.on("bar") && has && Media.duration > 0) {
             double pos = Math.max(0, Math.min(Media.duration, Media.now()));
-            float px0 = tx, pw0 = x + w - h / 2 - px0, py0 = y + h - 10 * s;
+            float px0 = tx, pw0 = (x + w - h / 2) * (1 - ctlK) + (ctlX - 8 * s) * ctlK - px0, py0 = y + h - 10 * s;
             Draw.round(ctx, px0, py0, pw0, 2.2f * s, 1.1f * s, 0x30FFFFFF);
             Draw.round(ctx, px0, py0, Math.max(2 * s, pw0 * (float) (pos / Media.duration)), 2.2f * s, 1.1f * s, WHITE);
         }
@@ -293,6 +311,30 @@ public final class Island {
             float ux = Math.min(r[0], x), ur = Math.max(r[0] + r[2], x + w), bottom = Math.max(r[1] + r[3], y + (h + 6 * s) * e);
             Hud.RECTS.put(island, new float[]{ux, r[1], ur - ux, bottom - r[1]});
         }
+    }
+
+    private static float hintK;
+
+    /** В чате при наведении на остров - подсказка справа: что можно сделать мышью. */
+    private static void hint(DrawContext ctx, MinecraftClient mc, float s, float x, float y, float w, float h, float dt) {
+        boolean chat = mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen;
+        float fw = mc.getWindow().getFramebufferWidth(), ww = Math.max(1, mc.getWindow().getWidth());
+        float mx = (float) (mc.mouse.getX() * fw / ww), my = (float) (mc.mouse.getY() * mc.getWindow().getFramebufferHeight() / Math.max(1, mc.getWindow().getHeight()));
+        boolean hover = chat && mx >= x && mx <= x + w && my >= y && my <= y + h;
+        hintK += ((hover ? 1 : 0) - hintK) * Math.min(1, dt * 12);
+        if (hintK < 0.02f) return;
+        String t = expanded ? "ПКМ - закрыть панель" : "ЛКМ - перетащить  ·  ПКМ - панель";
+        Fonts.Atlas f = Fonts.get(Math.round(10 * s));
+        float tw = f.width(t) + 16 * s, th = 20 * s;
+        float hx = x + w + 6 * s, hy = y + (h - th) / 2;
+        if (hx + tw > fw - 4 * s) hx = x - 6 * s - tw;
+        float old = Draw.fade;
+        Draw.fade = old * hintK;
+        Draw.begin(ctx);
+        capsule(ctx, hx - (1 - hintK) * 6 * s, hy, tw, th, th / 2, s, false, 1f);
+        Draw.text(ctx, f, t, hx - (1 - hintK) * 6 * s + 8 * s, hy + (th - f.lineHeight) / 2, 0xFFDADAE0);
+        Draw.end(ctx);
+        Draw.fade = old;
     }
 
     private static String cutText(Fonts.Atlas f, String t, float max) {
@@ -696,9 +738,15 @@ public final class Island {
     private static void controls(DrawContext ctx, float x, float cy, float s, float size) {
         btnSize = size;
         btnY = cy - btnSize / 2;
+        buttons(ctx, x, cy, s, size, BTN_X);
+    }
+
+    /** Кнопки «назад / пауза / вперёд» (координаты левых краёв - в xs). */
+    private static void buttons(DrawContext ctx, float x, float cy, float s, float btnSize, float[] xs) {
+        float btnY = cy - btnSize / 2;
         for (int i = 0; i < 3; i++) {
             float bx = x + i * (btnSize + 6 * s);
-            BTN_X[i] = bx;
+            xs[i] = bx;
             Draw.round(ctx, bx, btnY, btnSize, btnSize, btnSize / 2, i == 1 ? 0xFFF2F2F5 : 0x1FFFFFFF);
             float c = bx + btnSize / 2, m = cy, a = 4.4f * s;
             int col = i == 1 ? 0xFF0B0B0C : WHITE;
@@ -763,6 +811,12 @@ public final class Island {
             return true;
         }
         if (cardW > 0 && cardK > 0.5f && plateK < 0.5f && x >= cardX && x <= cardX + cardW && y >= cardY && y <= cardY + cardH) {
+            String[] cmd = {"prev", "toggle", "next"};
+            if (cardBtnSize > 0) for (int i = 0; i < 3; i++)
+                if (x >= CARD_BTN[i] && x <= CARD_BTN[i] + cardBtnSize && y >= cardBtnY && y <= cardBtnY + cardBtnSize) {
+                    Media.control(cmd[i]);
+                    return true;
+                }
             Media.control("toggle");
             return true;
         }
