@@ -5,7 +5,7 @@
 
 // Репозиторий "владелец/название". На GitHub Pages определяется сам по адресу сайта.
 const REPO = (() => {
-  const fixed = ""; // можно вписать вручную, например "owner/over-visuals"
+  const fixed = "ReworkEeg/over-visuals"; // сайт живёт и на Netlify, там адрес репозитория не угадать
   if (fixed) return fixed;
   const host = location.hostname;
   if (host.endsWith(".github.io")) {
