@@ -43,6 +43,7 @@ public class OverVisuals implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             dev.overvisuals.core.Accounts.fromLauncher();
             dev.overvisuals.ui.Island.key(client);
+            dev.overvisuals.visual.TextureMin.tick(client);
             if (client.world != null) MainMenu.vanilla = false;
             if (client.currentScreen instanceof TitleScreen && !MainMenu.vanilla) client.setScreen(new MainMenu());
             if (client.currentScreen != null && client.currentScreen.getClass() == net.minecraft.client.gui.screen.GameMenuScreen.class

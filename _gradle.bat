@@ -13,7 +13,7 @@ set "GRADLE_USER_HOME=%ROOT%.gradle-home"
 set "GRADLE_OPTS="
 set "JAVA_OPTS="
 set "JAVA_TOOL_OPTIONS="
-set "MARK=%GRADLE_USER_HOME%\ov-ready-106.txt"
+set "MARK=%GRADLE_USER_HOME%\ov-ready-107.txt"
 
 rem ================= [1/3] Java 21 =================
 echo [1/3] Java 21...

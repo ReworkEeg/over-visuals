@@ -83,47 +83,47 @@ vec3 ground(vec2 uv, vec3 col, float d, vec2 px) {
     if (strength < 0.001 || d >= 0.99999) return col;
     vec3 vp = viewPos(uv, d);
     float dist = -vp.z;
-    if (dist > 110.0) return col;
+    if (dist > 90.0) return col;
+    // нормаль по глубине нужна только чтобы понять, что поверхность горизонтальная
     vec3 n = normalize(cross(dFdx(vp), dFdy(vp)) + vec3(0.0, 0.0, 1e-6));
     if (dot(n, -vp) < 0.0) n = -n;
     float cp = cos(G2.x), sp = sin(G2.x);
     vec3 upv = vec3(0.0, cp, sp);
-    float flatK = smoothstep(0.9, 0.98, dot(n, upv));
+    float flatK = smoothstep(0.86, 0.97, dot(n, upv));
     if (flatK < 0.01) return col;
-    // точка в мире (лужи и рябь привязаны к блокам)
+    // точка в мире: лужи и рябь привязаны к блокам и не плывут за камерой
     float wy = cp * vp.y + sp * vp.z, wz0 = -sp * vp.y + cp * vp.z;
     float cy = cos(G2.y), sy = sin(G2.y);
     vec3 wp = vec3(-cy * vp.x + sy * wz0, wy, -sy * vp.x - cy * wz0) + G3.xyz;
-    // лужи: пятна по шуму; вокруг луж - тёмная влажная кайма, между ними - просто сыро
-    float nz = gnoise(wp.xz * 0.21) * 0.62 + gnoise(wp.xz * 0.67 + 13.0) * 0.28 + gnoise(wp.xz * 2.3 + 4.0) * 0.10;
+    // лужи: мягкие пятна по шуму
+    float nz = gnoise(wp.xz * 0.19) * 0.7 + gnoise(wp.xz * 0.6 + 13.0) * 0.3;
     float edge = 1.0 - puddles * 0.75;
-    float puddle = smoothstep(edge - 0.02, edge + 0.06, nz);
-    float rim = smoothstep(edge - 0.12, edge - 0.02, nz) * (1.0 - puddle);
-    float wet = (0.42 + rim * 0.3 + puddle * 0.58) * flatK;
-    // нормаль: в лужах ровная (+рябь), на сырой земле - шероховатая
-    vec3 nn = normalize(mix(n, upv, 0.85));
+    float puddle = smoothstep(edge - 0.06, edge + 0.1, nz);
+    float wet = mix(0.45, 1.0, puddle) * flatK;
+    // нормаль: ровно вверх (без шума от глубины), плюс спокойная рябь
+    vec3 nn = upv;
     if (G2.z > 0.001) {
-        vec2 g = ripples(wp.xz, G2.w) * 0.07 * G2.z * (0.3 + puddle * 0.7);
+        vec2 g = ripples(wp.xz, G2.w) * 0.035 * G2.z * (0.35 + puddle * 0.65);
         nn = normalize(nn + vec3(g.x, 0.0, g.y));
     }
-    float rough = (1.0 - puddle) * 0.035;
     vec3 v = normalize(vp);
-    vec3 r = normalize(reflect(v, nn) + (vec3(hash(uv * 311.0), hash(uv * 173.0 + 2.0), hash(uv * 97.0 + 5.0)) - 0.5) * rough);
-    // марш луча по экрану с уточнением
-    vec3 p = vp + nn * 0.03;
-    float stepLen = 0.15 + dist * 0.012;
+    vec3 r = reflect(v, nn);
+    // марш луча по экрану: шаг растёт с расстоянием, потом уточнение пополам
+    vec3 p = vp + upv * 0.04;
+    float stepLen = 0.2 + dist * 0.015;
     vec2 hitUv = vec2(-1.0);
-    for (int i = 0; i < 48; i++) {
+    float travel = 0.0;
+    for (int i = 0; i < 36; i++) {
         p += r * stepLen;
-        stepLen *= 1.08;
+        travel += stepLen;
+        stepLen *= 1.1;
         if (p.z > -0.05) break;
         vec2 s = toScreen(p);
         if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0) break;
-        float sz = lin(texture(Sampler1, s).r);
-        float dz = -p.z - sz;
-        if (dz > 0.0 && dz < stepLen * 2.0 + 0.25) {
+        float dz = -p.z - lin(texture(Sampler1, s).r);
+        if (dz > 0.0 && dz < stepLen * 2.0 + 0.3) {
             vec3 a = p - r * stepLen, b = p;
-            for (int k = 0; k < 6; k++) {
+            for (int k = 0; k < 5; k++) {
                 vec3 m = (a + b) * 0.5;
                 if (-m.z > lin(texture(Sampler1, toScreen(m)).r)) b = m; else a = m;
             }
@@ -131,32 +131,30 @@ vec3 ground(vec2 uv, vec3 col, float d, vec2 px) {
             break;
         }
     }
-    vec3 refl;
-    float conf;
-    // цвет неба для лучей, ушедших вверх: средний цвет верхнего края кадра
-    vec3 skyc = (texture(Sampler0, vec2(0.2, 0.97)).rgb + texture(Sampler0, vec2(0.5, 0.97)).rgb + texture(Sampler0, vec2(0.8, 0.97)).rgb) / 3.0;
+    // небо для лучей, ушедших вверх: средний цвет верхнего края кадра
+    vec3 skyc = (texture(Sampler0, vec2(0.15, 0.96)).rgb + texture(Sampler0, vec2(0.5, 0.96)).rgb + texture(Sampler0, vec2(0.85, 0.96)).rgb) / 3.0;
+    vec3 refl = skyc;
+    float conf = 0.6;
     if (hitUv.x >= 0.0) {
-        // шероховатые места - отражение размытое
-        float bl = rough * 80.0;
-        refl = texture(Sampler0, hitUv).rgb;
-        if (bl > 0.5) {
-            refl = (refl + texture(Sampler0, hitUv + vec2(px.x, 0.0) * bl).rgb + texture(Sampler0, hitUv - vec2(px.x, 0.0) * bl).rgb
-                  + texture(Sampler0, hitUv + vec2(0.0, px.y) * bl).rgb + texture(Sampler0, hitUv - vec2(0.0, px.y) * bl).rgb) / 5.0;
-        }
+        // мягкое отражение: на сырой земле сильнее размыто, в лужах почти чёткое
+        float bl = mix(3.5, 1.0, puddle);
+        vec2 o = px * bl;
+        vec3 h = texture(Sampler0, hitUv).rgb * 0.4
+               + (texture(Sampler0, hitUv + vec2(o.x, o.y)).rgb + texture(Sampler0, hitUv + vec2(-o.x, o.y)).rgb
+               +  texture(Sampler0, hitUv + vec2(o.x, -o.y)).rgb + texture(Sampler0, hitUv + vec2(-o.x, -o.y)).rgb) * 0.15;
+        // у краёв экрана и на дальних попаданиях плавно уходим в небо - без резких обрывов
         vec2 e = abs(hitUv - 0.5) * 2.0;
-        conf = 1.0 - smoothstep(0.8, 1.0, max(e.x, e.y));
-        refl = mix(skyc, refl, conf);
-        conf = 1.0;
-    } else {
-        refl = skyc;
-        conf = 0.7;
+        float f = (1.0 - smoothstep(0.75, 1.0, max(e.x, e.y))) * (1.0 - smoothstep(25.0, 60.0, travel));
+        refl = mix(skyc, h, f);
+        conf = mix(0.6, 1.0, f);
     }
-    // Френель воды: сверху почти прозрачно, под углом - зеркало
-    float fres = 0.06 + 0.94 * pow(1.0 - max(dot(-v, nn), 0.0), 4.0);
-    float k = clamp(wet * strength * mix(0.6, 1.0, puddle) * (0.3 + 0.7 * fres) * conf * smoothstep(110.0, 70.0, dist) * 1.6, 0.0, 0.92);
-    // мокрое темнее, в лужах лёгкий холодный оттенок воды
-    vec3 damp = col * mix(1.0, 0.62, wet * strength);
-    damp = mix(damp, damp * vec3(0.9, 0.95, 1.05), puddle * strength);
+    // Френель воды
+    float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-v, nn), 0.0), 5.0);
+    float k = wet * strength * mix(0.55, 1.0, puddle) * (0.25 + 0.75 * fres) * conf * smoothstep(90.0, 55.0, dist) * 1.35;
+    k = clamp(k, 0.0, 0.9);
+    // мокрое чуть темнее, в лужах лёгкий холодный оттенок
+    vec3 damp = col * mix(1.0, 0.8, wet * strength);
+    damp = mix(damp, damp * vec3(0.93, 0.97, 1.03), puddle * strength);
     return mix(damp, refl, k);
 }
 

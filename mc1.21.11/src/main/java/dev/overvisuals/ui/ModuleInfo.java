@@ -65,6 +65,7 @@ public final class ModuleInfo {
             Map.entry("particles", "Свои частицы вокруг"),
             Map.entry("hitparticles", "Частицы при ударе"),
             Map.entry("fakeplayer", "Манекен для тренировки"),
+            Map.entry("textureminimalizer", "Блоки, предметы и сундуки одного цвета: минималистичный мир"),
             Map.entry("fullbright", "Полная яркость без факелов"),
             Map.entry("norender", "Убирает мешающее: огонь, тряску, тыкву, слепоту, тотем и т.д."),
             Map.entry("chinahat", "Шляпа-конус над головой"),
