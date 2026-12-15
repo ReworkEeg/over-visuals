@@ -16,7 +16,7 @@ public final class Holo {
 
     /** Включён ли объёмный вид в мире в настройках меню. */
     public static boolean enabled() {
-        return dev.overvisuals.core.Modules.MENU.i("view") == 0 && MinecraftClient.getInstance().player != null;
+        return false; // объёмное меню в мире удалено
     }
 
     /** Сейчас рисуется окно для вида в мире (жидкое стекло и тени в этот момент выключены). */
@@ -221,10 +221,6 @@ public final class Holo {
     /** Указатель: точка, куда смотрит игрок. */
     public static void pointer(DrawContext ctx, float s, float alpha, boolean onWindow) {
         float cx = pw / 2, cy = ph / 2;
-        if (dev.overvisuals.core.Modules.CROSSHAIR.enabled) {
-            Crosshair.draw(ctx, cx, cy, (float) MinecraftClient.getInstance().getWindow().getScaleFactor(), alpha, false);
-            return;
-        }
         Draw.circle(ctx, cx, cy, (onWindow ? 7 : 5) * s, Draw.alpha(0xFF000000, 0.35f * alpha));
         Draw.arc(ctx, cx, cy, 5f * s, 1.5f * s, 0, Math.PI * 2, Draw.alpha(0xFFFFFFFF, 0.9f * alpha));
         Draw.circle(ctx, cx, cy, 1.8f * s, Draw.alpha(0xFFFFFFFF, alpha));

@@ -46,11 +46,9 @@ public final class HudPlus {
         if (Modules.WAYPOINTS.enabled) waypointLabels(ctx, mc);
         if (Modules.COOLDOWNS.enabled) cooldowns(ctx, mc);
         if (Modules.BETTER_NEAR.enabled) betterNear(ctx, mc);
-        if (Modules.RADAR.enabled) radar(ctx, mc);
         if (Modules.TOTEMS.enabled) totems(ctx, mc);
         if (Modules.DURABILITY.enabled) durability(ctx, mc);
         if (Modules.SERVER_INFO.enabled) serverInfo(ctx, mc);
-        if (Modules.MUSIC.enabled) music(ctx, mc);
         if (PlayerPlus.sneakShown()) sneak(ctx, mc);
         if (Modules.NOTIFICATIONS.enabled) notifications(ctx, mc);
         if (Modules.SCREENSHOT.enabled && Modules.SCREENSHOT.on("preview")) preview(ctx, mc);
@@ -332,64 +330,6 @@ public final class HudPlus {
         Draw.end(ctx);
     }
 
-    // ===================== Radar =====================
-    private static void radar(DrawContext ctx, MinecraftClient mc) {
-        Module m = Modules.RADAR;
-        float s = Hud.scale(mc, m);
-        float size = 110 * s, r = size / 2;
-        float[] p = place(mc, m, size, size);
-        float cx = p[0] + r, cy = p[1] + r, a = m.f("alpha") / 100f;
-        float range = m.f("range");
-        int accent = Theme.accent();
-        Draw.begin(ctx);
-        Draw.circle(ctx, cx, cy, r, Draw.alpha(0xFF0C0C10, a));
-        Draw.arc(ctx, cx, cy, r - 0.5f * s, Math.max(1, s), 0, Math.PI * 2, Draw.alpha(accent, 0.55f));
-        Draw.arc(ctx, cx, cy, r * 0.5f, Math.max(1, 0.6f * s), 0, Math.PI * 2, 0x22FFFFFF);
-        Draw.line(ctx, cx - r + 4 * s, cy, cx + r - 4 * s, cy, Math.max(1, 0.6f * s), 0x18FFFFFF);
-        Draw.line(ctx, cx, cy - r + 4 * s, cx, cy + r - 4 * s, Math.max(1, 0.6f * s), 0x18FFFFFF);
-        float delta = Compat.tickDelta();
-        double yaw = Math.toRadians(mc.player.getYaw(delta));
-        Vec3d me = mc.player.getLerpedPos(delta);
-        Fonts.Atlas small = font(8.5f * s);
-        // сторона света сверху вращается вместе со взглядом
-        String[] dirs = {"Ю", "З", "С", "В"};
-        for (int i = 0; i < 4; i++) {
-            double ang = Math.toRadians(i * 90) - yaw;
-            float dx = (float) -Math.sin(ang), dy = (float) Math.cos(ang);
-            float lx = cx - dx * (r - 8 * s), ly = cy - dy * (r - 8 * s);
-            Draw.text(ctx, small, dirs[i], lx - small.width(dirs[i]) / 2f, ly - small.lineHeight / 2f, i == 2 ? 0xFFFF6A6A : 0x99FFFFFF);
-        }
-        for (Entity e : mc.world.getEntities()) {
-            if (e == mc.player || !(e instanceof LivingEntity) || !e.isAlive()) continue;
-            int c;
-            boolean player = e instanceof PlayerEntity;
-            if (player) {
-                if (!m.on("players")) continue;
-                c = 0xFFFFFFFF;
-            } else if (e instanceof Monster) {
-                if (!m.on("mobs")) continue;
-                c = 0xFFFF5050;
-            } else if (e instanceof AnimalEntity) {
-                if (!m.on("animals")) continue;
-                c = 0xFF5BE37D;
-            } else continue;
-            Vec3d ep = e.getLerpedPos(delta);
-            double dx = ep.x - me.x, dz = ep.z - me.z;
-            double dist = Math.sqrt(dx * dx + dz * dz);
-            if (dist > range) continue;
-            // поворот так, чтобы направление взгляда было вверх
-            double sx = dx * Math.cos(yaw) + dz * Math.sin(yaw), sz = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
-            float px = cx - (float) (sx / range) * (r - 6 * s), py = cy - (float) (sz / range) * (r - 6 * s);
-            Draw.circle(ctx, px, py, (player ? 3 : 2.3f) * s, c);
-            if (player && m.on("names")) {
-                String n = e.getName().getString();
-                Draw.text(ctx, small, n, px - small.width(n) / 2f, py - 5 * s - small.lineHeight, 0xCCFFFFFF);
-            }
-        }
-        // вы - стрелка в центре
-        Draw.poly(ctx, new float[]{cx, cx - 4 * s, cx + 4 * s}, new float[]{cy - 6 * s, cy + 4 * s, cy + 4 * s}, accent);
-        Draw.end(ctx);
-    }
 
     // ===================== Totem Counter =====================
     private static int countTotems(MinecraftClient mc) {
@@ -598,55 +538,6 @@ public final class HudPlus {
         Draw.end(ctx);
     }
 
-    // ===================== Music Player =====================
-    private static void music(DrawContext ctx, MinecraftClient mc) {
-        Module m = Modules.MUSIC;
-        Media.poll();
-        float s = Hud.scale(mc, m);
-        boolean has = !Media.title.isEmpty();
-        float w = 230 * s, h = 64 * s;
-        float[] p = place(mc, m, w, h);
-        if (!has && m.on("hide") && !Hud.editing()) return;
-        String title = has ? Media.title : "Ничего не играет";
-        String artist = has ? Media.artist : "Включите музыку в браузере или плеере";
-        Fonts.Atlas f = font(13.5f * s), small = font(10.5f * s);
-        float a = m.f("alpha") / 100f;
-        int accent = Theme.accent();
-        Draw.begin(ctx);
-        Hud.panel(ctx, p[0], p[1], w, h, 12 * s, s, a);
-        float pad = 8 * s, art = h - pad * 2, tx = p[0] + pad;
-        if (m.on("cover")) {
-            net.minecraft.util.Identifier cov = has ? Island.coverTexture(mc) : null;
-            float ax = p[0] + pad, ay = p[1] + pad;
-            if (cov != null) Draw.image(ctx, cov, ax, ay, art, art, 8 * s, (qx, qy) -> new float[]{(qx - ax) / art, (qy - ay) / art},
-                    Draw.alpha(0xFFFFFFFF, Island.coverAlpha()));
-            else {
-                Draw.gradient(ctx, ax, ay, art, art, 8 * s, Draw.alpha(accent, 0.6f), Draw.alpha(accent, 0.2f));
-                float nx = ax + art / 2, ny = ay + art / 2; // нота
-                Draw.circle(ctx, nx - 4 * s, ny + 7 * s, 4 * s, WHITE);
-                Draw.round(ctx, nx - 0.5f * s, ny - 9 * s, 2.2f * s, 17 * s, s, WHITE);
-                Draw.line(ctx, nx + 1 * s, ny - 8 * s, nx + 7 * s, ny - 4 * s, 2.2f * s, WHITE);
-            }
-            tx += art + 9 * s;
-        }
-        float maxW = p[0] + w - pad - tx;
-        Draw.text(ctx, f, cut(f, title, maxW), tx, p[1] + 10 * s, WHITE);
-        Draw.text(ctx, small, cut(small, artist, maxW), tx, p[1] + 27 * s, GREY);
-        if (m.on("bar") && has && Media.duration > 0) {
-            double pos = Math.max(0, Math.min(Media.duration, Media.now()));
-            float by = p[1] + h - 15 * s;
-            Draw.round(ctx, tx, by, maxW, 3 * s, 1.5f * s, 0x30FFFFFF);
-            Draw.round(ctx, tx, by, Math.max(s, maxW * (float) (pos / Media.duration)), 3 * s, 1.5f * s, accent);
-            String t1 = time(pos), t2 = time(Media.duration);
-            Fonts.Atlas tf = font(8.5f * s);
-            Draw.text(ctx, tf, t1, tx, by + 5 * s, GREY);
-            Draw.text(ctx, tf, t2, tx + maxW - tf.width(t2), by + 5 * s, GREY);
-        } else if (has) {
-            String app = Media.appName(Media.source);
-            if (!app.isEmpty()) Draw.text(ctx, small, app, tx, p[1] + 43 * s, Draw.alpha(accent, 0.9f));
-        }
-        Draw.end(ctx);
-    }
 
     private static String time(double sec) {
         int t = (int) sec;

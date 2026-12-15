@@ -53,7 +53,6 @@ public final class PlayerPlus {
         sneak(mc);
         respawn(mc);
         gg(mc);
-        autoToolBack(mc);
         screenshot(mc);
     }
 
@@ -174,43 +173,7 @@ public final class PlayerPlus {
     private static int prevSlot = -1;
     private static long toolAt;
 
-    /** Начали ломать блок: берём лучший инструмент из хотбара. */
-    public static void onAttackBlock(BlockPos pos) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (!Modules.AUTO_TOOL.enabled || mc.player == null || mc.world == null || mc.player.isCreative()) return;
-        BlockState st = mc.world.getBlockState(pos);
-        if (st.isAir()) return;
-        int cur = Compat.slot(mc.player), best = cur;
-        float bestSpeed = mc.player.getInventory().getStack(cur).getMiningSpeedMultiplier(st);
-        for (int i = 0; i < 9; i++) {
-            ItemStack s = mc.player.getInventory().getStack(i);
-            if (!Modules.AUTO_TOOL.on("sword") && s.getItem().toString().contains("sword")) continue;
-            if (s.isDamageable() && s.getMaxDamage() - s.getDamage() < 3) continue; // не ломаем последний инструмент
-            float sp = s.getMiningSpeedMultiplier(st);
-            if (sp > bestSpeed + 0.01f) {
-                bestSpeed = sp;
-                best = i;
-            }
-        }
-        if (best != cur) {
-            if (prevSlot < 0) prevSlot = cur;
-            Compat.setSlot(mc.player, best);
-        }
-        toolAt = System.currentTimeMillis();
-    }
 
-    private static void autoToolBack(MinecraftClient mc) {
-        if (prevSlot < 0) return;
-        if (!Modules.AUTO_TOOL.enabled || !Modules.AUTO_TOOL.on("back")) {
-            prevSlot = -1;
-            return;
-        }
-        boolean breaking = mc.interactionManager != null && mc.interactionManager.isBreakingBlock();
-        if (!breaking && !mc.options.attackKey.isPressed() && System.currentTimeMillis() - toolAt > 300) {
-            Compat.setSlot(mc.player, prevSlot);
-            prevSlot = -1;
-        }
-    }
 
     // ===================== Chat+ =====================
     public record ChatResult(Text text, boolean removeLast) { }

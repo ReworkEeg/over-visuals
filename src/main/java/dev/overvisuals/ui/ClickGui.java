@@ -74,7 +74,8 @@ public class ClickGui extends Screen {
             case 1 -> new ClickGui();
             case 2 -> new PulseGui();
             case 3 -> new RockGui();
-            default -> new OverGui();
+            case 4 -> new OverGui();
+            default -> new DeckGui();
         };
     }
 

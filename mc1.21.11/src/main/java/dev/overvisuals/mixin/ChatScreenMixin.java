@@ -18,7 +18,7 @@ public abstract class ChatScreenMixin extends Screen {
     /** Кнопки музыки в водяном знаке "Остров" нажимаются при открытом чате; элементы HUD можно тянуть мышью. */
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void overvisuals$island(net.minecraft.client.gui.Click click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-        if (click.button() == 0 && dev.overvisuals.core.Modules.WATERMARK.enabled && dev.overvisuals.ui.Island.click(click.x(), click.y())) cir.setReturnValue(true);
+        if (dev.overvisuals.core.Modules.WATERMARK.enabled && dev.overvisuals.ui.Island.click(click.x(), click.y(), click.button())) cir.setReturnValue(true);
         else if (HudDrag.press(click.x(), click.y(), click.button())) cir.setReturnValue(true);
     }
 

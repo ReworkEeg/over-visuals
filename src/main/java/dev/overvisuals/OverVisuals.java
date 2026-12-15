@@ -43,6 +43,7 @@ public class OverVisuals implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             dev.overvisuals.core.Accounts.fromLauncher();
+            dev.overvisuals.ui.Island.key(client);
             if (client.world != null) MainMenu.vanilla = false;
             if (client.currentScreen instanceof TitleScreen && !MainMenu.vanilla) client.setScreen(new MainMenu());
             if (client.currentScreen != null && client.currentScreen.getClass() == net.minecraft.client.gui.screen.GameMenuScreen.class
@@ -68,7 +69,6 @@ public class OverVisuals implements ClientModInitializer {
             // клавиша C занята в игре ("сохранить хотбар"), поэтому состояние читаем напрямую с клавиатуры
             dev.overvisuals.visual.Utilities.zoomKey(client.currentScreen == null && held(client, zoom));
             while (inspect.wasPressed()) dev.overvisuals.visual.Weapons.inspect();
-            dev.overvisuals.visual.ClickPearl.tick(client);
             dev.overvisuals.visual.Weapons.tick(client);
             dev.overvisuals.car.Cars.tick(client);
             dev.overvisuals.ui.Island.Tps.tick(client);
@@ -100,7 +100,6 @@ public class OverVisuals implements ClientModInitializer {
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (!world.isClient) return ActionResult.PASS;
             if (Pool.blocking() || dev.overvisuals.visual.Chess.blocking()) return ActionResult.FAIL;
-            dev.overvisuals.visual.PlayerPlus.onAttackBlock(pos);
             return ActionResult.PASS;
         });
 
@@ -115,6 +114,7 @@ public class OverVisuals implements ClientModInitializer {
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.ALLOW_GAME.register(
                 (message, overlay) -> !dev.overvisuals.visual.Chess.receiveChat(message.getString()));
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            dev.overvisuals.ui.IslandInfo.message(message.getString()); // таймеры PvP/телепорта для Dynamic Island
             if (overlay) dev.overvisuals.visual.PlayerPlus.onMessage(message.getString()); // титры/actionbar "Победа!"
         });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

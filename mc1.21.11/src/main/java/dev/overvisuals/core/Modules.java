@@ -25,16 +25,16 @@ public final class Modules {
         return r;
     }
 
-    public static final Module WATERMARK = new Module("watermark", "Watermark", true, with(place(50, 1),
-            Setting.mode("style", "Вид", "Остров", "Полный", "Компактный", "Только логотип", "Modern Island"),
-            Setting.text("title", "Надпись", "Over Visuals"),
-            Setting.toggle("nick", "Ник и голова", true),
+    /** Dynamic Island: водяной знак, режим/таймеры, музыка и боссбары в одном элементе. */
+    public static final Module WATERMARK = new Module("watermark", "Dynamic Island", true, with(place(50, 1),
+            Setting.toggle("nick", "Ник", true),
             Setting.toggle("fps", "FPS", true),
             Setting.toggle("ping", "Пинг", true),
             Setting.toggle("time", "Время", false),
             Setting.toggle("server", "Адрес сервера", false),
-            Setting.toggle("music", "Плашка «Сейчас играет»", true),
-            Setting.toggle("lyrics", "Текст песни", true).when(() -> Modules.WATERMARK.i("style") == 4),
+            Setting.toggle("music", "Музыка в острове", true),
+            Setting.toggle("bossbars", "Боссбары в панели острова", true),
+            Setting.bind("panel", "Клавиша панели (или ПКМ в чате)", 72),
             Setting.toggle("glow", "Мягкое свечение", true),
             Setting.text("source", "Источник музыки", "").hide()));
 
@@ -91,10 +91,9 @@ public final class Modules {
 
     /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
     public static final Module MENU = new Module("menu", "Настройки меню", true,
-            Setting.mode("type", "Тип меню", "Over", "Обычное", "Пульс", "Rockstar"),
+            Setting.mode("type", "Тип меню", "Deck", "Обычное", "Пульс", "Rockstar", "Over"),
             Setting.toggle("sounds", "Звуки меню", true),
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass").when(() -> Modules.MENU.i("type") == 1),
-            Setting.mode("view", "Вид меню", "Объёмное в мире", "Обычный").when(() -> Modules.MENU.i("type") == 1),
             Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги").when(() -> Modules.MENU.i("type") == 1),
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1 && Modules.MENU.i("type") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
@@ -165,24 +164,23 @@ public final class Modules {
             Setting.slider("fill", "Заливка, %", 25, 0, 90, 5),
             Setting.slider("line", "Толщина линии", 2, 0, 6, 0.5));
 
+    /** Skybox: цвет неба и тумана без границ + объёмные элементы прямо в мире (сияние, облака, светлячки, искры). */
     public static final Module SKYBOX = new Module("skybox", "Skybox", false,
-            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Световые волны", "Каустика", "Облака", "Матрица", "Звёздное поле", "Тьма"),
-            Setting.slider("sspeed", "Скорость анимации, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
-            Setting.slider("sscale", "Масштаб рисунка, %", 100, 30, 300, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
-            Setting.slider("sint", "Яркость неба, %", 100, 20, 250, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
+            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Облака", "Светлячки", "Тьма"),
             Setting.mode("apal", "Цвета сияния", "Зелёное", "Зелёно-розовое", "Синее", "Цвет неба").when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.slider("aint", "Яркость сияния, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") == 1),
-            Setting.slider("aspeed", "Скорость сияния, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") == 1),
             Setting.toggle("astars", "Звёзды", true).when(() -> Modules.SKYBOX.i("style") == 1),
+            Setting.slider("aspeed", "Скорость движения, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 1),
+            Setting.slider("density", "Плотность, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") >= 2),
             Setting.toggle("anight", "Ночное освещение мира", true).when(() -> dev.overvisuals.visual.SkyShader.dark()),
-            Setting.toggle("aclouds", "Облака", false).when(() -> Modules.SKYBOX.i("style") >= 1),
-            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") != 1 || Modules.SKYBOX.i("apal") == 3), sat(60),
+            Setting.toggle("aclouds", "Обычные облака", false).when(() -> Modules.SKYBOX.i("style") >= 1),
+            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("style") == 4 || Modules.SKYBOX.i("style") == 1 && Modules.SKYBOX.i("apal") == 3), sat(60),
             Setting.slider("bright", "Яркость, %", 70, 5, 100, 5),
             Setting.slider("horizon", "Оттенок горизонта", 30, -180, 180, 5).when(() -> Modules.SKYBOX.i("style") == 0),
-            Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") == 0),
+            Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") != 1),
             Setting.toggle("fog", "Туман", true),
-            Setting.slider("fogdist", "Дальность тумана, %", 45, 5, 100, 5).when(() -> Modules.SKYBOX.on("fog")),
-            Setting.slider("fogsky", "Туман в небе, %", 35, 0, 100, 5).when(() -> Modules.SKYBOX.on("fog")));
+            Setting.slider("fogdist", "Дальность тумана, %", 85, 5, 100, 5).when(() -> Modules.SKYBOX.on("fog")),
+            Setting.slider("fogsky", "Туман в небе, %", 100, 0, 100, 5).when(() -> Modules.SKYBOX.on("fog")));
 
     public static final Module MOTION_BLUR = new Module("motionblur", "Motion Blur", false,
             Setting.slider("strength", "Сила размытия, %", 55, 10, 90, 5));
@@ -216,8 +214,7 @@ public final class Modules {
 
     public static final Module FAKE_PLAYER = new Module("fakeplayer", "FakePlayer", false,
             Setting.toggle("armor", "Копировать вашу броню", true),
-            Setting.slider("hp", "Здоровье", 20, 2, 20, 2),
-            Setting.slider("respawn", "Появление после смерти, сек", 8, 1, 30, 1)).asPlayer();
+            Setting.slider("hp", "Здоровье", 20, 2, 20, 2)).asPlayer();
 
     public static final Module FULLBRIGHT = new Module("fullbright", "Fullbright", false);
 
@@ -283,17 +280,13 @@ public final class Modules {
             Setting.slider("height", "Высота подвески, см", 0, -10, 15, 1),
             Setting.slider("stiff", "Жёсткость подвески, %", 55, 10, 100, 5),
             Setting.slider("travel", "Ход подвески, см", 12, 2, 30, 1),
+            Setting.toggle("jump", "Прыжки: машина подскакивает и пружинит", true),
+            Setting.slider("bounce", "Упругость отскока, %", 60, 0, 100, 5).when(() -> Modules.CAR.on("jump")),
             Setting.slider("camber", "Развал колёс, °", 0, -15, 10, 1),
             Setting.slider("track", "Вынос колёс, см", 0, -10, 15, 1),
             Setting.slider("wheel", "Размер колёс, %", 100, 70, 140, 5),
             Setting.slider("scale", "Размер машины, %", 100, 50, 150, 5),
             Setting.toggle("steering", "Крутить руль", true)).asMisc();
-
-    public static final Module ITEMS_3D = new Module("items3d", "3D Items", false,
-            Setting.mode("shape", "Форма", "Объёмная", "Плоская"),
-            Setting.slider("puff", "Объём", 1, 0.4, 1.5, 0.1),
-            Setting.toggle("third", "В руках от 3-го лица", true),
-            Setting.toggle("ground", "Выброшенные и в рамках", false));
 
     public static final Module CUSTOM_INV = new Module("custominv", "Custom Inventory", false,
             Setting.toggle("anim", "Анимация открытия", true),
@@ -317,11 +310,6 @@ public final class Modules {
             Setting.slider("pdist", "Частицы, блоков", 32, 8, 64, 4),
             Setting.toggle("background", "Меньше FPS в фоне", true),
             Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background"))).asMisc();
-
-    public static final Module CLICK_PEARL = new Module("clickpearl", "Click Pearl", false,
-            Setting.bind("key", "Клавиша", Setting.mouse(2)),
-            Setting.toggle("back", "Вернуть прежний слот", true),
-            Setting.toggle("msg", "Сообщение, если жемчуга нет", true)).asMisc();
 
     public static final Module EMOTES = new Module("emotes", "Emotes", false,
             Setting.mode("mode", "Танец", "Get Griddy", "Rampage", "Floss"),
@@ -378,17 +366,6 @@ public final class Modules {
 
     public static final Module CUSTOM_SCOREBOARD = new Module("customscoreboard", "Custom Scoreboard", true, with(place(100, 35),
             Setting.toggle("scores", "Показывать очки", true)));
-
-    public static final Module CROSSHAIR = new Module("crosshair", "Custom Crosshair", true,
-            Setting.mode("style", "Вид", "Крест", "Крест с точкой", "Точка", "Круг", "Круг с точкой", "Уголки"),
-            Setting.hue("hue", "Цвет", 0), sat(0),
-            Setting.slider("len", "Длина", 5, 1, 20, 0.5),
-            Setting.slider("gap", "Зазор", 2.5, 0, 12, 0.5),
-            Setting.slider("thick", "Толщина", 1.5, 0.5, 5, 0.25),
-            Setting.toggle("outline", "Обводка", true),
-            Setting.toggle("dynamic", "Расходится при движении и ударе", true),
-            Setting.toggle("target", "Красный при наведении на сущность", true),
-            Setting.toggle("cooldown", "Индикатор удара вокруг", true));
 
     public static final Module ITEM_PHYSICS = new Module("itemphysics", "Item Physics", false,
             Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
@@ -505,22 +482,12 @@ public final class Modules {
 
     public static final Module HOTKEYS = new Module("hotkeys", "Hotkeys", true, with(place(22, 1)));
 
-    public static final Module STAFF = new Module("stafflist", "Staff List", true, with(place(22, 20),
-            Setting.slider("max", "Сколько показывать", 8, 1, 20, 1)));
-
     public static final Module BETTER_NEAR = new Module("betternear", "Better Near", true, with(place(1, 38),
             Setting.slider("range", "Радиус, блоков", 64, 8, 256, 4),
             Setting.slider("max", "Сколько игроков показывать", 5, 1, 12, 1),
             Setting.toggle("health", "Полоска здоровья", true),
             Setting.toggle("arrow", "Стрелка направления", true),
             Setting.toggle("hide", "Прятать, когда никого нет", true)));
-
-    public static final Module RADAR = new Module("radar", "Radar", true, with(place(99, 22),
-            Setting.slider("range", "Радиус, блоков", 48, 16, 128, 8),
-            Setting.toggle("players", "Игроки", true),
-            Setting.toggle("mobs", "Враждебные мобы", true),
-            Setting.toggle("animals", "Животные", false),
-            Setting.toggle("names", "Ники игроков", true)));
 
     public static final Module TOTEMS = new Module("totems", "Totem Counter", true, with(place(46, 76),
             Setting.toggle("hide", "Скрывать, если тотемов нет", false)));
@@ -535,11 +502,6 @@ public final class Modules {
             Setting.toggle("ping", "Пинг", true),
             Setting.toggle("online", "Онлайн", true),
             Setting.toggle("brand", "Ядро сервера", false)));
-
-    public static final Module MUSIC = new Module("musicplayer", "Music Player", true, with(place(1, 80),
-            Setting.toggle("cover", "Обложка", true),
-            Setting.toggle("bar", "Полоса прогресса", true),
-            Setting.toggle("hide", "Скрывать без музыки", true)));
 
     public static final Module FREELOOK = new Module("freelook", "Freelook", false,
             Setting.bind("key", "Клавиша (удерживать)", org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT),
@@ -557,10 +519,6 @@ public final class Modules {
             Setting.text("message", "Сообщение", "gg"),
             Setting.slider("delay", "Задержка, сек", 1, 0, 5, 0.5),
             Setting.text("words", "Слова конца игры (через ;)", "победил;выиграл;победа;won the game;winner;game over;игра окончена")).asPlayer();
-
-    public static final Module AUTO_TOOL = new Module("autotool", "Auto Tool", false,
-            Setting.toggle("back", "Вернуть прежний слот", true),
-            Setting.toggle("sword", "Меч для паутины и бамбука", true)).asPlayer();
 
     public static final Module CHAT_PLUS = new Module("chatplus", "Chat+", false,
             Setting.toggle("time", "Время у сообщений", true),
@@ -588,15 +546,12 @@ public final class Modules {
         BETTER_ANIM.enabled = true;
         CUSTOM_TAB.enabled = true;
         CUSTOM_SCOREBOARD.enabled = true;
-        CROSSHAIR.enabled = true;
     }
 
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
-            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, ITEMS_3D, CUSTOM_INV, FPS_BOOST, CLICK_PEARL, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, CROSSHAIR,
-            NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
-            NOTIFICATIONS, COOLDOWNS, HOTKEYS, STAFF, BETTER_NEAR, RADAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC,
-            FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, AUTO_TOOL, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
+            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, POOL, CHESS, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
+            NOTIFICATIONS, COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

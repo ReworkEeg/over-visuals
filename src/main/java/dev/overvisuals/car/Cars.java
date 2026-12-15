@@ -33,6 +33,9 @@ public final class Cars {
     private static double yaw;           // направление кузова, градусы Minecraft
     private static double speed, lastSpeed, steer, wheelSpin, lastYaw;
     private static double vy, lastY;
+    // прыжок: был ли на земле, самая большая скорость падения в полёте, время пружинистого отскока после приземления
+    private static boolean wasGround = true;
+    private static double fallVy, bounceT;
     // пружины кузова: тангаж, крен, вертикаль (и их скорости)
     private static double pitch, pitchV, roll, rollV, heave, heaveV;
     private static final double[] wheelLift = new double[4];
@@ -248,9 +251,28 @@ public final class Cars {
         pitch += pitchV * dt;
         rollV += (k * (rollTarget - roll) - c * rollV) * dt;
         roll += rollV * dt;
-        double heaveTarget = p.isOnGround() ? 0 : MathHelper.clamp(vy * 0.01, -travel, travel);
-        if (p.isOnGround() && vy < -3) heaveV += vy * 0.08 * soft; // удар при приземлении
-        heaveV += (k * (heaveTarget - heave) - c * heaveV) * dt;
+        boolean ground = p.isOnGround();
+        double bouncy = Modules.CAR.on("jump") ? Modules.CAR.f("bounce") / 100.0 : 0;
+        if (!ground) fallVy = Math.min(fallVy, vy);
+        if (wasGround && !ground && vy > 1) {
+            // отрыв: кузов подбрасывает, колёса свисают на весь ход подвески, нос чуть задирается
+            heaveV += travel * (4 + 6 * bouncy);
+            pitchV -= 0.35 * (0.5 + bouncy);
+        }
+        if (!wasGround && ground) {
+            // приземление: кузов проседает тем сильнее, чем выше прыжок, и несколько раз пружинит
+            double impact = Math.min(0, fallVy);
+            heaveV += impact * (0.10 + 0.12 * bouncy) * soft;
+            pitchV += impact * 0.04 * soft;
+            bounceT = 0.35 + 0.9 * bouncy;
+            fallVy = 0;
+        }
+        wasGround = ground;
+        bounceT = Math.max(0, bounceT - dt);
+        // в полёте кузов чуть "отстаёт" от колёс; после приземления затухание слабее - машина подскакивает
+        double heaveTarget = ground ? 0 : MathHelper.clamp(vy * 0.012, -travel, travel);
+        double cHeave = bounceT > 0 ? c * (1 - 0.75 * bouncy) : c;
+        heaveV += (k * (heaveTarget - heave) - cHeave * heaveV) * dt;
         heave += heaveV * dt;
         heave = MathHelper.clamp(heave, -travel, travel);
         pitch = MathHelper.clamp(pitch, -0.2, 0.2);

@@ -53,7 +53,6 @@ public final class Hud {
         HudElements.render(ctx, mc, dt);
         HudPlus.render(ctx, mc);
         if (Modules.HOTKEYS.enabled) QuickHud.hotkeys(ctx, mc);
-        if (Modules.STAFF.enabled) QuickHud.staff(ctx, mc);
         if (mc.currentScreen instanceof ChatScreen) HudDrag.outline(ctx); // в чате элементы можно тянуть мышью
     }
 
@@ -81,86 +80,9 @@ public final class Hud {
         return Math.round(Math.max(0, Math.min(screen - size, screen * percent / 100f)));
     }
 
+    /** Dynamic Island - единственный вид водяного знака. */
     private static void watermark(DrawContext ctx, MinecraftClient mc) {
-        if (QuickHud.on()) {
-            QuickHud.watermark(ctx, mc);
-            return;
-        }
-        Module m = Modules.WATERMARK;
-        float s = scale(mc, m);
-        if (m.i("style") == 4) {
-            ModernIsland.render(ctx, mc, m, s);
-            return;
-        }
-        if (m.i("style") == 0) {
-            Island.render(ctx, mc, m, s);
-            return;
-        }
-        int style = m.i("style") - 1;
-        Fonts.Atlas f = Fonts.get(Math.round(14 * s));
-        String nick = m.on("nick") && style == 0 ? mc.player.getName().getString() : null;
-        String title = m.get("title").text.isBlank() ? "Over Visuals" : m.get("title").text;
-        int fpsValue = mc.getCurrentFps();
-        String fps = m.on("fps") && style != 2 ? fpsValue + " FPS" : null;
-        net.minecraft.client.network.PlayerListEntry entry = mc.getNetworkHandler() == null ? null
-                : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-        String ping = !m.on("ping") || style == 2 || entry == null || mc.isInSingleplayer() ? null : entry.getLatency() + " ms";
-        String time = m.on("time") && style != 2 ? java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) : null;
-        String server = null;
-        if (m.on("server") && style == 0) {
-            server = mc.isInSingleplayer() || mc.getCurrentServerEntry() == null ? "Одиночная игра" : mc.getCurrentServerEntry().address;
-        }
-        float gap = 22 * s;
-        // собираем строку из кусков: ник | логотип + надпись | FPS | пинг | время | сервер
-        java.util.List<String> tail = new java.util.ArrayList<>();
-        if (fps != null) tail.add(fps);
-        if (ping != null) tail.add(ping);
-        if (time != null) tail.add(time);
-        if (server != null) tail.add(server);
-        float w = 16 * s + 20 * s + f.width(title);
-        if (nick != null) w += 26 * s + f.width(nick) + gap;
-        for (String t : tail) w += gap + f.width(t) + (t == fps ? 14 * s : 0);
-        float h = 32 * s;
-        float x = pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
-        float y = pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
-        float a = m.f("alpha") / 100f;
-        RECTS.put(m, new float[]{x, y, w, h});
-
-        Draw.begin(ctx);
-        panel(ctx, x, y, w, h, 10 * s, s, a);
-
-        float cy = y + h / 2, ty = cy - f.lineHeight / 2f;
-        float tx = x + 10 * s;
-        if (nick != null) {
-            Draw.circle(ctx, tx + 8 * s, cy, 12.2f * s, 0xFF3A3A40);
-            Draw.face(ctx, mc.player.getSkinTextures().texture(), tx + 8 * s, cy, 11 * s);
-            tx += 26 * s;
-            Draw.text(ctx, f, nick, tx, ty, WHITE);
-            tx += f.width(nick);
-            Draw.circle(ctx, tx + gap / 2, cy, 2 * s, GREY);
-            tx += gap;
-        }
-        logo(ctx, tx + 7 * s, cy, 7 * s, s, WHITE);
-        tx += 20 * s;
-        Draw.text(ctx, f, title, tx, ty, WHITE);
-        tx += f.width(title);
-        for (String t : tail) {
-            Draw.circle(ctx, tx + gap / 2, cy, 2 * s, GREY);
-            tx += gap;
-            if (t == fps) {
-                // цветная точка: зелёная - плавно, жёлтая - средне, красная - лагает
-                int fc = fpsValue >= 60 ? 0xFF5CDC78 : fpsValue >= 30 ? 0xFFF2C230 : 0xFFF0453A;
-                Draw.circle(ctx, tx + 4 * s, cy, 4.5f * s, Draw.alpha(fc, 0.25f));
-                Draw.circle(ctx, tx + 4 * s, cy, 2.6f * s, fc);
-                tx += 14 * s;
-                Draw.text(ctx, f, t, tx, ty, WHITE);
-            } else {
-                Draw.text(ctx, f, t, tx, ty, GREY);
-            }
-            tx += f.width(t);
-        }
-        Draw.end(ctx);
-        Island.plate(ctx, mc, m, s, x + w / 2, y + h, w);
+        Island.render(ctx, mc, Modules.WATERMARK, scale(mc, Modules.WATERMARK));
     }
 
     private static int hurtTint(float hurt) {
@@ -168,6 +90,30 @@ public final class Hud {
         if (hurt <= 0) return base;
         int r = (int) (0x20 + (0x90 - 0x20) * hurt), g = (int) (0x20 * (1 - hurt) + 0x18 * hurt), b = (int) (0x24 * (1 - hurt) + 0x1C * hurt);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private static float shownW = -1, swap = 1, lastMax = 20;
+
+    /** Ширина панели меняется плавно (у новой цели другое имя), а не скачком. */
+    private static float smoothW(float want, float dt) {
+        shownW = shownW < 0 || appear < 0.05f ? want : shownW + (want - shownW) * Math.min(1, dt * 10);
+        return shownW;
+    }
+
+    /** Смена цели: полоска здоровья плавно переезжает к новому значению, имя и голова проявляются. */
+    private static void switchTo(LivingEntity t, float hp, float max, float dt) {
+        if (shownFor != t) {
+            boolean had = shownFor != null && appear > 0.05f;
+            shownFor = t;
+            if (had) {
+                float k = max / Math.max(1, lastMax);
+                shownHealth *= k;
+                lagHealth *= k;
+                swap = 0;
+            } else shownHealth = lagHealth = hp;
+        }
+        lastMax = max;
+        swap = Math.min(1, swap + dt * 5);
     }
 
     private static void targetHud(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
@@ -184,16 +130,13 @@ public final class Hud {
         float s = scale(mc, m);
         Fonts.Atlas f = Fonts.get(Math.round(14 * s)), small = Fonts.get(Math.round(12 * s));
         String name = t.getName().getString();
-        float w = Math.max(170 * s, 66 * s + f.width(name) + 14 * s), h = 50 * s, slot = 22 * s, gap = 4 * s;
+        float w = smoothW(Math.max(170 * s, 66 * s + f.width(name) + 14 * s), dt), h = 50 * s, slot = 22 * s, gap = 4 * s;
         float x = pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
         float y = pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h + slot + gap) + slot + gap;
         float a = m.f("alpha") / 100f;
         RECTS.put(m, new float[]{x, y - slot - gap, w, h + slot + gap});
         float hp = Math.max(0, t.getHealth()), max = Math.max(1, t.getMaxHealth());
-        if (shownFor != t) {
-            shownFor = t;
-            shownHealth = lagHealth = hp;
-        }
+        switchTo(t, hp, max, dt);
         shownHealth += (hp - shownHealth) * Math.min(1, dt * 12);
         lagHealth = Math.max(shownHealth, lagHealth + (hp - lagHealth) * Math.min(1, dt * 3));
         if (t.hurtTime > 0 && t.hurtTime >= t.maxHurtTime - 1) hurtFlash = 1;
@@ -215,7 +158,7 @@ public final class Hud {
             if (hurtFlash > 0) Draw.round(ctx, hx, hy, hs, hs, 7 * s, Draw.alpha(0xFFE02828, hurtFlash * 0.5f));
         } else Draw.round(ctx, hx, hy, hs, hs, 7 * s, hurtTint(hurtFlash));
         float tx = hx + hs + 10 * s;
-        Draw.text(ctx, f, name, tx, y + 7 * s, WHITE);
+        Draw.text(ctx, f, name, tx, y + 7 * s + (1 - swap) * 4 * s, Draw.alpha(WHITE, 0.2f + 0.8f * swap));
         // сердце и число
         float cy = y + 30 * s, hr = 3.4f * s, hxx = tx + hr;
         int red = 0xFFFF4D5E;
@@ -274,7 +217,7 @@ public final class Hud {
         Fonts.Atlas f = Fonts.get(Math.round(14 * s));
         boolean player = t instanceof PlayerEntity;
         String name = t.getName().getString();
-        float w = Math.max(260 * s, 160 * s + f.width(name));
+        float w = smoothW(Math.max(260 * s, 160 * s + f.width(name)), dt);
         float h = (player ? 80 : 58) * s;
         float x = pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
         float y = pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
@@ -283,10 +226,7 @@ public final class Hud {
 
         float hp = Math.max(0, t.getHealth());
         float max = Math.max(1, t.getMaxHealth());
-        if (shownFor != t) {
-            shownFor = t;
-            shownHealth = lagHealth = hp;
-        }
+        switchTo(t, hp, max, dt);
         shownHealth += (hp - shownHealth) * Math.min(1, dt * 12);
         lagHealth = Math.max(shownHealth, lagHealth + (hp - lagHealth) * Math.min(1, dt * 3));
         shownAbsorb += (t.getAbsorptionAmount() - shownAbsorb) * Math.min(1, dt * 10);

@@ -14,7 +14,6 @@ import java.util.UUID;
 public final class FakePlayer {
     private static OtherClientPlayerEntity fake;
     private static Vec3d spot;
-    private static long deadAt;
 
     public static void tick(MinecraftClient mc) {
         if (!Modules.FAKE_PLAYER.enabled) {
@@ -25,12 +24,11 @@ public final class FakePlayer {
         if (fake != null && fake.getWorld() != mc.world) reset();
         if (fake == null || fake.isRemoved()) {
             spawn(mc);
-        } else if (fake.getHealth() <= 0) {
-            if (deadAt == 0) deadAt = System.currentTimeMillis();
-            else if (System.currentTimeMillis() - deadAt > Modules.FAKE_PLAYER.f("respawn") * 1000) {
-                remove();
-                spawn(mc);
-            }
+        } else {
+            // манекен бессмертный: здоровье всегда полное, не горит и не тонет
+            fake.setHealth(fake.getMaxHealth() > 0 ? Math.min(fake.getMaxHealth(), Modules.FAKE_PLAYER.f("hp")) : Modules.FAKE_PLAYER.f("hp"));
+            fake.setFireTicks(0);
+            fake.setAir(fake.getMaxAir());
         }
     }
 
@@ -54,18 +52,17 @@ public final class FakePlayer {
         }
         fake.setHealth(Modules.FAKE_PLAYER.f("hp"));
         mc.world.addEntity(fake);
-        deadAt = 0;
     }
 
     /** true, если ударили манекен: тогда удар не отправляется на сервер. */
     public static boolean hit(Entity entity) {
         if (fake == null || entity != fake) return false;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (fake.getHealth() <= 0) return true;
         Combat.onAttack(fake);
         float damage = 1 + 6 * mc.player.getAttackCooldownProgress(0.5f);
         mc.player.resetLastAttackedTicks();
-        fake.setHealth(Math.max(0, fake.getHealth() - damage));
+        // урон только показывается (цифры и анимация), здоровье не убывает - манекен не умирает
+        if (Modules.DAMAGE_NUMBERS.enabled || (Modules.HIT_PARTICLES.enabled && Modules.HIT_PARTICLES.i("mode") == 1)) WorldVisuals.damage(fake, damage);
         fake.maxHurtTime = 10;
         fake.hurtTime = 10;
         Sounds.play("hurt", 0.8f);
@@ -82,6 +79,5 @@ public final class FakePlayer {
     public static void reset() {
         fake = null;
         spot = null;
-        deadAt = 0;
     }
 }

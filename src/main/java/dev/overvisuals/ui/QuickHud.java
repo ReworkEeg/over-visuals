@@ -185,57 +185,6 @@ public final class QuickHud {
         }
     }
 
-    // ===================== Watermark =====================
-    /** Плашка высотой 16u: значок, название клиента цветом акцента и части через "»". */
-    static void watermark(DrawContext ctx, MinecraftClient mc) {
-        Module m = Modules.WATERMARK;
-        float u = unit(mc, m);
-        Fonts.Atlas f = font(u);
-        String title = m.get("title").text.isBlank() ? "Over Visuals" : m.get("title").text;
-        List<String[]> parts = new ArrayList<>(); // {значение, подпись}
-        if (m.on("nick")) parts.add(new String[]{mc.player.getName().getString(), null});
-        if (m.on("fps")) parts.add(new String[]{"Fps", String.valueOf(mc.getCurrentFps())});
-        if (m.on("ping") && !mc.isInSingleplayer() && mc.getNetworkHandler() != null) {
-            PlayerListEntry e = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            if (e != null) parts.add(new String[]{"Ping", String.valueOf(e.getLatency())});
-        }
-        if (m.on("server")) parts.add(new String[]{mc.isInSingleplayer() || mc.getCurrentServerEntry() == null
-                ? "Одиночная игра" : mc.getCurrentServerEntry().address, null});
-        parts.add(new String[]{java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), null});
-        if (!m.on("time")) parts.remove(parts.size() - 1);
-        String sep = "»";
-        float gap = 4 * u;
-        float w = PAD * u + ICON * u + 4 * u + f.width(title);
-        for (String[] p : parts) w += gap * 2 + f.width(sep) + f.width(p[0]) + (p[1] != null ? 2.5f * u + f.width(p[1]) : 0);
-        w += PAD * u;
-        float h = HEADER * u;
-        float[] pp = place(mc, m, w, h);
-        float x = pp[0], y = pp[1], a = m.f("alpha") / 100f;
-        int ac = Theme.accent();
-        Draw.begin(ctx);
-        panel(ctx, x, y, w, h, RADIUS * u, u / 2, a);
-        float cy = y + h / 2, ty = cy - f.lineHeight / 2f, tx = x + PAD * u;
-        Hud.logo(ctx, tx + ICON * u / 2, cy, ICON * u / 2 * 0.9f, u * 0.45f, ac);
-        tx += ICON * u + 4 * u;
-        Draw.text(ctx, f, title, tx, ty, ac);
-        tx += f.width(title);
-        for (String[] p : parts) {
-            tx += gap;
-            Draw.text(ctx, f, sep, tx, ty, 0xFF6E6E78);
-            tx += f.width(sep) + gap;
-            if (p[1] != null) {
-                Draw.text(ctx, f, p[0], tx, ty, LEFT);
-                tx += f.width(p[0]) + 2.5f * u;
-                Draw.text(ctx, f, p[1], tx, ty, RIGHT);
-                tx += f.width(p[1]);
-            } else {
-                Draw.text(ctx, f, p[0], tx, ty, LEFT);
-                tx += f.width(p[0]);
-            }
-        }
-        Draw.end(ctx);
-        Island.plate(ctx, mc, m, Hud.scale(mc, m), x + w / 2, y + h, w);
-    }
 
     // ===================== ArrayList =====================
     private static final Map<Module, Float> SLIDE = new HashMap<>();
@@ -356,30 +305,6 @@ public final class QuickHud {
             + "|\\bdev\\b|разраб|\\bsupp|саппорт|стажер|стажёр|сотрудник|staff|\\bgm\\b).*");
     private static final Map<String, Long> SEEN = new HashMap<>();
 
-    static void staff(DrawContext ctx, MinecraftClient mc) {
-        List<Row> rows = new ArrayList<>();
-        long now = System.currentTimeMillis();
-        java.util.Set<String> online = new java.util.HashSet<>();
-        if (mc.getNetworkHandler() != null) {
-            for (PlayerListEntry e : mc.getNetworkHandler().getPlayerList()) {
-                if (e.getDisplayName() == null) continue;
-                String name = dev.overvisuals.Compat.name(e);
-                if (name == null || name.equals(mc.player.getName().getString())) continue;
-                String shown = e.getDisplayName().getString().toLowerCase(Locale.ROOT);
-                if (!STAFF.matcher(shown.replace(name.toLowerCase(Locale.ROOT), "")).matches()) continue;
-                online.add(name);
-                long first = SEEN.computeIfAbsent(name, k -> now);
-                long sec = (now - first) / 1000;
-                String time = sec >= 3600 ? sec / 3600 + "ч " + sec / 60 % 60 + "м" : sec >= 60 ? sec / 60 + "м " + sec % 60 + "с" : sec + "с";
-                rows.add(new Row(name, null, time, 0, dev.overvisuals.Compat.skin(e), 1));
-                if (rows.size() >= Modules.STAFF.i("max")) break;
-            }
-        }
-        SEEN.keySet().retainAll(online);
-        if (rows.isEmpty() && Hud.editing())
-            rows.add(new Row("Модератор", null, "1м 20с", 0, dev.overvisuals.Compat.skin(mc.player), 1));
-        list(ctx, mc, Modules.STAFF, "staff", "Staff", rows);
-    }
 
     // ===================== Server Info =====================
     static void server(DrawContext ctx, MinecraftClient mc, List<String[]> lines) {

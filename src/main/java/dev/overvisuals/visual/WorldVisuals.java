@@ -176,10 +176,9 @@ public final class WorldVisuals {
         clock += dt;
         float delta = context.tickCounter().getTickDelta(false);
 
-        if (Modules.TARGET_ESP.enabled) {
-            LivingEntity t = Combat.target(mc);
-            if (t != null && !KillEffects.isHidden(t)) targetEsp(t, t.getLerpedPos(delta), delta);
-        }
+        if (Modules.TARGET_ESP.enabled) espSmooth(mc, delta, dt);
+        else espTarget = null;
+        if (Modules.SKYBOX.enabled) SkyWorld.render(mc, dt);
         ambient(dt);
         hits(dt);
         if (Modules.TRAILS.enabled) trails(mc, delta);
@@ -215,11 +214,55 @@ public final class WorldVisuals {
         Mesh.drawGlow();
     }
 
+    // плавная смена цели Target ESP: эффект перелетает к новой цели, появляется и исчезает, а не прыгает
+    private static LivingEntity espTarget;
+    private static Vec3d espPos, espFrom;
+    private static double espH = 1.8, espW = 0.6, espFromH, espFromW;
+    private static float espMove = 1, espShow, espScale = 1;
+
+    private static void espSmooth(MinecraftClient mc, float delta, float dt) {
+        LivingEntity t = Combat.target(mc);
+        if (t != null && (KillEffects.isHidden(t) || t.isRemoved())) t = null;
+        if (t != null && t != espTarget) {
+            if (espTarget != null && espShow > 0.05f && espPos != null) {
+                espFrom = espPos;
+                espFromH = espH;
+                espFromW = espW;
+                espMove = 0;
+            } else {
+                espMove = 1;
+                espShow = 0;
+            }
+            espTarget = t;
+        }
+        espShow = Math.max(0, Math.min(1, espShow + (t != null ? dt * 5f : -dt * 4f)));
+        if (espTarget == null || espShow <= 0.01f) {
+            if (t == null) espTarget = null;
+            return;
+        }
+        boolean gone = espTarget.isRemoved() || espPos != null && t == null && espTarget.isDead();
+        Vec3d goal = gone && espPos != null ? espPos : espTarget.getLerpedPos(delta);
+        espMove = Math.min(1, espMove + dt / 0.32f);
+        float e = 1 - (1 - espMove) * (1 - espMove) * (1 - espMove);
+        double gh = espTarget.getHeight(), gw = espTarget.getWidth();
+        if (espMove < 1 && espFrom != null) {
+            espPos = espFrom.lerp(goal, e);
+            espH = espFromH + (gh - espFromH) * e;
+            espW = espFromW + (gw - espFromW) * e;
+        } else {
+            espPos = goal;
+            espH = gh;
+            espW = gw;
+        }
+        espScale = 1 - (1 - espShow) * (1 - espShow);
+        targetEsp(espTarget, espPos, delta);
+    }
+
     private static void targetEsp(LivingEntity t, Vec3d base, float delta) {
         Module m = Modules.TARGET_ESP;
         int color = m.color();
-        float time = clock * m.f("speed"), size = m.f("size");
-        double h = t.getHeight(), r = Math.max(0.45, t.getWidth()) * 1.15 * m.f("dist") / 100f;
+        float time = clock * m.f("speed"), size = m.f("size") * espScale;
+        double h = espH, r = Math.max(0.45, espW) * 1.15 * m.f("dist") / 100f;
         switch (m.i("mode")) {
             case 0 -> { // вертикальные кристаллы
                 for (int i = 0; i < 8; i++) {
@@ -235,7 +278,7 @@ public final class WorldVisuals {
             case 5 -> EspModes.cards(base, h, r, time, size, color);
             case 6 -> EspModes.atom(base, h, r, time, size, color);
             case 7 -> EspModes.hearts(base, h, r, time, size, color);
-            case 8 -> EspModes.square(base, h, t.getWidth(), time, size, color, t.hurtTime);
+            case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
             case 9 -> GlowAura.target(t, delta, color, size);
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
             default -> { // круг вверх-вниз со следом (режим 3)

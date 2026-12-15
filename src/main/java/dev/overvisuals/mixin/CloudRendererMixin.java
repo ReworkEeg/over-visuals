@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(CloudRenderer.class)
 public class CloudRendererMixin {
-    /** Полярное сияние: тёмные облака не закрывают свечение (если облака выключены в настройке). */
+    /** Обычные облака не мешают объёмным элементам Skybox (если не включены в настройке). */
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void overvisuals$noClouds(CallbackInfo ci) {
-        if ((dev.overvisuals.visual.Aurora.active() || dev.overvisuals.visual.SkyShader.active()) && !Modules.SKYBOX.on("aclouds")) ci.cancel();
+        if (Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") >= 1 && !Modules.SKYBOX.on("aclouds")) ci.cancel();
     }
 }

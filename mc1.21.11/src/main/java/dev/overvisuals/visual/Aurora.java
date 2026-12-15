@@ -1,5 +1,7 @@
 package dev.overvisuals.visual;
 
+import net.minecraft.client.MinecraftClient;
+
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -19,8 +21,8 @@ import org.joml.Vector3f;
 import java.util.Random;
 
 /**
- * Скайбокс "Полярное сияние": тёмное ночное небо без солнца и луны, по всему небу медленно колышутся
- * светящиеся ленты сияния (яркий нижний край, лучи, вверх растворяются) и мерцают звёзды.
+ * Skybox "Полярное сияние": тёмное ночное небо, мерцают звёзды, а ленты сияния стоят в мире (у каждого участка карты своя),
+ * при движении смещаются с параллаксом и плавно гаснут вдали.
  */
 public final class Aurora {
     private Aurora() {}
@@ -50,6 +52,17 @@ public final class Aurora {
     }
 
     public static boolean active() { return Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") == 1; }
+
+    /** Псевдослучайное число 0..1 для ячейки мира (одинаковое при каждом заходе). */
+    static double hash(long x, long z, int k) {
+        long h = x * 341873128712L + z * 132897987541L + k * 0x9E3779B97F4A7C15L;
+        h ^= h >>> 33;
+        h *= 0xff51afd7ed558ccdL;
+        h ^= h >>> 33;
+        h *= 0xc4ceb9fe1a85ec53L;
+        h ^= h >>> 33;
+        return (h >>> 11) / (double) (1L << 53);
+    }
 
     /** Цвета сияния: нижний край, середина, верх. */
     private static int[] palette(Module m) {
@@ -109,45 +122,55 @@ public final class Aurora {
             }
         }
 
-        // ленты сияния по всему небу
-        int bands = 6, seg = 90;
-        for (int k = 0; k < bands; k++) {
-            double phase = k * 1.91;
-            double center = k * Math.PI * 2 / bands + Math.sin(t * 0.021 + phase) * 0.5;
-            double span = Math.toRadians(150 + 40 * Math.sin(phase * 3));
-            double baseEl = Math.toRadians(k % 3 == 0 ? 42 : 12 + 9 * (k % 2)); // одна лента из трёх идёт высоко над головой
-            double height = Math.toRadians(k % 3 == 0 ? 34 : 26 + 10 * Math.sin(phase));
-            float bandPower = power * (0.55f + 0.45f * (float) (0.5 + 0.5 * Math.sin(t * 0.13 + phase * 2.3)));
-            for (int i = 0; i < seg; i++) {
-                double[] us = {i / (double) seg, (i + 1) / (double) seg};
-                Vector3f[][] col = new Vector3f[2][4];
-                float[] inten = new float[2];
-                for (int j = 0; j < 2; j++) {
-                    double u = us[j];
-                    double az = center + (u - 0.5) * span
-                            + Math.sin(u * 7 + t * 0.19 + phase) * 0.06;
-                    double el = baseEl + Math.sin(u * 9.3 + t * 0.27 + phase) * Math.toRadians(5)
-                            + Math.sin(u * 23 - t * 0.41 + phase * 2) * Math.toRadians(1.6);
-                    double h = height * (0.75 + 0.25 * Math.sin(u * 5 + t * 0.15 + phase));
-                    // складки занавеса: лента чуть выдвигается к нам и назад
-                    float rr = R * (float) (0.92 + 0.06 * Math.sin(u * 13 + t * 0.33 + phase));
-                    col[j][0] = dir(az, el - Math.toRadians(1.2), rr);
-                    col[j][1] = dir(az, el + Math.toRadians(1.8), rr);
-                    col[j][2] = dir(az + 0.02, el + h * 0.45, rr);
-                    col[j][3] = dir(az + 0.04, el + h, rr);
-                    // концы ленты гаснут, вдоль неё - лучи разной яркости
-                    double edge = Math.sin(u * Math.PI);
-                    double rays = 0.55 + 0.45 * Math.pow(Math.sin(u * 61 + t * 0.6 + Math.sin(u * 17 + t * 0.2) * 2), 2);
-                    inten[j] = (float) (edge * edge * rays) * bandPower;
-                }
-                int c0 = pal[0], c1 = lerp(pal[0], pal[1], 0.6f), c2 = pal[1], c3 = pal[2];
-                float[] alphas = {0f, 0.95f, 0.45f, 0f};
-                int[] colors = {c0, c1, c2, c3};
-                for (int r = 0; r < 3; r++) {
-                    v(b, mat, col[0][r], colors[r], alphas[r] * inten[0]);
-                    v(b, mat, col[1][r], colors[r], alphas[r] * inten[1]);
-                    v(b, mat, col[1][r + 1], colors[r + 1], alphas[r + 1] * inten[1]);
-                    v(b, mat, col[0][r + 1], colors[r + 1], alphas[r + 1] * inten[0]);
+        // ленты сияния стоят в мире: в каждой ячейке 360x360 блоков - своя лента на высоте 200-250 блоков.
+        // Точки берутся относительно камеры и уменьшаются в K раз (углы не меняются), поэтому при ходьбе ленты
+        // смещаются как настоящие объекты, а дальние плавно гаснут - ни краёв, ни "коробки".
+        net.minecraft.util.math.Vec3d cam = dev.overvisuals.Compat.camPos(MinecraftClient.getInstance().gameRenderer.getCamera());
+        double cell = 360, K = R / 800.0;
+        long gx = (long) Math.floor(cam.x / cell), gz = (long) Math.floor(cam.z / cell);
+        int seg = 40;
+        int c0 = pal[0], c1 = lerp(pal[0], pal[1], 0.6f), c2 = pal[1], c3 = pal[2];
+        float[] alphas = {0f, 0.95f, 0.45f, 0f};
+        int[] colors = {c0, c1, c2, c3};
+        for (long cx = gx - 3; cx <= gx + 3; cx++) {
+            for (long cz = gz - 3; cz <= gz + 3; cz++) {
+                if (hash(cx, cz, 0) < 0.3) continue;
+                double ox = (cx + 0.2 + 0.6 * hash(cx, cz, 1)) * cell, oz = (cz + 0.2 + 0.6 * hash(cx, cz, 2)) * cell;
+                double ang = hash(cx, cz, 3) * Math.PI, len = 260 + hash(cx, cz, 4) * 220;
+                double base = Math.max(200 + hash(cx, cz, 5) * 50, cam.y + 70), height = 70 + hash(cx, cz, 6) * 60;
+                double phase = hash(cx, cz, 7) * 20;
+                float bandPower = power * (0.55f + 0.45f * (float) (0.5 + 0.5 * Math.sin(t * 0.13 + phase * 2.3)));
+                double dx = Math.cos(ang), dz = Math.sin(ang), nx = -dz, nz = dx;
+                for (int i = 0; i < seg; i++) {
+                    Vector3f[][] col = new Vector3f[2][4];
+                    float[] inten = new float[2];
+                    for (int j = 0; j < 2; j++) {
+                        double u = (i + j) / (double) seg, along = (u - 0.5) * len;
+                        // складки занавеса и медленное колыхание
+                        double fold = Math.sin(u * 7 + t * 0.19 + phase) * 18 + Math.sin(u * 19 - t * 0.41 + phase * 2) * 5;
+                        double px = ox + dx * along + nx * fold, pz = oz + dz * along + nz * fold;
+                        double by = base + Math.sin(u * 9.3 + t * 0.27 + phase) * 8;
+                        double hh = height * (0.75 + 0.25 * Math.sin(u * 5 + t * 0.15 + phase));
+                        double dist = Math.hypot(px - cam.x, pz - cam.z);
+                        double fade = Math.max(0, Math.min(1, (900 - dist) / 380.0));
+                        fade = fade * fade * (3 - 2 * fade);
+                        double edge = Math.sin(u * Math.PI);
+                        double rays = 0.55 + 0.45 * Math.pow(Math.sin(u * 61 + t * 0.6 + Math.sin(u * 17 + t * 0.2) * 2), 2);
+                        inten[j] = (float) (edge * edge * rays * fade) * bandPower;
+                        double[] ys = {by - 3, by + 4, by + hh * 0.45, by + hh};
+                        for (int r = 0; r < 4; r++) {
+                            double lean = r * 2.5; // верх ленты чуть отклонён
+                            col[j][r] = new Vector3f((float) ((px + nx * lean - cam.x) * K), (float) ((ys[r] - cam.y) * K),
+                                    (float) ((pz + nz * lean - cam.z) * K));
+                        }
+                    }
+                    if (inten[0] < 0.004f && inten[1] < 0.004f) continue;
+                    for (int r = 0; r < 3; r++) {
+                        v(b, mat, col[0][r], colors[r], alphas[r] * inten[0]);
+                        v(b, mat, col[1][r], colors[r], alphas[r] * inten[1]);
+                        v(b, mat, col[1][r + 1], colors[r + 1], alphas[r + 1] * inten[1]);
+                        v(b, mat, col[0][r + 1], colors[r + 1], alphas[r + 1] * inten[0]);
+                    }
                 }
             }
         }

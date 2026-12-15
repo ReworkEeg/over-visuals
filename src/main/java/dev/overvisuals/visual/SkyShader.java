@@ -32,33 +32,16 @@ public final class SkyShader {
     private static boolean broken;
 
     public static boolean active() {
-        return Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") >= FIRST && !broken;
+        return false; // шейдерное небо осталось только фоном главного меню
     }
 
     /** Небо тёмное (ночной свет мира и т.п.): сияние и все шейдерные стили, кроме облаков. */
     public static boolean dark() {
         if (!Modules.SKYBOX.enabled) return false;
         int s = Modules.SKYBOX.i("style");
-        return s == 1 || s >= FIRST && s != FIRST + 2;
+        return s == 1 || s == 4;
     }
 
-    public static void render() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Module m = Modules.SKYBOX;
-        long now = System.nanoTime();
-        float dt = last == 0 ? 0 : Math.min(0.1f, (now - last) / 1e9f);
-        last = now;
-        time += dt * m.f("sspeed") / 100f;
-        Camera cam = mc.gameRenderer.getCamera();
-        double yaw = Math.toRadians(cam.getYaw()), pitch = Math.toRadians(cam.getPitch());
-        float fx = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy = (float) -Math.sin(pitch), fz = (float) (Math.cos(yaw) * Math.cos(pitch));
-        float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
-        // u = r x f
-        float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
-        Matrix4f proj = RenderSystem.getProjectionMatrix();
-        float lx = proj.m00() == 0 ? 1 : 1f / proj.m00(), ly = proj.m11() == 0 ? 1 : 1f / proj.m11();
-        draw(fx, fy, fz, rx, rz, ux, uy, uz, lx, ly, time, m.i("style") - FIRST, m.color(), m.f("sscale") / 100f, m.f("sint") / 100f);
-    }
 
     private static float menuTime;
     private static long menuLast;

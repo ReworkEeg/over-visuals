@@ -263,6 +263,8 @@ public final class Weapons {
             boolean twin = z.byName.containsKey("knife_and_left");
             // тычковые ножи: оба клинка уже рисуются с основной рукой, во второй руке ничего не добавляем
             if (twin && !main && mc.player != null && mc.player.getMainHandStack().isIn(ItemTags.SWORDS)) return true;
+            // во второй руке что-то есть (тотем, щит...) - вторая рука ножа не рисуется, иначе рук становится три
+            offBusy = main && mc.player != null && !mc.player.getOffHandStack().isEmpty();
             MatrixStack m = new MatrixStack();
             m.peek().getPositionMatrix().set(view);
             m.peek().getNormalMatrix().set(viewNormal);
@@ -281,8 +283,8 @@ public final class Weapons {
             z.render(m, vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(texture(k))), light, plays, (bone, mat) -> {
                 if (bone.equals("righthand_pos") || bone.equals("righthand") || (main && (bone.equals("lefthand_pos") || bone.equals("lefthand"))))
                     spots.put(bone, mat);
-            }, main || !twin ? null : Set.of("knife_and_left"));
-            dual = twin && main;
+            }, (main && !offBusy) || !twin ? null : Set.of("knife_and_left"));
+            dual = twin && main && !offBusy;
             arms(mc, vcp, light, spots, main && !settled() ? "anim" : "static_idle", side);
             return true;
         }
@@ -301,6 +303,8 @@ public final class Weapons {
     public static int ARM = Integer.getInteger("ov.arm", 4);
     /** У ножа два клинка - по одному в каждой руке (тычковые ножи). */
     private static boolean dual;
+    /** Во второй руке есть предмет. */
+    private static boolean offBusy;
 
     /** Руки игрока в точках-локаторах ножа. */
     private static void arms(MinecraftClient mc, VertexConsumerProvider vcp, int light, Map<String, Matrix4f> spots, String clip, float mirror) {
@@ -312,7 +316,7 @@ public final class Weapons {
             boolean fist = ARM >= 4;
             Matrix4f at = spots.get(i == 0 ? (fist ? "righthand" : "righthand_pos") : (fist ? "lefthand" : "lefthand_pos"));
             if (at == null) continue;
-            if (i == 1 && "static_idle".equals(clip) && !dual) continue; // левая рука в покое за кадром
+            if (i == 1 && (offBusy || ("static_idle".equals(clip) && !dual))) continue; // левая рука в покое за кадром или занята предметом
             ModelPart arm = i == 0 ? model.rightArm : model.leftArm;
             arm.resetTransform();
             arm.setPivot(0, 0, 0);

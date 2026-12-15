@@ -26,7 +26,7 @@ public class RockGui extends Screen {
     private static final String[] NAMES = {"Визуалы", "Игрок", "HUD", "Утилиты", "Меню"};
     private static final int[] TABS = {0, 4, 1, 2, -1};
     private static final String[] ICONS = {"eye", "person", "hud", "grid", "gear"};
-    private static final String[] TYPES = {"Over", "Обычное", "Пульс", "Rockstar"};
+    private static final String[] TYPES = {"Deck", "Обычное", "Пульс", "Rockstar", "Over"};
 
     private static final int BG = 0xF2101014, TXT = 0xFFF2F2F5, DIMT = 0xFF8A8A94;
 
@@ -432,7 +432,7 @@ public class RockGui extends Screen {
         float tk = animate("typeRow", th);
         if (tk > 0.01f) rect(x + 3, ry + 1.5f, PW - 6, ROW - 3, 6, Draw.alpha(0xFFFFFFFF, 0.06f * tk));
         textMid(9, "Вид меню", x + 11, ry, ROW, Draw.alpha(TXT, 0.82f + 0.18f * tk));
-        String tn = TYPES[Math.max(0, Math.min(3, Modules.MENU.i("type")))];
+        String tn = TYPES[Math.max(0, Math.min(4, Modules.MENU.i("type")))];
         rect(x + PW - 11 - fW(7, tn) - 10, ry + 6, fW(7, tn) + 10, ROW - 12, 4, mix(0xFF26262E, Draw.alpha(acc(), 0.45f), tk));
         textMid(7, tn, x + PW - 11 - fW(7, tn) - 5, ry + 6, ROW - 12, TXT);
         if (th) desc = "ЛКМ - следующий вид меню, ПКМ - предыдущий (Over, Обычное, Пульс, Rockstar)";
@@ -569,7 +569,7 @@ public class RockGui extends Screen {
     }
 
     private String label(int i) {
-        return i == 3 ? "Вид: " + TYPES[Math.max(0, Math.min(3, Modules.MENU.i("type")))] : DOCK[i][1];
+        return i == 3 ? "Вид: " + TYPES[Math.max(0, Math.min(4, Modules.MENU.i("type")))] : DOCK[i][1];
     }
 
     private void bindOverlay() {
@@ -688,7 +688,7 @@ public class RockGui extends Screen {
             }
             case "menuType" -> {
                 Setting ty = Modules.MENU.get("type");
-                ty.value = ((ty.i() + (button == 1 ? -1 : 1)) % 4 + 4) % 4;
+                ty.value = ((ty.i() + (button == 1 ? -1 : 1)) % 5 + 5) % 5;
                 OverUi.sound(1.6f, 0.3f);
                 Config.save();
             }

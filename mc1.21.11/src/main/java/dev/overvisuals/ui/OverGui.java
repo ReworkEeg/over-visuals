@@ -331,7 +331,7 @@ public class OverGui extends Screen {
 
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
-        if (Modules.MENU.i("type") != 0 && !closing) {
+        if (Modules.MENU.i("type") != 4 && !closing) {
             Config.save();
             MinecraftClient.getInstance().setScreen(ClickGui.menu());
             return;

@@ -16,9 +16,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Водяной знак "Остров": чёрная капсула сверху по центру, плавно меняет размер.
- * Показывает то, что включено в настройках (надпись, ник, FPS, пинг, время, сервер);
- * при включении/выключении модуля - уведомление. Под островом - отдельная плашка "Сейчас играет".
+ * Dynamic Island (он же Watermark): чёрная капсула сверху по центру, плавно меняет размер.
+ * Режим (PvP с таймером боя), телепортация, ник, пинг, FPS, время и компактная музыка; уведомления о модулях.
+ * По ПКМ (в чате) или клавише раскрывается панель: музыка с управлением, таймеры, все боссбары и информация.
  */
 public final class Island {
     private Island() {}
@@ -71,29 +71,42 @@ public final class Island {
     }
 
     /** Кусок строки острова: значок (0 - нет, 1 - логотип, 2 - голова), значение и подпись серым. */
-    private record Part(int icon, String value, String suffix) {}
+    private record Part(int icon, String value, String suffix, int color) {}
 
     private static List<Part> parts(MinecraftClient mc, Module m) {
         // порядок как у динамического острова: ник | пинг | логотип | fps | время | сервер
         List<Part> list = new ArrayList<>();
-        if (m.on("nick")) list.add(new Part(3, mc.player.getName().getString(), ""));
+        // текущий режим: PvP с таймером боя (красным) или режим игры
+        IslandInfo.Timer pvp = IslandInfo.get("pvp");
+        String mode = IslandInfo.mode(mc);
+        if (!mode.isEmpty()) list.add(new Part(8, mode, pvp != null ? IslandInfo.fmt(pvp.left()) : "", pvp != null ? IslandInfo.PVP : 0));
+        if (m.on("nick")) list.add(new Part(3, mc.player.getName().getString(), "", 0));
         if (m.on("ping")) {
             var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            list.add(new Part(4, String.valueOf(entry == null ? 0 : entry.getLatency()), "ms"));
+            list.add(new Part(4, String.valueOf(entry == null ? 0 : entry.getLatency()), "ms", 0));
         }
-        list.add(new Part(1, "", ""));
-        if (m.on("fps")) list.add(new Part(5, String.valueOf(mc.getCurrentFps()), "fps"));
+        list.add(new Part(1, "", "", 0));
+        IslandInfo.Timer tp = IslandInfo.get("tp");
+        if (tp != null) list.add(new Part(9, tp.label, tp.event ? "" : IslandInfo.fmt(tp.left()), tp.color));
+        IslandInfo.Timer end = IslandInfo.get("pvp_end");
+        if (end != null) list.add(new Part(8, end.label, "", end.color));
+        if (m.on("fps")) list.add(new Part(5, String.valueOf(mc.getCurrentFps()), "fps", 0));
         if (m.on("time"))
-            list.add(new Part(6, java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), ""));
+            list.add(new Part(6, java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), "", 0));
         if (m.on("server"))
             list.add(new Part(7, mc.isInSingleplayer() || mc.getCurrentServerEntry() == null ? "Одиночная игра"
-                    : mc.getCurrentServerEntry().address, ""));
+                    : mc.getCurrentServerEntry().address, "", 0));
+        // компактное управление музыкой: эквалайзер и название, клик в чате - пауза/продолжение
+        if (m.on("music") && !Media.title.isEmpty()) {
+            String t = Media.title.length() > 22 ? Media.title.substring(0, 20) + "..." : Media.title;
+            list.add(new Part(10, t, "", Media.playing ? 0 : GREY));
+        }
         return list;
     }
 
     private static float partWidth(Fonts.Atlas f, Part p, float s) {
         if (p.icon == 1) return 20 * s;
-        float pw = f.width(p.value) + (p.suffix.isEmpty() ? 0 : 1.5f * s + f.width(p.suffix));
+        float pw = f.width(p.value) + (p.suffix.isEmpty() ? 0 : (p.icon >= 8 ? 5 : 1.5f) * s + f.width(p.suffix));
         if (p.icon != 0) pw += 20 * s;
         return pw;
     }
@@ -126,12 +139,32 @@ public final class Island {
                 Draw.line(ctx, cx - 5.6f * s, cy, cx + 5.6f * s, cy, 1.2f * s, c);
                 Draw.line(ctx, cx, cy - 5.6f * s, cx, cy + 5.6f * s, 1.2f * s, c);
             }
+            case 8 -> { // скрещённые мечи
+                Draw.line(ctx, cx - 5 * s, cy + 5 * s, cx + 5 * s, cy - 5 * s, 1.6f * s, c);
+                Draw.line(ctx, cx + 5 * s, cy + 5 * s, cx - 5 * s, cy - 5 * s, 1.6f * s, c);
+                Draw.line(ctx, cx - 5.5f * s, cy + 2.5f * s, cx - 2.5f * s, cy + 5.5f * s, 1.6f * s, c);
+                Draw.line(ctx, cx + 5.5f * s, cy + 2.5f * s, cx + 2.5f * s, cy + 5.5f * s, 1.6f * s, c);
+            }
+            case 9 -> { // портал
+                Draw.arc(ctx, cx, cy, 5.4f * s, 1.5f * s, 0, Math.PI * 2, c);
+                Draw.arc(ctx, cx, cy, 2.6f * s, 1.3f * s, 0, Math.PI * 1.4, c);
+            }
+            case 10 -> { // эквалайзер
+                long now = System.currentTimeMillis();
+                for (int i = 0; i < 4; i++) {
+                    float wave = Media.playing ? (float) Math.sin(now / 140.0 + i * 1.3) : -0.7f;
+                    float bh = (3 + (wave + 1) * 3f) * s;
+                    Draw.round(ctx, cx - 6 * s + i * 3.4f * s, cy - bh / 2, 2.2f * s, bh, 1.1f * s, c);
+                }
+            }
             default -> {}
         }
     }
 
     public static void render(DrawContext ctx, MinecraftClient mc, Module m, float s) {
         watchModules();
+        IslandInfo.tick();
+        musicX0 = musicX1 = 0;
         long now = System.currentTimeMillis();
         long nanos = System.nanoTime();
         float dt = Math.min(0.1f, (nanos - lastFrame) / 1e9f);
@@ -161,6 +194,10 @@ public final class Island {
         if (Math.abs(m.f("x") - 50) < 6) x = (sw - w) / 2; // по центру - ровно по центру
         float y = Math.max(4 * s, Hud.pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h));
         Hud.RECTS.put(m, new float[]{x, y, w, h});
+        ix = x;
+        iy = y;
+        iw = w;
+        ih = h;
         float r = h / 2;
 
         Draw.begin(ctx);
@@ -178,7 +215,7 @@ public final class Island {
         } else content(ctx, mc, shown, x, y, w, h, s, f, now, parts, 1);
         ctx.disableScissor();
 
-        plate(ctx, mc, m, s, x + w / 2, y + h, w);
+        panel(ctx, mc, m, s, x + w / 2, y + h, w);
     }
 
     /** Чёрная капсула с тонкой светлой обводкой и (по желанию) мягкой нейтральной тенью. */
@@ -216,16 +253,21 @@ public final class Island {
                     cx += 20 * s;
                     continue;
                 }
+                float start = cx;
                 if (p.icon != 0) {
-                    icon(ctx, p.icon, cx + 7 * s, cy, s, soft);
+                    icon(ctx, p.icon, cx + 7 * s, cy, s, p.color != 0 ? p.color : soft);
                     cx += 20 * s;
                 }
-                Draw.text(ctx, f, p.value, cx, ty, WHITE);
+                Draw.text(ctx, f, p.value, cx, ty, p.color != 0 ? p.color : WHITE);
                 cx += f.width(p.value);
                 if (!p.suffix.isEmpty()) {
-                    cx += 1.5f * s;
-                    Draw.text(ctx, f, p.suffix, cx, ty, GREY);
+                    cx += (p.icon >= 8 ? 5 : 1.5f) * s;
+                    Draw.text(ctx, f, p.suffix, cx, ty, p.color != 0 ? Draw.lerpColor(p.color, WHITE, 0.35f) : GREY);
                     cx += f.width(p.suffix);
+                }
+                if (p.icon == 10 && alpha > 0.99f) {
+                    musicX0 = start;
+                    musicX1 = cx;
                 }
             }
         }
@@ -322,21 +364,37 @@ public final class Island {
         } catch (Throwable ignored) { }
     }
 
+    // ---------------------------------------------------------------- расширенная панель
+
+    private static float ix, iy, iw, ih, musicX0, musicX1;
+    private static boolean expanded, keyWas;
+
+    /** Клавиша панели (по умолчанию H): открыть/закрыть, когда не открыт экран. */
+    public static void key(MinecraftClient mc) {
+        boolean down = Modules.WATERMARK.enabled && mc.currentScreen == null && Modules.WATERMARK.get("panel").down();
+        if (down && !keyWas) expanded = !expanded;
+        keyWas = down;
+    }
+
+    public static void toggle() { expanded = !expanded; }
+
+    private static void header(DrawContext ctx, Fonts.Atlas ft, String text, float x, float y) {
+        Draw.text(ctx, ft, text, x, y, 0xFF6E6E78);
+    }
+
     /**
-     * Плашка под водяным знаком: обложка, название, исполнитель, приложение и полоса времени.
-     * При открытом чате - кнопки управления и выбор источника.
+     * Панель под островом: музыка (обложка, название, кнопки, источник), таймеры, боссбары и сведения о сервере.
+     * Боссбары игра сама больше не рисует - они здесь.
      */
-    public static void plate(DrawContext ctx, MinecraftClient mc, Module m, float s, float centerX, float top, float islandW) {
+    public static void panel(DrawContext ctx, MinecraftClient mc, Module m, float s, float centerX, float top, float islandW) {
         Media.poll();
         String saved = m.get("source").text;
         if (!saved.isEmpty() && Media.selected.isEmpty() && !Media.sessions.isEmpty()) Media.select(saved);
-        boolean chat = mc.currentScreen instanceof ChatScreen;
-        boolean has = m.on("music") && !Media.title.isEmpty();
         long nanos = System.nanoTime();
         float dt = Math.min(0.1f, (nanos - plateFrame) / 1e9f);
         plateFrame = nanos;
-        plateK += ((has ? 1 : 0) - plateK) * Math.min(1, dt * 9);
-        if (!has || !chat) listOpen = false;
+        plateK += ((expanded ? 1 : 0) - plateK) * Math.min(1, dt * 11);
+        if (!expanded) listOpen = false;
         listK += ((listOpen ? 1 : 0) - listK) * Math.min(1, dt * 14);
         if (!Media.title.equals(lastTrack)) {
             lastTrack = Media.title;
@@ -351,12 +409,30 @@ public final class Island {
         }
         long now = System.currentTimeMillis();
         Fonts.Atlas f = Fonts.get(Math.round(13 * s)), fs = Fonts.get(Math.round(11 * s)), ft = Fonts.get(Math.round(10 * s));
-        float targetH = chat ? 100 * s : 56 * s;
+        List<IslandInfo.Timer> timers = new ArrayList<>(IslandInfo.timers());
+        List<IslandInfo.Bar> bars = m.on("bossbars") ? IslandInfo.bars() : List.of();
+        // сведения: пары "подпись - значение"
+        List<String[]> info = new ArrayList<>();
+        info.add(new String[]{"Режим", IslandInfo.mode(mc)});
+        boolean sp = mc.isInSingleplayer() || mc.getCurrentServerEntry() == null;
+        info.add(new String[]{"Сервер", sp ? "Одиночная игра" : mc.getCurrentServerEntry().address});
+        info.add(new String[]{"TPS", String.format(java.util.Locale.ROOT, "%.1f", Tps.get())});
+        var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+        info.add(new String[]{"Пинг", (entry == null || sp ? 0 : entry.getLatency()) + " мс"});
+        info.add(new String[]{"Онлайн", mc.getNetworkHandler() == null ? "1" : String.valueOf(mc.getNetworkHandler().getPlayerList().size())});
+        info.add(new String[]{"XYZ", (int) Math.floor(mc.player.getX()) + " " + (int) Math.floor(mc.player.getY()) + " " + (int) Math.floor(mc.player.getZ())});
+
+        float pad = 12 * s, head = 18 * s, gap = 8 * s;
+        float musicH = head + 48 * s, timerRow = 24 * s, barRow = 26 * s, infoRow = 17 * s;
+        float targetH = pad + musicH
+                + (timers.isEmpty() ? 0 : gap + head + timers.size() * timerRow)
+                + (bars.isEmpty() ? 0 : gap + head + bars.size() * barRow)
+                + gap + head + ((info.size() + 1) / 2) * infoRow + pad - 4 * s;
         if (plateH < 0) plateH = targetH;
         plateH += (targetH - plateH) * Math.min(1, dt * 12);
-        float w = Math.max(250 * s, Math.min(330 * s, Math.max(islandW * 0.8f, Math.max(f.width(Media.title), fs.width(Media.artist)) + 120 * s)));
+        float w = Math.max(300 * s, Math.min(360 * s, islandW + 40 * s));
         float h = plateH;
-        float x = centerX - w / 2, y = top + 7 * s - (1 - plateK) * 10 * s;
+        float x = centerX - w / 2, y = top + 8 * s - (1 - plateK) * 12 * s;
         float sw = mc.getWindow().getFramebufferWidth();
         x = Math.max(4 * s, Math.min(sw - w - 4 * s, x));
         px = x;
@@ -367,76 +443,116 @@ public final class Island {
         float old = Draw.fade;
         Draw.fade = old * plateK;
         Draw.begin(ctx);
-        capsule(ctx, x, y, w, h, Math.min(h / 2, 28 * s), s, m.on("glow"), m.f("alpha") / 100f);
+        capsule(ctx, x, y, w, h, 22 * s, s, m.on("glow"), m.f("alpha") / 100f);
+        Draw.end(ctx);
+        double gs = mc.getWindow().getScaleFactor();
+        ctx.enableScissor((int) (x / gs), (int) (y / gs), (int) Math.ceil((x + w) / gs), (int) Math.ceil((y + h) / gs));
+        Draw.begin(ctx);
+        float cy = y + pad, l = x + pad, r = x + w - pad;
 
-        // обложка
-        float art = 40 * s, ax = x + 8 * s, ay = y + 8 * s;
-        Identifier cov = cover(mc);
-        if (cov != null) {
-            final float fx = ax, fy = ay;
-            Draw.gradient(ctx, ax, ay, art, art, 10 * s, 0xFF2C2C30, 0xFF121214);
-            Draw.image(ctx, cov, ax, ay, art, art, 10 * s, (qx, qy) -> new float[]{(qx - fx) / art, (qy - fy) / art}, Draw.alpha(WHITE, coverAlpha()));
-        } else {
-            Draw.gradient(ctx, ax, ay, art, art, 10 * s, 0xFF2C2C30, 0xFF121214);
-            note(ctx, ax + art / 2, ay + art / 2, s);
-        }
-        Draw.outline(ctx, ax, ay, art, art, 10 * s, 1 * s, Draw.alpha(WHITE, 0.12f), Draw.alpha(WHITE, 0.03f));
-
-        float tx = ax + art + 12 * s, right = x + w - 12 * s;
+        // ---- музыка
+        header(ctx, ft, "МУЗЫКА", l, cy);
         String app = Media.appName(Media.source);
-        // название и исполнитель
-        float textW = right - tx - (chat ? 2 * s : 32 * s);
-        marquee(ctx, mc, f, Media.title, tx, y + 10 * s, textW, WHITE, now - trackSince);
-        String sub = Media.artist.isBlank() ? (Media.playing ? "Играет" : "Пауза") : Media.artist;
-        marquee(ctx, mc, fs, sub, tx, y + 28 * s, textW, GREY, now - trackSince + 600);
-        if (!chat) equalizer(ctx, right - 19 * s, y + 28 * s, 4 * s, 2.4f * s, WHITE, now, s);
-        else {
-
-        // полоса времени
-        float barY = y + 50 * s;
-        double pos = Media.now(), dur = Media.duration;
-        String left = dur > 0 ? time(pos) : (Media.playing ? "играет" : "пауза"), rightT = dur > 0 ? time(dur) : app;
-        float lw = ft.width(left), rw = ft.width(rightT);
-        float bx = tx + lw + 8 * s, bw = Math.max(20 * s, right - rw - 8 * s - bx);
-        Draw.text(ctx, ft, left, tx, barY - ft.lineHeight / 2f, GREY);
-        Draw.text(ctx, ft, rightT, right - rw, barY - ft.lineHeight / 2f, GREY);
-        Draw.round(ctx, bx, barY - 1.5f * s, bw, 3 * s, 1.5f * s, Draw.alpha(WHITE, 0.13f));
-        if (dur > 0) {
-            float fr = (float) Math.max(0, Math.min(1, pos / dur));
-            Draw.round(ctx, bx, barY - 1.5f * s, Math.max(3 * s, bw * fr), 3 * s, 1.5f * s, WHITE);
-            Draw.circle(ctx, bx + bw * fr, barY, 4 * s, WHITE);
+        String label = app.isEmpty() ? "Источник" : app;
+        chipH = 16 * s;
+        chipW = ft.width(label) + 26 * s;
+        chipX = r - chipW;
+        chipY = cy - 3 * s;
+        Draw.round(ctx, chipX, chipY, chipW, chipH, chipH / 2, Draw.alpha(WHITE, listOpen ? 0.16f : 0.08f));
+        Draw.circle(ctx, chipX + 8 * s, chipY + chipH / 2, 2.4f * s, Media.playing ? WHITE : GREY);
+        Draw.text(ctx, ft, label, chipX + 14 * s, chipY + (chipH - ft.lineHeight) / 2f, WHITE);
+        cy += head;
+        float art = 44 * s;
+        Identifier cov = cover(mc);
+        final float fx = l, fy = cy;
+        Draw.gradient(ctx, l, cy, art, art, 10 * s, 0xFF2C2C30, 0xFF121214);
+        if (cov != null && !Media.title.isEmpty())
+            Draw.image(ctx, cov, l, cy, art, art, 10 * s, (qx, qy) -> new float[]{(qx - fx) / art, (qy - fy) / art}, Draw.alpha(WHITE, coverAlpha()));
+        else note(ctx, l + art / 2, cy + art / 2, s);
+        float tx = l + art + 10 * s, ctrlW = 3 * 22 * s + 2 * 6 * s, textW = r - tx - ctrlW - 8 * s;
+        if (Media.title.isEmpty()) {
+            Draw.text(ctx, f, "Ничего не играет", tx, cy + 6 * s, 0xFFB8B8BE);
+            Draw.text(ctx, fs, "Включите музыку в плеере", tx, cy + 24 * s, GREY);
         } else {
-            // без таймлайна - бегущий блик
-            float t = (now % 2400) / 2400f, gx = bx + (bw - 40 * s) * t;
-            Draw.round(ctx, gx, barY - 1.5f * s, 40 * s, 3 * s, 1.5f * s, Draw.alpha(WHITE, Media.playing ? 0.7f : 0.25f));
+            marquee(ctx, mc, f, Media.title, tx, cy + 2 * s, textW, WHITE, now - trackSince);
+            String sub = Media.artist.isBlank() ? (Media.playing ? "Играет" : "Пауза") : Media.artist;
+            marquee(ctx, mc, fs, sub, tx, cy + 19 * s, textW, GREY, now - trackSince + 600);
+            double pos = Media.now(), dur = Media.duration;
+            float barY = cy + 39 * s, bw = r - tx;
+            Draw.round(ctx, tx, barY, bw, 3 * s, 1.5f * s, Draw.alpha(WHITE, 0.13f));
+            if (dur > 0) {
+                float fr = (float) Math.max(0, Math.min(1, pos / dur));
+                Draw.round(ctx, tx, barY, Math.max(3 * s, bw * fr), 3 * s, 1.5f * s, WHITE);
+                String tt = time(pos) + " / " + time(dur);
+                Draw.text(ctx, ft, tt, r - ft.width(tt), barY - ft.lineHeight - 3 * s, GREY);
+            } else {
+                float t = (now % 2400) / 2400f, gx = tx + (bw - 40 * s) * t;
+                Draw.round(ctx, gx, barY, 40 * s, 3 * s, 1.5f * s, Draw.alpha(WHITE, Media.playing ? 0.7f : 0.25f));
+            }
         }
+        controls(ctx, r - ctrlW, cy + 13 * s, s, 22 * s);
+        cy += 48 * s;
+
+        // ---- таймеры
+        if (!timers.isEmpty()) {
+            cy += gap;
+            header(ctx, ft, "ТАЙМЕРЫ", l, cy);
+            cy += head;
+            for (IslandInfo.Timer t : timers) {
+                Draw.circle(ctx, l + 4 * s, cy + 6 * s, 3.2f * s, t.color);
+                Draw.text(ctx, fs, t.label, l + 13 * s, cy + 6 * s - fs.lineHeight / 2f, WHITE);
+                String left = t.event ? "" : IslandInfo.fmt(t.left());
+                Draw.text(ctx, fs, left, r - fs.width(left), cy + 6 * s - fs.lineHeight / 2f, Draw.lerpColor(t.color, WHITE, 0.3f));
+                Draw.round(ctx, l, cy + 15 * s, r - l, 3 * s, 1.5f * s, Draw.alpha(WHITE, 0.10f));
+                Draw.round(ctx, l, cy + 15 * s, Math.max(3 * s, (r - l) * (t.event ? 1 : t.progress())), 3 * s, 1.5f * s, t.color);
+                cy += timerRow;
+            }
         }
 
-        // чат: источник слева, кнопки справа
-        if (chat && h > 82 * s) {
-            float ca = Math.min(1, (h - 82 * s) / (18 * s));
-            float rowY = y + 66 * s;
-            float oldA = Draw.fade;
-            Draw.fade = oldA * ca;
-            String label = app.isEmpty() ? "Источник" : app;
-            chipH = 24 * s;
-            chipW = ft.width(label) + 36 * s;
-            chipX = x + 10 * s;
-            chipY = rowY;
-            Draw.round(ctx, chipX, chipY, chipW, chipH, chipH / 2, Draw.alpha(WHITE, listOpen ? 0.16f : 0.08f));
-            Draw.circle(ctx, chipX + 12 * s, chipY + chipH / 2, 3 * s, Media.playing ? WHITE : GREY);
-            Draw.text(ctx, ft, label, chipX + 21 * s, chipY + (chipH - ft.lineHeight) / 2f, WHITE);
-            float ar = chipX + chipW - 11 * s, am = chipY + chipH / 2, as = 2.8f * s;
-            if (listOpen) Draw.poly(ctx, new float[]{ar - as, ar, ar + as}, new float[]{am + as * 0.5f, am - as * 0.6f, am + as * 0.5f}, GREY);
-            else Draw.poly(ctx, new float[]{ar - as, ar + as, ar}, new float[]{am - as * 0.5f, am - as * 0.5f, am + as * 0.6f}, GREY);
-            controls(ctx, x + w - 10 * s - 3 * 24 * s - 2 * 6 * s, rowY + 12 * s, s);
-            Draw.fade = oldA;
+        // ---- боссбары
+        if (!bars.isEmpty()) {
+            cy += gap;
+            header(ctx, ft, "БОССБАРЫ", l, cy);
+            cy += head;
+            for (IslandInfo.Bar b : bars) {
+                String pc = Math.round(b.percent() * 100) + "%";
+                marquee(ctx, mc, fs, b.name().isBlank() ? "Без названия" : b.name(), l, cy + 1 * s, r - l - fs.width(pc) - 10 * s, WHITE, now);
+                Draw.text(ctx, fs, pc, r - fs.width(pc), cy + 1 * s, GREY);
+                Draw.round(ctx, l, cy + 16 * s, r - l, 4 * s, 2 * s, Draw.alpha(WHITE, 0.10f));
+                Draw.round(ctx, l, cy + 16 * s, Math.max(4 * s, (r - l) * Math.max(0, Math.min(1, b.percent()))), 4 * s, 2 * s, b.color());
+                cy += barRow;
+            }
+        }
+
+        // ---- информация
+        cy += gap;
+        header(ctx, ft, "ИНФОРМАЦИЯ", l, cy);
+        cy += head;
+        float colW = (r - l - 12 * s) / 2;
+        for (int i = 0; i < info.size(); i++) {
+            float cx0 = l + (i % 2) * (colW + 12 * s), ry = cy + (i / 2) * infoRow;
+            String[] kv = info.get(i);
+            Draw.text(ctx, fs, kv[0], cx0, ry, GREY);
+            String v = kv[1];
+            float max = colW - fs.width(kv[0]) - 8 * s;
+            while (v.length() > 3 && fs.width(v) > max) v = v.substring(0, v.length() - 4) + "...";
+            int vc = kv[0].equals("Режим") && IslandInfo.get("pvp") != null ? IslandInfo.PVP : WHITE;
+            if (kv[0].equals("TPS")) {
+                double t = Tps.get();
+                vc = t >= 18 ? 0xFF5BE37D : t >= 13 ? 0xFFFFC93A : 0xFFFF5A5A;
+            }
+            Draw.text(ctx, fs, v, cx0 + colW - fs.width(v), ry, vc);
         }
         Draw.end(ctx);
+        ctx.disableScissor();
         Draw.fade = old;
 
-        // список источников
-        if (listK > 0.02f) sourceList(ctx, s, ft, x, y + h + 6 * s);
+        // элементы, прикреплённые под островом (Info), уходят под раскрытую панель
+        float ux = Math.min(ix, x), ur = Math.max(ix + iw, x + w);
+        Hud.RECTS.put(m, new float[]{ux, iy, ur - ux, y + h * plateK - iy});
+
+        // список источников музыки
+        if (listK > 0.02f) sourceList(ctx, s, ft, chipX + chipW - 210 * s, chipY + chipH + 4 * s);
         else listIds = List.of();
     }
 
@@ -493,8 +609,8 @@ public final class Island {
         }
     }
 
-    private static void controls(DrawContext ctx, float x, float cy, float s) {
-        btnSize = 24 * s;
+    private static void controls(DrawContext ctx, float x, float cy, float s, float size) {
+        btnSize = size;
         btnY = cy - btnSize / 2;
         for (int i = 0; i < 3; i++) {
             float bx = x + i * (btnSize + 6 * s);
@@ -518,10 +634,20 @@ public final class Island {
     /** Для скриншотов: открыть список источников. */
     public static void debugList() { listOpen = true; }
 
-    /** Клик в чате: кнопки музыки, выбор источника (координаты GUI). */
-    public static boolean click(double mx, double my) {
+    /** Клик в чате: ПКМ по острову - открыть/закрыть панель; ЛКМ - кнопки музыки, источник, пауза по музыке в острове. */
+    public static boolean click(double mx, double my, int button) {
         double gs = MinecraftClient.getInstance().getWindow().getScaleFactor();
         double x = mx * gs, y = my * gs;
+        boolean onIsland = iw > 0 && x >= ix && x <= ix + iw && y >= iy && y <= iy + ih;
+        boolean onPanel = pw > 0 && plateK > 0.5f && x >= px && x <= px + pw && y >= py && y <= py + ph;
+        if (button == 1) {
+            if (onIsland || onPanel) {
+                expanded = !expanded;
+                return true;
+            }
+            return false;
+        }
+        if (button != 0) return false;
         if (listOpen && !listIds.isEmpty()) {
             float lh = listIds.size() * rowH + 8 * (rowH / 26f);
             if (x >= listX && x <= listX + listW && y >= listY && y <= listY + lh) {
@@ -536,11 +662,11 @@ public final class Island {
                 return true;
             }
         }
-        if (chipW > 0 && x >= chipX && x <= chipX + chipW && y >= chipY && y <= chipY + chipH) {
+        if (onPanel && chipW > 0 && x >= chipX && x <= chipX + chipW && y >= chipY && y <= chipY + chipH) {
             listOpen = !listOpen;
             return true;
         }
-        if (btnSize > 0) {
+        if (onPanel && btnSize > 0) {
             String[] cmd = {"prev", "toggle", "next"};
             for (int i = 0; i < 3; i++)
                 if (x >= BTN_X[i] && x <= BTN_X[i] + btnSize && y >= btnY && y <= btnY + btnSize) {
@@ -548,9 +674,12 @@ public final class Island {
                     return true;
                 }
         }
-        boolean inside = pw > 0 && x >= px && x <= px + pw && y >= py && y <= py + ph;
+        if (onIsland && musicX1 > musicX0 && x >= musicX0 - 4 && x <= musicX1 + 4) {
+            Media.control("toggle");
+            return true;
+        }
         listOpen = false;
-        return inside;
+        return onPanel || onIsland;
     }
 
     private static void marquee(DrawContext ctx, MinecraftClient mc, Fonts.Atlas f, String text, float x, float y, float avail, int color,

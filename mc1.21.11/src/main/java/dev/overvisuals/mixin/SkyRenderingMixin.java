@@ -31,20 +31,15 @@ public class SkyRenderingMixin {
         if (Modules.SKYBOX.enabled) ci.cancel();
     }
 
-    /** Шейдерное небо, сияние или просто без солнца, луны и звёзд. */
+    /** Сияние (ленты в мире) или просто без солнца, луны и звёзд. */
     @Inject(method = "renderCelestialBodies", at = @At("HEAD"), cancellable = true)
     private void overvisuals$noSun(MatrixStack matrices, float sunAngle, float moonAngle, float starAngle, MoonPhase phase,
                                    float alpha, float starBrightness, CallbackInfo ci) {
-        if (SkyShader.active()) {
-            SkyShader.render();
-            ci.cancel();
-            return;
-        }
         if (Aurora.active()) {
             Aurora.render(matrices);
             ci.cancel();
             return;
         }
-        if (Modules.SKYBOX.enabled && Modules.SKYBOX.on("nosun")) ci.cancel();
+        if (Modules.SKYBOX.enabled && Modules.SKYBOX.on("nosun")) ci.cancel(); // сияние и мировые элементы рисуются в самом мире
     }
 }
