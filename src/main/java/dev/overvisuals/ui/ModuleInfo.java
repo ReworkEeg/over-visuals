@@ -43,7 +43,6 @@ public final class ModuleInfo {
             Map.entry("armor", "Прочность надетой брони"),
             Map.entry("keystrokes", "Нажатия клавиш WASD и мыши"),
             Map.entry("coords", "Координаты и направление взгляда"),
-            Map.entry("arraylist", "Список включённых функций"),
             Map.entry("info", "FPS, пинг, скорость и другое"),
             Map.entry("combo", "Счётчик ударов подряд"),
             Map.entry("stats", "Убийства и время за сессию"),

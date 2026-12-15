@@ -179,6 +179,7 @@ public final class WorldVisuals {
         if (Modules.TARGET_ESP.enabled) espSmooth(mc, delta, dt);
         else espTarget = null;
         if (Modules.SKYBOX.enabled) SkyWorld.render(mc, dt);
+        overlay(mc, dt);
         ambient(dt);
         hits(dt);
         if (Modules.TRAILS.enabled) trails(mc, delta);
@@ -1017,35 +1018,52 @@ public final class WorldVisuals {
                 color, color, color, color);
     }
 
-    public static void blockOverlay(WorldRenderContext context, WorldRenderContext.BlockOutlineContext outline) {
-        if (context.matrixStack() == null || context.consumers() == null) return;
+    /** Ванильная обводка выключена, рамку рисует overlay() каждый кадр. */
+    public static void blockOverlay(WorldRenderContext context, WorldRenderContext.BlockOutlineContext outline) { }
+
+    private static double[] ovCur, ovTo;
+    private static float ovAlpha;
+
+    /**
+     * Block Overlay: одна рамка на весь хитбокс блока (ступени, плиты, заборы - общий габарит),
+     * плавно перетекает между блоками и плавно появляется/исчезает.
+     */
+    private static void overlay(MinecraftClient mc, float dt) {
         Module m = Modules.BLOCK_OVERLAY;
-        BlockPos pos = outline.blockPos();
-        BlockState state = outline.blockState();
-        VoxelShape shape = state.getOutlineShape(context.world(), pos);
-        if (shape.isEmpty()) return;
-        int color = m.color();
-        int fill = Mesh.alpha(color, m.f("fill") / 100f);
-        double width = m.f("line") * 0.008;
-        Camera camera = context.camera();
-        Mesh.camera(camera.getCameraPos(), camera.getYaw(), camera.getPitch());
-        for (Box b : shape.getBoundingBoxes()) {
-            Vec3d o = new Vec3d(pos.getX(), pos.getY(), pos.getZ());
-            double e = 0.002;
-            double x1 = b.minX - e, y1 = b.minY - e, z1 = b.minZ - e, x2 = b.maxX + e, y2 = b.maxY + e, z2 = b.maxZ + e;
-            Vec3d[] v = new Vec3d[8];
-            for (int i = 0; i < 8; i++) {
-                v[i] = o.add((i & 1) == 0 ? x1 : x2, (i & 2) == 0 ? y1 : y2, (i & 4) == 0 ? z1 : z2);
-            }
-            int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 5, 7, 3}, {0, 1, 5, 4}, {2, 3, 7, 6}};
-            for (int[] q : faces) Mesh.solid(v[q[0]], v[q[1]], v[q[2]], v[q[3]], fill);
-            if (width <= 0) continue;
-            for (int i = 0; i < 8; i++) {
-                for (int bit = 1; bit <= 4; bit <<= 1) {
-                    if ((i & bit) == 0) Mesh.line(v[i], v[i | bit], width, Mesh.alpha(color, 1), false);
-                }
+        double[] target = null;
+        if (m.enabled && mc.world != null && mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hit
+                && hit.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) {
+            BlockPos pos = hit.getBlockPos();
+            VoxelShape shape = mc.world.getBlockState(pos).getOutlineShape(mc.world, pos);
+            if (!shape.isEmpty()) {
+                Box b = shape.getBoundingBox();
+                double e = 0.004;
+                target = new double[]{pos.getX() + b.minX - e, pos.getY() + b.minY - e, pos.getZ() + b.minZ - e,
+                        pos.getX() + b.maxX + e, pos.getY() + b.maxY + e, pos.getZ() + b.maxZ + e};
             }
         }
-        // рисуется вместе со всеми эффектами в конце кадра (flushLate)
+        if (target != null) {
+            if (ovCur == null || ovAlpha < 0.02f) ovCur = target.clone();
+            ovTo = target;
+        }
+        ovAlpha += ((target != null ? 1f : 0f) - ovAlpha) * Math.min(1f, dt * (target != null ? 12f : 7f));
+        if (ovCur == null || ovTo == null || ovAlpha < 0.01f) return;
+        float k = 1f - (float) Math.exp(-dt * 16f);
+        for (int i = 0; i < 6; i++) ovCur[i] += (ovTo[i] - ovCur[i]) * k;
+        int color = m.color();
+        float a = ovAlpha;
+        int fill = Mesh.alpha(color, m.f("fill") / 100f * a);
+        double width = m.f("line") * 0.008;
+        Vec3d[] v = new Vec3d[8];
+        for (int i = 0; i < 8; i++) v[i] = new Vec3d((i & 1) == 0 ? ovCur[0] : ovCur[3], (i & 2) == 0 ? ovCur[1] : ovCur[4], (i & 4) == 0 ? ovCur[2] : ovCur[5]);
+        if ((fill >>> 24) > 0) {
+            int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 4, 6, 2}, {1, 5, 7, 3}, {0, 1, 5, 4}, {2, 3, 7, 6}};
+            for (int[] q : faces) Mesh.solid(v[q[0]], v[q[1]], v[q[2]], v[q[3]], fill);
+        }
+        if (width <= 0) return;
+        int line = Mesh.alpha(color, a);
+        for (int i = 0; i < 8; i++)
+            for (int bit = 1; bit <= 4; bit <<= 1)
+                if ((i & bit) == 0) Mesh.line(v[i], v[i | bit], width, line, false);
     }
 }

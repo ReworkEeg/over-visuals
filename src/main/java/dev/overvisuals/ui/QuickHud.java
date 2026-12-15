@@ -186,52 +186,6 @@ public final class QuickHud {
     }
 
 
-    // ===================== ArrayList =====================
-    private static final Map<Module, Float> SLIDE = new HashMap<>();
-
-    /** Список модулей: отдельные строки по 11u, цвет текста - перелив темы, смешанный с белым. */
-    static void arrayList(DrawContext ctx, MinecraftClient mc) {
-        Module m = Modules.ARRAY_LIST;
-        float u = unit(mc, m);
-        Fonts.Atlas f = font(u);
-        List<Module> list = new ArrayList<>();
-        for (Module mod : Modules.ALL) {
-            if (mod == Modules.MENU || mod == m || mod.hidden) continue;
-            float v = SLIDE.getOrDefault(mod, 0f);
-            v += ((mod.enabled ? 1f : 0f) - v) * Math.min(1f, dt * 12f);
-            SLIDE.put(mod, v);
-            if (v > 0.02f) list.add(mod);
-        }
-        list.sort((a, b) -> Float.compare(f.width(b.name), f.width(a.name)));
-        float pad = 4 * u, row = ROW * u;
-        float maxW = f.width("ArrayList") + pad * 2;
-        for (Module mod : list) maxW = Math.max(maxW, f.width(mod.name) + pad * 2);
-        float h = 0;
-        for (Module mod : list) h += row * ease(SLIDE.get(mod));
-        float[] p = place(mc, m, maxW, Math.max(row, h));
-        float x = p[0], y = p[1], a = m.f("alpha") / 100f;
-        boolean right = x + maxW / 2 > mc.getWindow().getFramebufferWidth() / 2f;
-        int c1 = Theme.accent(), c2 = m.color();
-        long t = System.currentTimeMillis();
-        Draw.begin(ctx);
-        float base = Draw.fade, ry = y;
-        for (int i = 0; i < list.size(); i++) {
-            Module mod = list.get(i);
-            float e = ease(SLIDE.get(mod));
-            float tw = f.width(mod.name) + pad * 2;
-            float rx = right ? x + maxW - tw + (1 - e) * tw * 0.6f : x - (1 - e) * tw * 0.6f;
-            Draw.fade = base * e;
-            Draw.round(ctx, rx, ry, tw, row * e, 2 * u, Draw.alpha(0xFF0B0B0F, a * 0.62f));
-            Draw.round(ctx, right ? rx + tw - u : rx, ry + 2 * u, u, Math.max(0, row * e - 4 * u), u / 2, Draw.alpha(c2, a * 0.9f));
-            // перелив двух цветов темы по строкам, сдвигается со временем
-            float k = (float) (0.5 + 0.5 * Math.sin(i * 0.45 - t / 600.0));
-            int col = Draw.lerpColor(Draw.lerpColor(c1, c2, k), 0xFFFFFFFF, 0.35f);
-            Draw.text(ctx, f, mod.name, rx + pad, ry + (row * e - f.lineHeight) / 2f, col);
-            ry += row * e;
-        }
-        Draw.fade = base;
-        Draw.end(ctx);
-    }
 
     private static float ease(float v) { return 1 - (1 - v) * (1 - v); }
 
