@@ -49,7 +49,7 @@ public final class HudPlus {
         if (Modules.TOTEMS.enabled) totems(ctx, mc);
         if (Modules.DURABILITY.enabled) durability(ctx, mc);
         if (Modules.SERVER_INFO.enabled) serverInfo(ctx, mc);
-        if (Modules.MUSIC.enabled) music(ctx, mc);
+        if (Modules.MUSIC.enabled && !(Modules.MUSIC.on("attach") && Modules.WATERMARK.enabled)) music(ctx, mc);
         if (PlayerPlus.sneakShown()) sneak(ctx, mc);
         if (Modules.NOTIFICATIONS.enabled) notifications(ctx, mc);
         if (Modules.SCREENSHOT.enabled && Modules.SCREENSHOT.on("preview")) preview(ctx, mc);

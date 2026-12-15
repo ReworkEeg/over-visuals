@@ -503,6 +503,7 @@ public final class Modules {
             Setting.toggle("brand", "Ядро сервера", false)));
 
     public static final Module MUSIC = new Module("musicplayer", "Music Player", true, with(place(1, 62),
+            Setting.toggle("attach", "Под Dynamic Island (в стиле острова)", true),
             Setting.toggle("cover", "Обложка", true),
             Setting.toggle("bar", "Полоса прогресса", true),
             Setting.toggle("hide", "Скрывать без музыки", true)));

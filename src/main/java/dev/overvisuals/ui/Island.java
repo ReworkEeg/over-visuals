@@ -97,7 +97,7 @@ public final class Island {
             list.add(new Part(7, mc.isInSingleplayer() || mc.getCurrentServerEntry() == null ? "Одиночная игра"
                     : mc.getCurrentServerEntry().address, "", 0));
         // компактное управление музыкой: эквалайзер и название, клик в чате - пауза/продолжение
-        if (m.on("music") && !Media.title.isEmpty()) {
+        if (m.on("music") && !Media.title.isEmpty() && !musicAttached()) {
             String t = Media.title.length() > 22 ? Media.title.substring(0, 20) + "..." : Media.title;
             list.add(new Part(10, t, "", Media.playing ? 0 : GREY));
         }
@@ -216,6 +216,90 @@ public final class Island {
         ctx.disableScissor();
 
         panel(ctx, mc, m, s, x + w / 2, y + h, w);
+        musicCard(ctx, mc, m, s, x + w / 2, y + h, w);
+    }
+
+    // ---------- плеер под островом (Music Player в стиле острова) ----------
+    private static float cardK, cardX, cardY, cardW, cardH;
+    private static long cardFrame = System.nanoTime();
+
+    /** Music Player прикреплён под островом (по умолчанию). */
+    public static boolean musicAttached() { return Modules.MUSIC.enabled && Modules.MUSIC.on("attach"); }
+
+    /**
+     * Капсула плеера под островом: круглая обложка, название и исполнитель, живые волны и полоска прогресса.
+     * Появляется, когда что-то играет, и уходит под раскрытую панель (там своя музыка).
+     */
+    private static void musicCard(DrawContext ctx, MinecraftClient mc, Module island, float s, float centerX, float top, float islandW) {
+        long nanos = System.nanoTime();
+        float dt = Math.min(0.1f, (nanos - cardFrame) / 1e9f);
+        cardFrame = nanos;
+        boolean has = !Media.title.isEmpty();
+        boolean show = musicAttached() && (has || Hud.editing() || !Modules.MUSIC.on("hide"));
+        cardK += ((show ? 1 : 0) - cardK) * Math.min(1, dt * 9);
+        cardW = 0;
+        float vis = cardK * (1 - plateK);
+        if (vis < 0.02f) return;
+        Module m = Modules.MUSIC;
+        float e = ease(vis);
+        float w = Math.max(250 * s, Math.min(330 * s, islandW + 30 * s)), h = 50 * s;
+        w *= 0.85f + 0.15f * e;
+        float x = centerX - w / 2, y = top + 6 * s - (1 - e) * 10 * s;
+        cardX = x;
+        cardY = y;
+        cardW = w;
+        cardH = h;
+        float old = Draw.fade;
+        Draw.fade = old * e;
+        Draw.begin(ctx);
+        capsule(ctx, x, y, w, h, h / 2, s, island.on("glow"), m.f("alpha") / 100f);
+        float pad = 7 * s, art = h - pad * 2, ax = x + pad, ay = y + pad;
+        Identifier cov = has && m.on("cover") ? cover(mc) : null;
+        if (cov != null) {
+            Draw.image(ctx, cov, ax, ay, art, art, art / 2, (qx, qy) -> new float[]{(qx - ax) / art, (qy - ay) / art},
+                    Draw.alpha(WHITE, coverAlpha()));
+        } else {
+            Draw.circle(ctx, ax + art / 2, ay + art / 2, art / 2, 0xFF1E1E24);
+            icon(ctx, 10, ax + art / 2, ay + art / 2, s, WHITE);
+        }
+        // волны справа: живые, пока играет; на паузе - ровная линия
+        int bars = 5;
+        float bw = 2.6f * s, gap = 2.4f * s, wavesW = bars * bw + (bars - 1) * gap;
+        float wx = x + w - h / 2 - wavesW / 2 - 4 * s, wcy = y + h / 2 - 3 * s;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < bars; i++) {
+            float t = Media.playing ? (float) (0.5 + 0.5 * Math.sin(now / (110.0 + i * 37) + i * 1.7)) * (float) (0.6 + 0.4 * Math.sin(now / 420.0 + i)) : 0;
+            float bh = (3 + 15 * Math.abs(t)) * s;
+            Draw.round(ctx, wx + i * (bw + gap), wcy - bh / 2, bw, bh, bw / 2, Draw.alpha(WHITE, Media.playing ? 0.9f : 0.4f));
+        }
+        float tx = ax + art + 9 * s, maxW = wx - 10 * s - tx;
+        Fonts.Atlas ft = Fonts.get(Math.round(12.5f * s)), fa = Fonts.get(Math.round(10 * s));
+        String title = has ? Media.title : "Ничего не играет", artist = has ? Media.artist : "Включите музыку";
+        if (artist.isEmpty() && has) artist = Media.appName(Media.source);
+        Draw.text(ctx, ft, cutText(ft, title, maxW), tx, y + 9 * s, WHITE);
+        Draw.text(ctx, fa, cutText(fa, artist, maxW), tx, y + 9 * s + ft.lineHeight + 1 * s, GREY);
+        // прогресс трека тонкой линией снизу
+        if (m.on("bar") && has && Media.duration > 0) {
+            double pos = Math.max(0, Math.min(Media.duration, Media.now()));
+            float px0 = tx, pw0 = x + w - h / 2 - px0, py0 = y + h - 10 * s;
+            Draw.round(ctx, px0, py0, pw0, 2.2f * s, 1.1f * s, 0x30FFFFFF);
+            Draw.round(ctx, px0, py0, Math.max(2 * s, pw0 * (float) (pos / Media.duration)), 2.2f * s, 1.1f * s, WHITE);
+        }
+        Draw.end(ctx);
+        Draw.fade = old;
+        // элементы, прикреплённые под островом (Info), опускаются под плеер
+        float[] r = Hud.RECTS.get(island);
+        if (r != null) {
+            float ux = Math.min(r[0], x), ur = Math.max(r[0] + r[2], x + w), bottom = Math.max(r[1] + r[3], y + (h + 6 * s) * e);
+            Hud.RECTS.put(island, new float[]{ux, r[1], ur - ux, bottom - r[1]});
+        }
+    }
+
+    private static String cutText(Fonts.Atlas f, String t, float max) {
+        if (max <= 0) return "";
+        if (f.width(t) <= max) return t;
+        while (t.length() > 1 && f.width(t + "...") > max) t = t.substring(0, t.length() - 1);
+        return t + "...";
     }
 
     /** Чёрная капсула с тонкой светлой обводкой и (по желанию) мягкой нейтральной тенью. */
@@ -675,6 +759,10 @@ public final class Island {
                 }
         }
         if (onIsland && musicX1 > musicX0 && x >= musicX0 - 4 && x <= musicX1 + 4) {
+            Media.control("toggle");
+            return true;
+        }
+        if (cardW > 0 && cardK > 0.5f && plateK < 0.5f && x >= cardX && x <= cardX + cardW && y >= cardY && y <= cardY + cardH) {
             Media.control("toggle");
             return true;
         }

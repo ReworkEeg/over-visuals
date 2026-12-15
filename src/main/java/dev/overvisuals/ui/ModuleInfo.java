@@ -43,7 +43,7 @@ public final class ModuleInfo {
             Map.entry("armor", "Прочность надетой брони"),
             Map.entry("keystrokes", "Нажатия клавиш WASD и мыши"),
             Map.entry("coords", "Координаты и направление взгляда"),
-            Map.entry("musicplayer", "Отдельный плеер: обложка, трек и прогресс (как раньше)"),
+            Map.entry("musicplayer", "Плеер под Dynamic Island: обложка, название, волны и прогресс. ЛКМ по нему в чате - пауза"),
             Map.entry("arraylist", "Список включённых функций"),
             Map.entry("info", "FPS, пинг, скорость и другое"),
             Map.entry("combo", "Счётчик ударов подряд"),
