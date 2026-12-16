@@ -70,18 +70,18 @@ public final class Fonts {
         }
     }
 
+    /** Свой шрифт всегда один и тот же (Inter SemiBold, лицензия OFL), а не системный Arial. */
     private static Font base() {
         if (base != null) return base;
-        String[] families = GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames();
-        if (Arrays.asList(families).contains("Arial")) {
-            base = new Font("Arial", Font.BOLD, 14);
-        } else {
-            try (InputStream in = Fonts.class.getResourceAsStream("/assets/overvisuals/font/LiberationSans-Bold.ttf")) {
+        for (String path : new String[]{"/assets/overvisuals/ttf/inter_semibold.ttf", "/assets/overvisuals/font/LiberationSans-Bold.ttf"}) {
+            try (InputStream in = Fonts.class.getResourceAsStream(path)) {
+                if (in == null) continue;
                 base = Font.createFont(Font.TRUETYPE_FONT, in);
-            } catch (Exception e) {
-                base = new Font(Font.SANS_SERIF, Font.BOLD, 14);
+                return base;
+            } catch (Exception ignored) {
             }
         }
+        base = new Font(Font.SANS_SERIF, Font.BOLD, 14);
         return base;
     }
 
@@ -102,7 +102,10 @@ public final class Fonts {
         Graphics2D g = img.createGraphics();
         g.setFont(font);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        // целые ширины букв и хинтинг - буквы ложатся на пиксели и выглядят чётче
+        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_NORMALIZE);
         g.setColor(Color.WHITE);
         FontMetrics fm = g.getFontMetrics();
         int line = fm.getAscent() + fm.getDescent();
@@ -128,7 +131,9 @@ public final class Fonts {
         NativeImage nat = new NativeImage(size, size, true);
         for (int iy = 0; iy < size; iy++) {
             for (int ix = 0; ix < size; ix++) {
-                nat.setColorArgb(ix, iy, (img.getRGB(ix, iy) & 0xFF000000) | 0xFFFFFF);
+                int a = img.getRGB(ix, iy) >>> 24;
+                if (a > 0 && a < 255) a = Math.min(255, Math.round((float) Math.pow(a / 255f, 0.8f) * 255)); // контрастнее края
+                nat.setColorArgb(ix, iy, a << 24 | 0xFFFFFF);
             }
         }
         NativeImageBackedTexture tex = dev.overvisuals.Compat.texture(nat);

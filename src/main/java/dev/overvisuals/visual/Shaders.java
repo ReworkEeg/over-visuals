@@ -70,7 +70,7 @@ public final class Shaders {
             set(p, "Sun", sun[0], sun[1], sun[2], sun[3]);
             set(p, "G1", g[0], g[1], g[2], g[3]);
             set(p, "G2", g[4], g[5], g[6], g[7]);
-            set(p, "G3", g[8], g[9], g[10], 0);
+            set(p, "G3", g[8], g[9], g[10], g[11]);
             BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
             b.vertex(-1, -1, 0).texture(0, 0);
             b.vertex(1, -1, 0).texture(1, 0);

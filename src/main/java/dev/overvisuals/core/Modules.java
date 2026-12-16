@@ -91,6 +91,7 @@ public final class Modules {
 
     /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
     public static final Module MENU = new Module("menu", "Настройки меню", true,
+            Setting.mode("lang", "Язык / Language", "Русский", "English"),
             Setting.mode("type", "Тип меню", "Deck", "Обычное", "Пульс", "Rockstar", "Over"),
             Setting.toggle("sounds", "Звуки меню", true),
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass").when(() -> Modules.MENU.i("type") == 1),
@@ -108,7 +109,8 @@ public final class Modules {
             Setting.toggle("pause", "Меню паузы Over", true),
             Setting.slider("bg", "Фон главного меню", 4, 0, 5, 1).hide(),
             Setting.slider("otheme", "Тема меню Over", 0, 0, 7, 1).hide(),
-            Setting.text("favs", "Избранное", "").hide());
+            Setting.text("favs", "Избранное", "").hide(),
+            Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
             Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии"),

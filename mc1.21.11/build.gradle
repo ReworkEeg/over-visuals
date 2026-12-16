@@ -11,6 +11,9 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // Lua для вкладки Scripts (своя функция игрока)
+    implementation "org.luaj:luaj-jse:3.0.1"
+    include "org.luaj:luaj-jse:3.0.1"
 }
 
 processResources {

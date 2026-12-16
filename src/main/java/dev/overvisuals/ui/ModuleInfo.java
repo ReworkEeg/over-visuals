@@ -94,7 +94,13 @@ public final class ModuleInfo {
     private static final Set<String> PLAYER = Set.of("viewmodel", "swing", "pet", "items3d", "clickpearl", "emotes", "zoom", "sprint",
             "cosmetics", "model", "spin", "selfnametag", "chinahat", "custominv", "hitsound");
 
-    public static String desc(Module m) { return DESC.getOrDefault(m.id, ""); }
+    public static String desc(Module m) {
+        if (dev.overvisuals.core.Scripts.is(m)) {
+            var sc = dev.overvisuals.core.Scripts.of(m);
+            return sc != null && sc.error != null ? "Ошибка: " + sc.error : dev.overvisuals.core.Scripts.DESC;
+        }
+        return dev.overvisuals.core.Lang.desc(m.id, DESC.getOrDefault(m.id, ""));
+    }
 
     public static Group group(Module m) {
         if (m.hud) return Group.OVERLAY;

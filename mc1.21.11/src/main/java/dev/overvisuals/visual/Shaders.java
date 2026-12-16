@@ -87,7 +87,7 @@ public final class Shaders {
                         .putVec4(sun[0], sun[1], sun[2], sun[3])
                         .putVec4(g[0], g[1], g[2], g[3])
                         .putVec4(g[4], g[5], g[6], g[7])
-                        .putVec4(g[8], g[9], g[10], 0);
+                        .putVec4(g[8], g[9], g[10], g[11]);
                 bb.rewind();
                 enc.writeToBuffer(ubo.slice(), bb);
             }

@@ -62,7 +62,7 @@ public final class PostParams {
 
     /** Ground Shader: {сила, лужи, m00, m11, наклон, поворот, рябь, время, x, y, z}. */
     public static float[] ground(MinecraftClient mc, float time) {
-        float[] g = new float[11];
+        float[] g = new float[12];
         Module m = Modules.GROUND_SHADER;
         net.minecraft.client.render.Camera cam = mc.gameRenderer.getCamera();
         dev.overvisuals.ui.Proj.begin(mc);
@@ -80,7 +80,24 @@ public final class PostParams {
         g[8] = (float) (c.x - Math.floor(c.x / 4096.0) * 4096.0);
         g[9] = (float) c.y;
         g[10] = (float) (c.z - Math.floor(c.z / 4096.0) * 4096.0);
+        g[11] = skyPacked(mc, rain);
         return g;
+    }
+
+    /** Цвет неба для луж: день/ночь по времени суток, в дождь темнее; со Skybox - его цвет. RGB в одном float. */
+    private static float skyPacked(MinecraftClient mc, float rain) {
+        int c;
+        if (Modules.SKYBOX.enabled) c = Sky.color(0, 1f);
+        else {
+            double t = mc.world == null ? 6000 : mc.world.getTimeOfDay() % 24000L;
+            float day = (float) Math.max(0, Math.min(1, Math.cos((t / 24000.0 - 0.25) * Math.PI * 2) * 2 + 0.5));
+            float dr = 0.47f, dg = 0.65f, db = 1f, nr = 0.03f, ng = 0.04f, nb = 0.09f;
+            float r = nr + (dr - nr) * day, gg = ng + (dg - ng) * day, b = nb + (db - nb) * day;
+            float grey = (r + gg + b) / 3f * 0.85f;
+            r += (grey - r) * rain * 0.8f; gg += (grey - gg) * rain * 0.8f; b += (grey - b) * rain * 0.8f;
+            c = (int) (r * 255) << 16 | (int) (gg * 255) << 8 | (int) (b * 255);
+        }
+        return (float) (c & 0xFFFFFF);
     }
 
     public static float far(MinecraftClient mc) {

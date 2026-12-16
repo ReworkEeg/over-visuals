@@ -99,13 +99,20 @@ vec3 ground(vec2 uv, vec3 col, float d, vec2 px) {
     float nz = gnoise(wp.xz * 0.19) * 0.7 + gnoise(wp.xz * 0.6 + 13.0) * 0.3;
     float edge = 1.0 - puddles * 0.75;
     float puddle = smoothstep(edge - 0.06, edge + 0.1, nz);
+    // вода (озёра, реки) - всегда «лужа»: узнаём по синеве плоской поверхности
+    float waterK = smoothstep(0.05, 0.16, col.b - max(col.r, col.g * 0.92)) * flatK;
+    puddle = max(puddle, waterK);
     float wet = mix(0.45, 1.0, puddle) * flatK;
     // нормаль: ровно вверх (без шума от глубины), плюс спокойная рябь
     vec3 nn = upv;
+    float ring = 0.0;
     if (G2.z > 0.001) {
         vec2 g = ripples(wp.xz, G2.w) * 0.035 * G2.z * (0.35 + puddle * 0.65);
         nn = normalize(nn + vec3(g.x, 0.0, g.y));
+        ring = clamp(length(g) * 14.0, 0.0, 1.0) * puddle;
     }
+    // тёмная мокрая кайма вокруг лужи
+    float rimK = smoothstep(edge - 0.16, edge - 0.05, nz) * (1.0 - puddle) * flatK;
     vec3 v = normalize(vp);
     vec3 r = reflect(v, nn);
     // марш луча по экрану: шаг растёт с расстоянием, потом уточнение пополам
@@ -132,8 +139,10 @@ vec3 ground(vec2 uv, vec3 col, float d, vec2 px) {
         }
     }
     // небо для лучей, ушедших вверх: средний цвет верхнего края кадра
-    vec3 skyc = (texture(Sampler0, vec2(0.15, 0.96)).rgb + texture(Sampler0, vec2(0.5, 0.96)).rgb + texture(Sampler0, vec2(0.85, 0.96)).rgb) / 3.0;
-    vec3 refl = skyc;
+    // цвет неба приходит из игры (G3.w: RGB, упакованный в одно число) - работает и когда смотришь под ноги
+    float pk = G3.w;
+    vec3 skyc = vec3(floor(pk / 65536.0), mod(floor(pk / 256.0), 256.0), mod(pk, 256.0)) / 255.0;
+    vec3 refl = skyc * 1.2; // гладь отражает небо светлее, чем мокрый камень
     float conf = 0.6;
     if (hitUv.x >= 0.0) {
         // мягкое отражение: на сырой земле сильнее размыто, в лужах почти чёткое
@@ -151,11 +160,16 @@ vec3 ground(vec2 uv, vec3 col, float d, vec2 px) {
     // Френель воды
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-v, nn), 0.0), 5.0);
     float k = wet * strength * mix(0.55, 1.0, puddle) * (0.25 + 0.75 * fres) * conf * smoothstep(90.0, 55.0, dist) * 1.35;
+    // сверху (под ногами) Френель почти ноль - но лужа всё равно видна как тёмная гладь с небом
+    k = max(k, puddle * flatK * strength * 0.6 * smoothstep(90.0, 55.0, dist));
     k = clamp(k, 0.0, 0.9);
     // мокрое чуть темнее, в лужах лёгкий холодный оттенок
-    vec3 damp = col * mix(1.0, 0.8, wet * strength);
+    vec3 damp = col * mix(1.0, 0.8, wet * strength) * mix(1.0, 0.82, puddle * strength);
     damp = mix(damp, damp * vec3(0.93, 0.97, 1.03), puddle * strength);
-    return mix(damp, refl, k);
+    damp *= 1.0 - rimK * 0.25 * strength;
+    vec3 outc = mix(damp, refl, k);
+    // блики колец от капель
+    return outc + vec3(0.9, 0.95, 1.0) * ring * 0.18 * strength;
 }
 
 void main() {
