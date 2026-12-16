@@ -316,7 +316,7 @@ public final class Weapons {
             boolean fist = ARM >= 4;
             Matrix4f at = spots.get(i == 0 ? (fist ? "righthand" : "righthand_pos") : (fist ? "lefthand" : "lefthand_pos"));
             if (at == null) continue;
-            if (i == 1 && (offBusy || ("static_idle".equals(clip) && !dual))) continue; // левая рука в покое за кадром или занята предметом
+            if (i == 1 && (offBusy || !dual)) continue; // вторая рука только у парных ножей: при осмотре и ударах - одна рука
             ModelPart arm = i == 0 ? model.rightArm : model.leftArm;
             arm.resetTransform();
             arm.setPivot(0, 0, 0);
