@@ -51,6 +51,7 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (net.minecraft.client.MinecraftClient.getInstance().world == null) MainMenu.sky(context, width, height);
         context.fill(0, 0, width, height, 0x88000000);
     }
 

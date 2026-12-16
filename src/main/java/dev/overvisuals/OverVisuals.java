@@ -44,7 +44,6 @@ public class OverVisuals implements ClientModInitializer {
             dev.overvisuals.core.Accounts.fromLauncher();
             dev.overvisuals.ui.Island.key(client);
             dev.overvisuals.visual.TextureMin.tick(client);
-            dev.overvisuals.core.Scripts.tick();
             if (client.world != null) MainMenu.vanilla = false;
             if (client.currentScreen instanceof TitleScreen && !dev.overvisuals.core.Modules.MENU.get("setup").on())
                 client.setScreen(new dev.overvisuals.ui.SetupScreen()); // первый запуск: привет, язык, вид меню
@@ -118,7 +117,6 @@ public class OverVisuals implements ClientModInitializer {
             context.getMatrices().translate(0, 0, 5000);
             try {
                 Hud.render(context);
-                dev.overvisuals.core.Scripts.render(context);
             } finally {
                 context.getMatrices().pop();
             }

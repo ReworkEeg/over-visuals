@@ -202,6 +202,7 @@ public class ClickGui extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (net.minecraft.client.MinecraftClient.getInstance().world == null) MainMenu.sky(context, width, height);
         if (Holo.enabled()) return; // объёмное меню: экран не затемняется
         int a = (int) (0x8C * ease(shown));
         context.fill(0, 0, width, height, a << 24);

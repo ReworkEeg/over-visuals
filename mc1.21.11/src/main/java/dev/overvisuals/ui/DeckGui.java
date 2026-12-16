@@ -23,9 +23,9 @@ import java.util.Map;
  */
 public class DeckGui extends Screen {
     private static final float W = 690, H = 432, SIDE = 168, HEAD = 56, CARD_H = 42, GAP = 8, ROW = 26;
-    private static final String[] CATS = {"Визуалы", "Игрок", "HUD", "Утилиты", "Скрипты", "Включённые", "Избранное"};
-    private static final String[] ICONS = {"eye", "player", "hud", "grid", "code", "power", "star"};
-    private static final int[] TABS = {0, 4, 1, 2, -4, -2, -3};
+    private static final String[] CATS = {"Визуалы", "Игрок", "HUD", "Утилиты", "Включённые", "Избранное"};
+    private static final String[] ICONS = {"eye", "player", "hud", "grid", "power", "star"};
+    private static final int[] TABS = {0, 4, 1, 2, -2, -3};
     private static final String[][] ACTIONS = {{"configs", "Конфиги", "folder"}, {"wardrobe", "Гардероб", "shirt"},
             {"hudedit", "Редактор HUD", "hud"}};
 
@@ -41,8 +41,7 @@ public class DeckGui extends Screen {
     private float u, mx, my, dt, shown, sw, sh, wx, wy;
     private float scroll, scrollTo, cfgScroll;
     private long last = System.nanoTime();
-    private boolean closing, searchFocus, menuOpen, scriptFocus;
-    private String scriptText = "", scriptNote = "";
+    private boolean closing, searchFocus, menuOpen;
     private int view;
     private Module bindModule;
     private Setting binding, typing, dragging;
@@ -191,7 +190,6 @@ public class DeckGui extends Screen {
     /** Все функции клиента и скрипты игрока. */
     private static List<Module> allModules() {
         List<Module> l = new ArrayList<>(Modules.ALL);
-        for (dev.overvisuals.core.Scripts.Script s : dev.overvisuals.core.Scripts.all()) l.add(s.module);
         return l;
     }
 
@@ -208,8 +206,6 @@ public class DeckGui extends Screen {
     }
 
     private static boolean inTab(Module m, int t) {
-        if (t == -4) return dev.overvisuals.core.Scripts.is(m);
-        if (dev.overvisuals.core.Scripts.is(m)) return t == -2 && m.enabled;
         return t == -2 ? m.enabled : t == -3 ? ModuleInfo.fav(m) : m.tab() == t;
     }
 
@@ -251,7 +247,7 @@ public class DeckGui extends Screen {
         super.tick();
         // ходить с открытым меню, пока ничего не печатаем
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || searchFocus || scriptFocus || typing != null || bindModule != null || binding != null) return;
+        if (mc.player == null || searchFocus || typing != null || bindModule != null || binding != null) return;
         for (var key : new net.minecraft.client.option.KeyBinding[]{mc.options.forwardKey, mc.options.backKey, mc.options.leftKey, mc.options.rightKey, mc.options.jumpKey}) {
             var bound = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(key);
             if (bound.getCategory() == net.minecraft.client.util.InputUtil.Type.KEYSYM)
@@ -276,6 +272,7 @@ public class DeckGui extends Screen {
             return;
         }
         float k = ease(shown);
+        if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
         mouse(mouseX, mouseY);
         ctx = c;
@@ -464,8 +461,7 @@ public class DeckGui extends Screen {
         } else {
             title = CATS[cat];
             int[] k = counts(cat);
-            sub = TABS[cat] == -4 ? "Свои функции на языке Lua  ·  ЛКМ - вкл/выкл  ·  ПКМ - подробнее"
-                    : TABS[cat] == -3 ? "Звёздочка на карточке добавляет функцию сюда"
+            sub = TABS[cat] == -3 ? "Звёздочка на карточке добавляет функцию сюда"
                     : (TABS[cat] == -2 ? k[0] + " " + plural(k[0], "функция", "функции", "функций") : k[0] + " из " + k[1] + " включено")
                     + "  ·  ПКМ - настройки  ·  СКМ - клавиша";
         }
@@ -532,11 +528,6 @@ public class DeckGui extends Screen {
             for (Setting st : m.settings) if (st.type == Setting.Type.MODE) animate("mo" + System.identityHashCode(st), Boolean.TRUE.equals(modeOpen.get(st)), 12);
         }
         float top = y + 12, h = H - HEAD - 12 - 12, cw = colW();
-        if (scriptsTab()) {
-            scriptBar(x + 16, top, W - SIDE - 32);
-            top += 58;
-            h -= 58;
-        }
         int cols = menuOpen ? 1 : 2;
         float[] colY = {0, 0};
         float[][] pos = new float[list.size()][];
@@ -574,33 +565,6 @@ public class DeckGui extends Screen {
             float bh = Math.max(24, h * h / content), by = top + (h - bh) * (scroll / Math.max(1, content - h));
             rect(x + W - SIDE - 7, by, 2.5f, bh, 1.25f, 0x30FFFFFF);
         }
-    }
-
-    private boolean scriptsTab() { return TABS[cat] == -4 && search.isEmpty() && !menuOpen && view == 0; }
-
-    /** Вкладка «Скрипты»: строка ввода (новый скрипт), кнопки «Папка» и «Обновить», подсказка про язык. */
-    private void scriptBar(float x, float y, float w) {
-        float bw = 74, iw = w - bw * 2 - 12, ih = 30;
-        float sf = animate("scfocus", scriptFocus, 12);
-        boolean hv = hit(x, y, iw, ih);
-        rect(x, y, iw, ih, ih / 2f, mix(0xFF17171D, 0xFF1D1D24, Math.max(sf, hv ? 0.5f : 0)));
-        outline(x, y, iw, ih, ih / 2f, 0.6f, mix(0x12FFFFFF, Draw.alpha(acc(), 0.6f), sf));
-        String q = scriptText.isEmpty() ? (scriptFocus ? "" : "Название нового скрипта и Enter") : fit(8.5f, scriptText, iw - 40);
-        textMid(8.5f, q, x + 16, y, ih, scriptText.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
-        if (scriptFocus && System.currentTimeMillis() / 500 % 2 == 0)
-            rect(x + 16 + (scriptText.isEmpty() ? 0 : fW(8.5f, q)) + 1, y + 9, 0.8f, 12, 0.4f, acc());
-        hits.add(new Object[]{"scriptInput", x, y, iw, ih, null});
-        String[][] b = {{"scriptFolder", "Папка"}, {"scriptReload", "Обновить"}};
-        for (int i = 0; i < 2; i++) {
-            float bx = x + iw + 6 + i * (bw + 6);
-            boolean bh = hit(bx, y, bw, ih);
-            float k = animate("sb" + i, bh);
-            rect(bx, y, bw, ih, ih / 2f, mix(0xFF1A1A21, 0xFF25252E, k));
-            textMid(8, b[i][1], bx + (bw - fW(8, b[i][1])) / 2f, y, ih, Draw.alpha(TXT, 0.75f + 0.25f * k));
-            hits.add(new Object[]{b[i][0], bx, y, bw, ih, null});
-        }
-        String note = scriptNote.isEmpty() ? "Язык: Lua  ·  файлы .lua в папке config/overvisuals/scripts  ·  внутри шаблона все команды" : scriptNote;
-        text(7, fit(7, note, w - 8), x + 6, y + ih + 9, Draw.alpha(TXT, 0.4f));
     }
 
     private void card(Module m, float x, float y, float w, float h, boolean live) {
@@ -897,24 +861,12 @@ public class DeckGui extends Screen {
         }
         Object[] h = hitAt();
         if (h == null || !"search".equals(h[0])) searchFocus = false;
-        if (h == null || !"scriptInput".equals(h[0])) scriptFocus = false;
         if (h == null) {
             if (!hit(wx, wy, W, H)) close();
             return true;
         }
         switch ((String) h[0]) {
             case "search" -> searchFocus = true;
-            case "scriptInput" -> scriptFocus = true;
-            case "scriptFolder" -> {
-                dev.overvisuals.core.Scripts.openFolder();
-                OverUi.sound(1.4f, 0.3f);
-            }
-            case "scriptReload" -> {
-                dev.overvisuals.core.Scripts.reload();
-                int n = dev.overvisuals.core.Scripts.all().size();
-                scriptNote = "Обновлено: " + n + " " + plural(n, "скрипт", "скрипта", "скриптов");
-                OverUi.sound(1.5f, 0.3f);
-            }
             case "clear" -> {
                 search = "";
                 searchFocus = false;
@@ -939,7 +891,7 @@ public class DeckGui extends Screen {
                 else if (button == 1) {
                     if (!open.remove(m)) open.add(m);
                     OverUi.sound(1.25f, 0.3f);
-                } else if (button == 2 && !dev.overvisuals.core.Scripts.is(m)) {
+                } else if (button == 2) {
                     bindModule = m;
                     OverUi.sound(1.5f, 0.3f);
                 }
@@ -1054,10 +1006,6 @@ public class DeckGui extends Screen {
             return true;
         }
         if (bindModule != null || binding != null) return true;
-        if (scriptFocus) {
-            if (scriptText.length() < 40) scriptText += c;
-            return true;
-        }
         // поиск только когда поле в фокусе: иначе WASD при ходьбе с открытым меню начинали поиск
         if (searchFocus) {
             if (search.length() < 32) search += c;
@@ -1071,18 +1019,6 @@ public class DeckGui extends Screen {
 
     private Boolean onKey(int keyCode) {
         boolean clear = keyCode == 256 || keyCode == 259 || keyCode == 261;
-        if (scriptFocus && bindModule == null && binding == null && typing == null) {
-            if (keyCode == 259 && !scriptText.isEmpty()) scriptText = scriptText.substring(0, scriptText.length() - 1);
-            else if (keyCode == 256) scriptFocus = false;
-            else if ((keyCode == 257 || keyCode == 335) && !scriptText.isBlank()) {
-                String f = dev.overvisuals.core.Scripts.create(scriptText);
-                scriptNote = f == null ? "Не удалось создать скрипт" : "Создан " + f + ": откройте его в блокноте, допишите и нажмите «Обновить»";
-                scriptText = "";
-                scriptFocus = false;
-                OverUi.sound(1.6f, 0.3f);
-            }
-            return true;
-        }
         if (bindModule != null) {
             bindModule.key = clear ? -1 : keyCode;
             bindModule = null;

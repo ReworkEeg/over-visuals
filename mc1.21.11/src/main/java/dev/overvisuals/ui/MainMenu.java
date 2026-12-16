@@ -255,6 +255,12 @@ public class MainMenu extends Screen {
 
     private static final String[] BG_NAMES = {"Потоки", "Каустика", "Облака", "Матрица", "Звёзды", "Тьма"};
 
+    /** Небо главного меню как фон любого экрана вне мира (настройки, выбор мира и т.д.). */
+    public static void sky(DrawContext ctx, int w, int h) {
+        dev.overvisuals.visual.SkyShader.menu(bgStyle(), OverUi.accent());
+        ctx.fill(0, 0, w, h, 0x38000000);
+    }
+
     private static int bgStyle() { return Math.max(0, Math.min(5, (int) Modules.MENU.f("bg"))); }
 
     private static Identifier skinOf(String name) {

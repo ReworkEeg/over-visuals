@@ -153,6 +153,7 @@ public class RockGui extends Screen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (net.minecraft.client.MinecraftClient.getInstance().world == null) MainMenu.sky(context, width, height);
         int a = (int) (0x50 * ease(shown));
         context.fill(0, 0, width, height, a << 24);
     }

@@ -28,8 +28,6 @@ public final class Lang {
     private static void p(String ru, String en) { PH.put(ru, en); }
 
     static {
-        p("Свои функции на языке Lua  ·  ЛКМ - вкл/выкл  ·  ПКМ - подробнее", "Your own features in Lua  ·  LMB - on/off  ·  RMB - details");
-        p("Язык: Lua  ·  файлы .lua в папке config/overvisuals/scripts  ·  внутри шаблона все команды", "Language: Lua  ·  .lua files in config/overvisuals/scripts  ·  the template lists every command");
         p(": откройте его в блокноте, допишите и нажмите «Обновить»", ": open it in a text editor, write your code and press «Reload»");
         p("Нажмите клавишу или кнопку мыши  ·  Esc - убрать", "Press a key or mouse button  ·  Esc - clear");
         p("Наведите на карточку функции и нажмите на звёздочку", "Hover a feature card and click the star");
@@ -39,10 +37,7 @@ public final class Lang {
         p("ЛКМ - загрузить  ·  ПКМ - удалить", "LMB - load  ·  RMB - delete");
         p("+   Сохранить текущие настройки", "+   Save current settings");
         p("Сохранённых конфигов пока нет", "No saved configs yet");
-        p("Название нового скрипта и Enter", "New script name, then Enter");
-        p("Не удалось создать скрипт", "Could not create the script");
         p("Ни одна функция не включена", "No features are enabled");
-        p("Данная функция является добавленной игроком", "This feature was added by the player");
         p("Вид, цвет и поведение меню", "Look, color and behaviour of the menu");
         p("Внешний вид этого меню", "Appearance of this menu");
         p("Убрать из избранного", "Remove from favorites");
@@ -74,16 +69,12 @@ public final class Lang {
         p("Обновлено: ", "Reloaded: ");
         p("Обновить", "Reload");
         p("Создан ", "Created ");
-        p("скриптов", "scripts");
-        p("скрипта", "scripts");
-        p("скрипт", "script");
         p("Гардероб", "Wardrobe");
         p("Конфиги", "Configs");
         p("Конфиг ", "Config ");
         p("РАЗДЕЛЫ", "SECTIONS");
         p("Визуалы", "Visuals");
         p("Утилиты", "Utilities");
-        p("Скрипты", "Scripts");
         p("Обычное", "Classic");
         p("Пульс", "Pulse");
         p("Игрок", "Player");

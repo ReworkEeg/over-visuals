@@ -61,7 +61,8 @@
     "FreelookEntityMixin",
     "ChatHudMixin",
     "ClientWorldBreakMixin",
-    "TextureMinMixin"
+    "TextureMinMixin",
+    "ScreenSkyMixin"
   ],
   "injectors": {
     "defaultRequire": 0
