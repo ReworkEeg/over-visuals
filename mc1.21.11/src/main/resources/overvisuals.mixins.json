@@ -62,7 +62,10 @@
     "ChatHudMixin",
     "ClientWorldBreakMixin",
     "TextureMinMixin",
-    "ScreenSkyMixin"
+    "ScreenSkyMixin",
+    "ButtonSkinMixin",
+    "SliderSkinMixin",
+    "FieldSkinMixin"
   ],
   "injectors": {
     "defaultRequire": 0
