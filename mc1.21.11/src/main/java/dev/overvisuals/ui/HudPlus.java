@@ -36,14 +36,19 @@ public final class HudPlus {
     private static float dt;
     private static long last = System.nanoTime();
 
+    /** Ники и метки над миром - самый нижний слой HUD: таб, чат, скорборд и панели мода рисуются поверх. */
+    public static void world(DrawContext ctx) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud()) return;
+        if (Modules.NAMETAGS.enabled) nametags(ctx, mc);
+        if (Modules.WAYPOINTS.enabled) waypointLabels(ctx, mc);
+    }
+
     public static void render(DrawContext ctx, MinecraftClient mc) {
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         if (mc.player == null) return;
-        watch(mc);
-        if (Modules.NAMETAGS.enabled) nametags(ctx, mc);
-        if (Modules.WAYPOINTS.enabled) waypointLabels(ctx, mc);
         if (Modules.COOLDOWNS.enabled) cooldowns(ctx, mc);
         if (Modules.BETTER_NEAR.enabled) betterNear(ctx, mc);
         if (Modules.TOTEMS.enabled) totems(ctx, mc);
@@ -51,7 +56,6 @@ public final class HudPlus {
         if (Modules.SERVER_INFO.enabled) serverInfo(ctx, mc);
         if (Modules.MUSIC.enabled && !(Modules.MUSIC.on("attach") && Modules.WATERMARK.enabled)) music(ctx, mc);
         if (PlayerPlus.sneakShown()) sneak(ctx, mc);
-        if (Modules.NOTIFICATIONS.enabled) notifications(ctx, mc);
         if (Modules.SCREENSHOT.enabled && Modules.SCREENSHOT.on("preview")) preview(ctx, mc);
     }
 
@@ -193,92 +197,7 @@ public final class HudPlus {
         Draw.poly(ctx, new float[]{cx - r * 1.02f, cx + r * 1.02f, cx}, new float[]{cy - r * 0.1f, cy - r * 0.1f, cy + r}, c);
     }
 
-    // ===================== Notifications =====================
-    private static final class Toast {
-        String title, sub;
-        int color;
-        long at;
-        float k;
-    }
-
-    private static final List<Toast> TOASTS = new ArrayList<>();
-    private static final Map<Module, Boolean> STATES = new HashMap<>();
-    private static boolean hadTotem;
-    private static int lastTotems;
     private static final Set<String> WARNED = new HashSet<>();
-
-    public static void push(String title, String sub, int color) {
-        Toast t = new Toast();
-        t.title = title;
-        t.sub = sub;
-        t.color = color;
-        t.at = System.currentTimeMillis();
-        TOASTS.add(0, t);
-        while (TOASTS.size() > 6) TOASTS.remove(TOASTS.size() - 1);
-    }
-
-    private static void watch(MinecraftClient mc) {
-        Module n = Modules.NOTIFICATIONS;
-        for (Module m : Modules.ALL) {
-            Boolean was = STATES.put(m, m.enabled);
-            if (was == null || was == m.enabled || m.hidden || m == Modules.MENU || m == Modules.NOTIFICATIONS) continue;
-        }
-        // тотем сработал: был в руке, исчез, а игрок жив
-        // (только при получении урона и уменьшении общего числа тотемов — не при смене предмета в руке)
-        boolean has = mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) || mc.player.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING);
-        int cnt = countTotems(mc);
-        if (hadTotem && !has && cnt < lastTotems && mc.player.hurtTime > 0 && mc.player.isAlive() && n.enabled && n.on("totem"))
-            push("Тотем сработал!", "Осталось тотемов: " + cnt, 0xFFFFC93A);
-        hadTotem = has;
-        lastTotems = cnt;
-    }
-
-    private static void notifications(DrawContext ctx, MinecraftClient mc) {
-        Module m = Modules.NOTIFICATIONS;
-        float s = Hud.scale(mc, m);
-        long now = System.currentTimeMillis();
-        long life = (long) (m.f("time") * 1000);
-        TOASTS.removeIf(t -> now - t.at > life + 400);
-        boolean edit = Hud.editing();
-        List<Toast> list = new ArrayList<>(TOASTS);
-        if (list.isEmpty() && edit) {
-            Toast t = new Toast();
-            t.title = "Уведомления";
-            t.sub = "Здесь появляются события";
-            t.color = Theme.accent();
-            t.at = now;
-            t.k = 1;
-            list.add(t);
-        }
-        Fonts.Atlas f = font(13 * s), small = font(10.5f * s);
-        float w = 190 * s, h = 38 * s, gap = 6 * s;
-        float[] p = place(mc, m, w, h);
-        if (list.isEmpty()) return;
-        boolean up = p[1] > mc.getWindow().getFramebufferHeight() / 2f; // снизу экрана - стопка растёт вверх
-        float a = m.f("alpha") / 100f;
-        Draw.begin(ctx);
-        float y = p[1];
-        for (Toast t : list) {
-            long age = now - t.at;
-            float target = age > life ? 0 : 1;
-            t.k += (target - t.k) * Math.min(1, dt * 12);
-            if (edit) t.k = 1;
-            float slide = (1 - t.k) * (w + 20 * s);
-            boolean right = p[0] > mc.getWindow().getFramebufferWidth() / 2f;
-            float x = p[0] + (right ? slide : -slide);
-            float base = Draw.fade;
-            Draw.fade = base * t.k;
-            Hud.panel(ctx, x, y, w, h, 9 * s, s, a);
-            Draw.round(ctx, x + 8 * s, y + 9 * s, 3 * s, h - 18 * s, 1.5f * s, t.color);
-            Draw.text(ctx, f, t.title, x + 18 * s, y + 7 * s, WHITE);
-            Draw.text(ctx, small, t.sub, x + 18 * s, y + 21 * s, GREY);
-            float prog = edit ? 1 : 1 - Math.min(1, age / (float) life);
-            Draw.round(ctx, x + 8 * s, y + h - 3 * s, (w - 16 * s) * prog, 1.5f * s, 0.75f * s, Draw.alpha(t.color, 0.7f));
-            Draw.fade = base;
-            y += (up ? -1 : 1) * (h + gap) * t.k;
-        }
-        Draw.end(ctx);
-    }
 
     // ===================== Cooldowns =====================
     private static void cooldowns(DrawContext ctx, MinecraftClient mc) {
@@ -373,8 +292,6 @@ public final class HudPlus {
             if (pr <= thr) {
                 if (WARNED.add(key)) {
                     if (m.on("sound")) dev.overvisuals.visual.Sounds.vanilla("block.note_block.pling", 1f, 0.6f);
-                    if (Modules.NOTIFICATIONS.enabled && Modules.NOTIFICATIONS.on("lowdura"))
-                        push("Прочность " + Math.round(pr * 100) + "%", st.getName().getString(), 0xFFFF8A3A);
                 }
                 if (pr < worstP) {
                     worstP = pr;

@@ -475,11 +475,6 @@ public final class Modules {
             Setting.slider("pieces", "Кусочков", 14, 4, 40, 1).when(() -> Modules.BLOCK_BREAK.on("shatter")),
             Setting.hue("hue", "Цвет заливки", 0), sat(0));
 
-    public static final Module NOTIFICATIONS = new Module("notifications", "Notifications", true, with(place(99, 80),
-            Setting.toggle("totem", "Тотем сработал", true),
-            Setting.toggle("lowdura", "Броня ломается", true),
-            Setting.slider("time", "Показывать, сек", 2.5, 1, 6, 0.5)));
-
     public static final Module COOLDOWNS = new Module("cooldowns", "Cooldowns", true, with(place(60, 70),
             Setting.toggle("attack", "Откат удара", true),
             Setting.toggle("items", "Предметы (жемчуг, щит...)", true)));
@@ -564,5 +559,5 @@ public final class Modules {
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
-            NOTIFICATIONS, COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
+            COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

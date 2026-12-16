@@ -127,7 +127,6 @@ public final class Lang {
             Map.entry("trajectories", "Where an arrow, pearl or trident will fly"),
             Map.entry("damagenumbers", "Damage numbers popping out on hit"),
             Map.entry("blockbreak", "Blocks crack and crumble beautifully"),
-            Map.entry("notifications", "Notifications about events"),
             Map.entry("hotkeys", "List of enabled features that have a key"),
             Map.entry("cooldowns", "Cooldowns of attack, pearl, shield and other items"),
             Map.entry("totems", "How many totems are in your inventory"),

@@ -111,6 +111,10 @@ public class OverVisuals implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> dev.overvisuals.net.OvUsers.clear());
 
+        // ники и метки над миром - под всем остальным HUD (таб, чат, скорборд, панели мода)
+        net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback.EVENT.register(layers -> layers.attachLayerAfter(
+                net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer.MISC_OVERLAYS,
+                net.minecraft.util.Identifier.of("overvisuals", "world_labels"), (context, counter) -> dev.overvisuals.ui.HudPlus.world(context)));
         HudRenderCallback.EVENT.register((context, counter) -> {
             // поверх чата, заголовков и уведомлений: поднимаем HUD мода выше по глубине
             context.getMatrices().push();

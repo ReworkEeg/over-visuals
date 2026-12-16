@@ -18,7 +18,7 @@ public final class Presets {
             case 1 -> { // Красивый
                 on = List.of(Modules.SHADERS, Modules.SKYBOX, Modules.TRAILS, Modules.JUMP_CIRCLES, Modules.KILL_EFFECT, Modules.HIT_PARTICLES,
                         Modules.PARTICLES, Modules.HAND_SHADER, Modules.ITEM_PHYSICS, Modules.BLOCK_BREAK, Modules.DAMAGE_NUMBERS,
-                        Modules.NAMETAGS, Modules.NOTIFICATIONS, Modules.CUSTOM_INV, Modules.BETTER_ANIM);
+                        Modules.NAMETAGS, Modules.CUSTOM_INV, Modules.BETTER_ANIM);
                 off = List.of(Modules.FPS_BOOST);
             }
             default -> { // Максимум FPS

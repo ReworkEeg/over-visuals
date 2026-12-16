@@ -23,7 +23,6 @@ public final class ModuleInfo {
             Map.entry("trajectories", "Куда полетит стрела, жемчуг или трезубец"),
             Map.entry("damagenumbers", "Вылетающие цифры урона при ударе"),
             Map.entry("blockbreak", "Блоки трескаются и красиво рассыпаются"),
-            Map.entry("notifications", "Уведомления о включении функций и событиях"),
             Map.entry("hotkeys", "Список включённых функций, у которых есть клавиша"),
             Map.entry("cooldowns", "Откаты удара, жемчуга, щита и других предметов"),
             Map.entry("totems", "Сколько тотемов в инвентаре"),

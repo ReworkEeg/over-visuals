@@ -26,6 +26,10 @@ public class EntityRendererMixin {
         if (!(entity instanceof PlayerEntity player)) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean self = player == mc.player;
+        if (dev.overvisuals.visual.GuiEntity.active()) { // модель в инвентаре / Target HUD - без ника поверх интерфейса
+            state.displayName = null;
+            return;
+        }
         if (self && Modules.SELF_NAMETAG.enabled && state.displayName == null && !mc.options.hudHidden
                 && !mc.options.getPerspective().isFirstPerson() && !player.isInvisible()) {
             state.displayName = player.getDisplayName();

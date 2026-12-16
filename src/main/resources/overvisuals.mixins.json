@@ -67,7 +67,8 @@
     "ScreenSkyMixin",
     "ButtonSkinMixin",
     "SliderSkinMixin",
-    "FieldSkinMixin"
+    "FieldSkinMixin",
+    "GuiEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
