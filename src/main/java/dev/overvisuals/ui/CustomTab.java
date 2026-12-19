@@ -274,7 +274,9 @@ public final class CustomTab {
         float h = pad + tf.lineHeight + 9 * s + rowsL.size() * rowH + pad - 3 * s;
         float x = Hud.pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
         float y = Hud.pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
-        Hud.RECTS.put(m, new float[]{x, y, w, h});
+        float[] at = Hud.claim(m, x, y, w, h); // не налезать на ArrayList и другие панели
+        x = at[0];
+        y = at[1];
         int accent = Theme.accent();
 
         Draw.begin(ctx);

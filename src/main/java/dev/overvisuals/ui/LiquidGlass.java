@@ -1,5 +1,7 @@
 package dev.overvisuals.ui;
 
+import dev.overvisuals.core.Modules;
+
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
@@ -108,9 +110,9 @@ public final class LiquidGlass {
             set(p, "Rect", px0, fh - py1, px1 - px0, py1 - py0);
             set(p, "Screen", mc.getFramebuffer().textureWidth, fh);
             set(p, "Radius", r * k);
-            set(p, "Frost", Math.max(1.5f, 3.2f * s * k));
+            set(p, "Frost", Math.max(0f, 6.4f * s * k * Modules.MENU.f("gblur") / 100f));
             set(p, "Tint", ((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f, ((tint >>> 24) & 255) / 255f);
-            set(p, "Params", 1f, 1f, alpha * Draw.fade, Math.max(0.5f, s * k));
+            set(p, "Params", Modules.MENU.f("grefr") / 100f, 1f, alpha * Draw.fade, Math.max(0.5f, s * k));
             float e = 1.5f / Math.max(1e-3f, k); // запас в 1-2 пикселя под сглаживание края
             BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
             bb.vertex(m, x - e, y - e, 0);

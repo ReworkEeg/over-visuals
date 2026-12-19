@@ -28,8 +28,19 @@ public final class Lang {
     private static void p(String ru, String en) { PH.put(ru, en); }
 
     static {
-        p(": откройте его в блокноте, допишите и нажмите «Обновить»", ": open it in a text editor, write your code and press «Reload»");
         p("Нажмите клавишу или кнопку мыши  ·  Esc - убрать", "Press a key or mouse button  ·  Esc - clear");
+        p("Вид панелей HUD", "HUD panel look");
+        p("Размытие стекла, %", "Glass blur, %");
+        p("Преломление стекла, %", "Glass refraction, %");
+        p("Прозрачность стекла, %", "Glass transparency, %");
+        p("Анимация меню", "Menu animation");
+        p("Разбитое стекло", "Shattered glass");
+        p("Разрыв бумаги", "Torn paper");
+        p("Плавная", "Smooth");
+        p("Тёмный", "Dark");
+        p("Обычный", "Default");
+        p("Неон", "Neon");
+        p("Минимал", "Minimal");
         p("Наведите на карточку функции и нажмите на звёздочку", "Hover a feature card and click the star");
         p("Звёздочка на карточке добавляет функцию сюда", "The star on a card adds the feature here");
         p("  ·  ПКМ - настройки  ·  СКМ - клавиша", "  ·  RMB - settings  ·  MMB - key");

@@ -37,6 +37,8 @@ public final class Hud {
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         QuickHud.dt = dt;
+        PREV.clear();
+        PREV.putAll(RECTS);
         RECTS.clear();
         if (mc.player == null || mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud()) return;
         if (Modules.WATERMARK.enabled) watermark(ctx, mc);
@@ -74,6 +76,74 @@ public final class Hud {
                     cx + (float) Math.cos(a2) * r, cy + (float) Math.sin(a2) * r, 2.2f * s, color);
         }
         Draw.circle(ctx, cx, cy, r * 0.32f, color);
+    }
+
+    /** Сдвиг панелей, чтобы они не налезали друг на друга (плавно). */
+    private static final java.util.Map<Module, float[]> SHIFT = new java.util.HashMap<>();
+    /** Прямоугольники прошлого кадра: панели, которые рисуются позже, тоже надо обходить. */
+    static final java.util.Map<Module, float[]> PREV = new java.util.HashMap<>();
+    /** Панели, которые сами уступают место (остальные - закреплённые: Island, строка информации и т.п.). */
+    private static final java.util.Set<Module> MOVABLE = new java.util.HashSet<>();
+
+    private static float[] overlap(Module m, float x, float y, float w, float h) {
+        for (var e : RECTS.entrySet()) {
+            if (e.getKey() == m) continue;
+            float[] r = e.getValue();
+            if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return r;
+        }
+        for (var e : PREV.entrySet()) { // закреплённые панели, которые в этом кадре ещё не нарисованы
+            Module k = e.getKey();
+            if (k == m || MOVABLE.contains(k) || RECTS.containsKey(k)) continue;
+            float[] r = e.getValue();
+            if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return r;
+        }
+        return null;
+    }
+
+    /**
+     * Занять место на экране: если панель налезает на уже нарисованную, она отъезжает вниз (в верхней половине экрана)
+     * или вверх (в нижней), а если по вертикали места нет - вбок. В редакторе HUD - ровно где поставили.
+     * @return {x, y}, по которым рисовать
+     */
+    static float[] claim(Module m, float x, float y, float w, float h) {
+        MOVABLE.add(m);
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float tx = x, ty = y;
+        if (!editing()) {
+            float sw = mc.getWindow().getFramebufferWidth(), sh = mc.getWindow().getFramebufferHeight();
+            float gap = 4 * Math.max(0.75f, sh / 720f);
+            if (overlap(m, x, y, w, h) != null) {
+                // ближайшее свободное место: над, под, слева или справа от любой другой панели
+                java.util.List<float[]> obst = new java.util.ArrayList<>(RECTS.values());
+                for (var e : PREV.entrySet())
+                    if (e.getKey() != m && !MOVABLE.contains(e.getKey()) && !RECTS.containsKey(e.getKey())) obst.add(e.getValue());
+                float best = Float.MAX_VALUE;
+                for (float[] r : obst) {
+                    float[][] cand = {{x, r[1] + r[3] + gap}, {x, r[1] - h - gap}, {r[0] + r[2] + gap, y}, {r[0] - w - gap, y},
+                            {r[0] + r[2] + gap, r[1]}, {r[0] - w - gap, r[1]}};
+                    for (float[] c : cand) {
+                        if (c[0] < 0 || c[1] < 0 || c[0] + w > sw || c[1] + h > sh) continue;
+                        float dx = c[0] - x, dy = c[1] - y, dd = dx * dx * 1.5f + dy * dy; // по вертикали двигаться приятнее
+                        if (dd >= best || overlap(m, c[0], c[1], w, h) != null) continue;
+                        best = dd;
+                        tx = c[0];
+                        ty = c[1];
+                    }
+                }
+            }
+        }
+        RECTS.put(m, new float[]{tx, ty, w, h});
+        if (editing()) {
+            SHIFT.remove(m);
+            return new float[]{tx, ty};
+        }
+        float[] cur = SHIFT.computeIfAbsent(m, k -> new float[2]);
+        float wx = tx - x, wy = ty - y;
+        cur[0] += (wx - cur[0]) * 0.25f;
+        cur[1] += (wy - cur[1]) * 0.25f;
+        if (Math.abs(wx - cur[0]) < 0.5f) cur[0] = wx;
+        if (Math.abs(wy - cur[1]) < 0.5f) cur[1] = wy;
+        return new float[]{x + cur[0], y + cur[1]};
     }
 
     static float pos(float percent, float screen, float size) {

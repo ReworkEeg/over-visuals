@@ -1,5 +1,7 @@
 package dev.overvisuals.ui;
 
+import dev.overvisuals.core.Modules;
+
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -99,7 +101,7 @@ public final class LiquidGlass {
                 // точка относительно центра панели в пикселях окна, ось Y вверх (как gl_FragCoord)
                 float lx = (p[0] - cx) * k, ly = -(p[1] - cy) * k;
                 (quad != null ? vc.vertex(IDENT, quad[i * 2], quad[i * 2 + 1]) : vc.vertex(pose, p[0], p[1])).color(tint).texture(lx, ly).overlay(radius, frost).light(hx, hy)
-                        .normal(Math.max(0, Math.min(1, alpha)), Math.max(0, Math.min(1, scale / 4f)), 0);
+                        .normal(Math.max(0, Math.min(1, alpha)), Math.max(0, Math.min(1, scale / 4f)), Math.max(0, Math.min(1, Modules.MENU.f("grefr") / 200f)));
             }
         }
 
@@ -132,7 +134,7 @@ public final class LiquidGlass {
             if (bounds == null) return true;
             TextureSetup tex = TextureSetup.of(backView, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
             Panel panel = new Panel(pose, x, y, w, h, e, x + w / 2f, y + h / 2f, k,
-                    Math.round((px1 - px0) / 2f), Math.round((py1 - py0) / 2f), Math.round(r * k), Math.round(Math.max(1.5f, 3.2f * s * k)),
+                    Math.round((px1 - px0) / 2f), Math.round((py1 - py0) / 2f), Math.round(r * k), Math.round(Math.max(0f, 6.4f * s * k * Modules.MENU.f("gblur") / 100f)),
                     tint, alpha * Draw.fade, Math.max(0.5f, s * k), sc, bounds, tex, null);
             if (Holo.drawing && GuiFx.capture != null) {
                 // объёмное меню: стекло встаёт в очередь вместе с остальным окном и потом проецируется в мир

@@ -76,9 +76,13 @@ public final class Draw {
         ctx.draw(provider -> {
             VertexConsumer vc = provider.getBuffer(RenderLayer.getGui());
             Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+            // заливка веером: один четырёхугольник закрывает два соседних треугольника (многоугольник выпуклый)
+            for (int i = 0; i < n; i += 2) {
+                int j = (i + 1) % n, k = (i + 2) % n;
+                quad4(vc, m, fx, fy, px[i], py[i], px[j], py[j], px[k], py[k], color, color, color, color);
+            }
             for (int i = 0; i < n; i++) {
                 int j = (i + 1) % n;
-                quad4(vc, m, fx, fy, px[i], py[i], px[j], py[j], fx, fy, color, color, color, color);
                 float ax = px[i] - fx, ay = py[i] - fy, al = (float) Math.max(0.001, Math.sqrt(ax * ax + ay * ay));
                 float bx = px[j] - fx, by = py[j] - fy, bl = (float) Math.max(0.001, Math.sqrt(bx * bx + by * by));
                 quad4(vc, m, px[i], py[i], px[i] + ax / al, py[i] + ay / al, px[j] + bx / bl, py[j] + by / bl, px[j], py[j],
@@ -113,20 +117,37 @@ public final class Draw {
         circle(ctx, cx + (float) Math.cos(start + sweep) * r, cy + (float) Math.sin(start + sweep) * r, width / 2, color);
     }
 
+    /** Сегментов на четверть скругления: мелким углам хватает меньше вершин (их рисуются тысячи за кадр). */
+    private static int segments(float r) { return Math.max(2, Math.min(8, (int) Math.ceil(r / 2.2f))); }
+
+    /** Готовые синусы/косинусы четырёх углов для 2..8 сегментов (углы -90, 0, 90, 180 градусов). */
+    private static final float[][] COS = new float[9][], SIN = new float[9][];
+    static {
+        float[] start = {-90, 0, 90, 180};
+        for (int seg = 2; seg <= 8; seg++) {
+            COS[seg] = new float[4 * (seg + 1)];
+            SIN[seg] = new float[4 * (seg + 1)];
+            int k = 0;
+            for (float st : start)
+                for (int i = 0; i <= seg; i++, k++) {
+                    double a = Math.toRadians(st + 90.0 * i / seg);
+                    COS[seg][k] = (float) Math.cos(a);
+                    SIN[seg][k] = (float) Math.sin(a);
+                }
+        }
+    }
+
     public static void round(DrawContext ctx, float x, float y, float w, float h, float r, int color) {
         if (w <= 0 || h <= 0) return;
         r = Math.max(0.5f, Math.min(r, Math.min(w, h) / 2f));
-        int seg = 8;
-        float[] px = new float[4 * (seg + 1)], py = new float[4 * (seg + 1)];
-        float[][] corners = {{x + w - r, y + r, -90}, {x + w - r, y + h - r, 0}, {x + r, y + h - r, 90}, {x + r, y + r, 180}};
-        int k = 0;
-        for (float[] c : corners) {
-            for (int i = 0; i <= seg; i++) {
-                double a = Math.toRadians(c[2] + 90.0 * i / seg);
-                px[k] = c[0] + (float) Math.cos(a) * r;
-                py[k] = c[1] + (float) Math.sin(a) * r;
-                k++;
-            }
+        int seg = segments(r);
+        float[] tc = COS[seg], ts = SIN[seg];
+        float[] px = new float[tc.length], py = new float[tc.length];
+        float[] cxs = {x + w - r, x + w - r, x + r, x + r}, cys = {y + r, y + h - r, y + h - r, y + r};
+        for (int k = 0; k < tc.length; k++) {
+            int c = k / (seg + 1);
+            px[k] = cxs[c] + tc[k] * r;
+            py[k] = cys[c] + ts[k] * r;
         }
         convex(ctx, px, py, color);
     }
@@ -220,8 +241,9 @@ public final class Draw {
     /** Скруглённая рамка толщиной width с вертикальным градиентом цвета (сверху top, снизу bottom). */
     public static void outline(DrawContext ctx, float x, float y, float w, float h, float r, float width, int top, int bottom) {
         if (w <= 0 || h <= 0 || width <= 0) return;
-        float[][] o = roundPoints(x, y, w, h, r);
-        float[][] i = roundPoints(x + width, y + width, w - 2 * width, h - 2 * width, Math.max(0.5f, r - width));
+        int seg = segments(Math.max(0.5f, Math.min(r, Math.min(w, h) / 2f)));
+        float[][] o = roundPoints(x, y, w, h, r, seg);
+        float[][] i = roundPoints(x + width, y + width, w - 2 * width, h - 2 * width, Math.max(0.5f, r - width), seg);
         int n = o[0].length;
         ctx.draw(provider -> {
             VertexConsumer vc = provider.getBuffer(RenderLayer.getGui());
@@ -245,19 +267,19 @@ public final class Draw {
         return r;
     }
 
-    private static float[][] roundPoints(float x, float y, float w, float h, float r) {
+    private static float[][] roundPoints(float x, float y, float w, float h, float r) { return roundPoints(x, y, w, h, r, 0); }
+
+    /** seg > 0 - заданное число сегментов (обводке нужно одинаковое число точек снаружи и внутри). */
+    private static float[][] roundPoints(float x, float y, float w, float h, float r, int segFixed) {
         r = Math.max(0.5f, Math.min(r, Math.min(w, h) / 2f));
-        int seg = 8;
-        float[] px = new float[4 * (seg + 1)], py = new float[4 * (seg + 1)];
-        float[][] corners = {{x + w - r, y + r, -90}, {x + w - r, y + h - r, 0}, {x + r, y + h - r, 90}, {x + r, y + r, 180}};
-        int k = 0;
-        for (float[] c : corners) {
-            for (int i = 0; i <= seg; i++) {
-                double a = Math.toRadians(c[2] + 90.0 * i / seg);
-                px[k] = c[0] + (float) Math.cos(a) * r;
-                py[k] = c[1] + (float) Math.sin(a) * r;
-                k++;
-            }
+        int seg = segFixed > 0 ? segFixed : segments(r);
+        float[] tc = COS[seg], ts = SIN[seg];
+        float[] px = new float[tc.length], py = new float[tc.length];
+        float[] cxs = {x + w - r, x + w - r, x + r, x + r}, cys = {y + r, y + h - r, y + h - r, y + r};
+        for (int k = 0; k < tc.length; k++) {
+            int c = k / (seg + 1);
+            px[k] = cxs[c] + tc[k] * r;
+            py[k] = cys[c] + ts[k] * r;
         }
         return new float[][]{px, py};
     }

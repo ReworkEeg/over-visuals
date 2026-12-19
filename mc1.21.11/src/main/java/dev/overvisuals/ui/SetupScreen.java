@@ -14,12 +14,10 @@ import net.minecraft.text.Text;
  */
 public class SetupScreen extends Screen {
     private static final String[] HELLO = {"Привет", "Hello", "Hola", "Bonjour", "Hallo", "Ciao", "Olá", "Cześć", "Merhaba", "Hej", "Привіт"};
-    private static final String[][] MENUS = {
-            {"Deck", "Панель разделов и карточки функций", "Sections panel and feature cards"},
-            {"Обычное", "Рейл иконок и две колонки", "Icon rail and two columns"},
-            {"Пульс", "Крупные плитки и живой фон", "Big tiles and a living background"},
-            {"Rockstar", "Тёмное меню в стиле лаунчера игр", "Dark menu in a game launcher style"},
-            {"Over", "Окна, темы и рабочий стол", "Windows, themes and a desktop"}};
+    private static final String[][] STYLES = {
+            {"Тёмный", "Dark", "Плотное тёмное окно, всё хорошо читается", "A solid dark window, easy to read"},
+            {"Liquid Glass", "Liquid Glass", "Полупрозрачное стекло, сквозь него видно игру", "See-through glass, the game shows behind it"}};
+    private static final String[][] ANIMS = {{"Плавная", "Smooth"}, {"Разбитое стекло", "Shattered glass"}, {"Разрыв бумаги", "Torn paper"}};
 
     private int stage; // 0 привет, 1 язык, 2 вид меню, 3 загрузка
     private float stageK = 1, t, loadT, mx, my, k;
@@ -197,73 +195,57 @@ public class SetupScreen extends Screen {
 
     // ---------- 3. вид меню ----------
     private void menus(float W, float H, float dt, boolean live) {
-        float w = 1240 * k, h = 680 * k;
+        float w = 1100 * k, h = 680 * k;
         float[] o = window(W, H, w, h);
         float x = o[0], y = o[1];
         center(44, tr("Выберите вид меню", "Choose the menu look"), W / 2f, y + 54 * k, 0xFFF4F4F7);
         center(22, tr("Меню открывается на правый Shift. Вид можно сменить в любой момент", "The menu opens with Right Shift. You can switch the look any time"), W / 2f, y + 114 * k, 0x80FFFFFF);
-        float tw = (w - 120 * k - 4 * 20 * k) / 5f, th = 340 * k, ty = y + 170 * k;
-        for (int i = 0; i < MENUS.length; i++) {
-            float tx = x + 60 * k + i * (tw + 20 * k);
-            boolean sel = Modules.MENU.i("type") == i, hv = mx >= tx && mx <= tx + tw && my >= ty && my <= ty + th;
+        float tw = (w - 120 * k - 24 * k) / 2f, th = 300 * k, ty = y + 166 * k;
+        for (int i = 0; i < STYLES.length; i++) {
+            float tx = x + 60 * k + i * (tw + 24 * k);
+            boolean sel = Modules.MENU.i("style") == i, hv = mx >= tx && mx <= tx + tw && my >= ty && my <= ty + th;
             float s = animate("m" + i, sel, dt), hh = animate("mh" + i, hv, dt);
             float lift = hh * 6 * k;
             Draw.round(ctx, tx, ty - lift, tw, th, 22 * k, Draw.lerpColor(Draw.lerpColor(0x0CFFFFFF, 0x14FFFFFF, hh), 0x22FFFFFF, s));
             if (s > 0.01f) Draw.outline(ctx, tx, ty - lift, tw, th, 22 * k, Math.max(1.5f, 2 * k), Draw.alpha(0xFFFFFFFF, 0.7f * s), Draw.alpha(0xFFFFFFFF, 0.35f * s));
             preview(i, tx + 18 * k, ty - lift + 18 * k, tw - 36 * k, 170 * k);
-            Fonts.Atlas fn = f(28);
-            Draw.text(ctx, fn, i == 1 ? tr("Обычное", "Classic") : i == 2 ? tr("Пульс", "Pulse") : MENUS[i][0], tx + 20 * k, ty - lift + 210 * k, 0xFFF4F4F7);
-            String d = en() ? MENUS[i][2] : MENUS[i][1];
-            Fonts.Atlas sm = f(18);
-            float ly = ty - lift + 210 * k + fn.lineHeight + 8 * k;
-            StringBuilder line = new StringBuilder();
-            for (String word : d.split(" ")) {
-                String next = line.length() == 0 ? word : line + " " + word;
-                if (sm.width(next) > tw - 40 * k && line.length() > 0) {
-                    Draw.text(ctx, sm, line.toString(), tx + 20 * k, ly, 0x80FFFFFF);
-                    ly += sm.lineHeight + 2 * k;
-                    line = new StringBuilder(word);
-                } else line = new StringBuilder(next);
-            }
-            Draw.text(ctx, sm, line.toString(), tx + 20 * k, ly, 0x80FFFFFF);
+            Draw.text(ctx, f(28), en() ? STYLES[i][1] : STYLES[i][0], tx + 22 * k, ty - lift + 206 * k, 0xFFF4F4F7);
+            Draw.text(ctx, f(18), en() ? STYLES[i][3] : STYLES[i][2], tx + 22 * k, ty - lift + 248 * k, 0x80FFFFFF);
             hits.add(new float[]{tx, ty, tw, th, 20 + i});
+        }
+        // анимация открытия меню
+        Fonts.Atlas fl = f(20);
+        String lab = tr("Анимация открытия", "Opening animation");
+        float ay = ty + th + 34 * k;
+        Draw.text(ctx, fl, lab, x + 60 * k, ay + 14 * k, 0x99FFFFFF);
+        float ax = x + 60 * k + fl.width(lab) + 24 * k;
+        for (int i = 0; i < ANIMS.length; i++) {
+            String n = en() ? ANIMS[i][1] : ANIMS[i][0];
+            float pw = f(20).width(n) + 44 * k, ph = 50 * k;
+            boolean sel = Modules.MENU.i("anim") == i, hv = mx >= ax && mx <= ax + pw && my >= ay && my <= ay + ph;
+            float s = animate("a" + i, sel, dt), hh = animate("ah" + i, hv, dt);
+            Draw.round(ctx, ax, ay, pw, ph, ph / 2f, Draw.lerpColor(Draw.lerpColor(0x0CFFFFFF, 0x16FFFFFF, hh), 0xF2F4F4F7, s));
+            Draw.text(ctx, f(20), n, ax + 22 * k, ay + (ph - f(20).lineHeight) / 2f, Draw.lerpColor(0xCCFFFFFF, 0xFF101014, s));
+            hits.add(new float[]{ax, ay, pw, ph, 30 + i});
+            ax += pw + 12 * k;
         }
         button(x + 60 * k, y + h - 104 * k, 200 * k, 64 * k, tr("Назад", "Back"), false, 2, dt);
         button(x + w - 360 * k, y + h - 104 * k, 300 * k, 64 * k, tr("Продолжить", "Continue"), true, 3, dt);
     }
 
-    /** Маленькая схема меню: только формы, чтобы сразу было понятно, чем виды отличаются. */
+    /** Маленькая схема меню Deck: тёмное окно или стекло, сквозь которое видно фон. */
     private void preview(int i, float x, float y, float w, float h) {
-        Draw.round(ctx, x, y, w, h, 14 * k, 0xFF0E0E13);
-        int a = 0x22FFFFFF, b = 0x40FFFFFF;
-        float p = 10 * k;
-        switch (i) {
-            case 0 -> { // Deck: панель слева и карточки
-                float sw = (w - 2 * p) * 0.3f, cx0 = x + p + sw + p, cw = (x + w - p - cx0 - 5 * k) / 2f;
-                Draw.round(ctx, x + p, y + p, sw, h - 2 * p, 8 * k, a);
-                for (int r = 0; r < 4; r++) for (int cc = 0; cc < 2; cc++)
-                    Draw.round(ctx, cx0 + cc * (cw + 5 * k), y + p + r * (h - 2 * p) / 4f, cw, (h - 2 * p) / 4f - 5 * k, 9 * k, cc == 0 && r % 2 == 0 ? b : a);
-            }
-            case 1 -> { // Обычное: рейл иконок и две колонки
-                for (int r = 0; r < 5; r++) Draw.circle(ctx, x + p + 7 * k, y + p + 8 * k + r * 26 * k, 6 * k, r == 0 ? b : a);
-                for (int r = 0; r < 3; r++) for (int cc = 0; cc < 2; cc++)
-                    Draw.round(ctx, x + 3 * p + 8 * k + cc * (w - 4 * p - 8 * k) / 2f, y + p + r * (h - 2 * p) / 3f, (w - 4 * p - 8 * k) / 2f - 5 * k, (h - 2 * p) / 3f - 6 * k, 6 * k, a);
-            }
-            case 2 -> { // Пульс: крупные плитки
-                for (int r = 0; r < 2; r++) for (int cc = 0; cc < 3; cc++)
-                    Draw.round(ctx, x + p + cc * (w - 2 * p) / 3f, y + p + r * (h - 2 * p) / 2f, (w - 2 * p) / 3f - 6 * k, (h - 2 * p) / 2f - 6 * k, 12 * k, (r + cc) % 3 == 0 ? b : a);
-            }
-            case 3 -> { // Rockstar: полоса сверху и большая карточка
-                Draw.round(ctx, x + p, y + p, w - 2 * p, 14 * k, 4 * k, a);
-                Draw.round(ctx, x + p, y + p + 22 * k, w * 0.6f, h - 2 * p - 22 * k, 6 * k, b);
-                for (int r = 0; r < 3; r++) Draw.round(ctx, x + p + w * 0.6f + 6 * k, y + p + 22 * k + r * (h - 2 * p - 22 * k) / 3f, w - 2 * p - w * 0.6f - 6 * k, (h - 2 * p - 22 * k) / 3f - 6 * k, 6 * k, a);
-            }
-            default -> { // Over: окна на рабочем столе
-                Draw.round(ctx, x + p, y + h - p - 12 * k, w - 2 * p, 12 * k, 6 * k, a);
-                Draw.round(ctx, x + p + 6 * k, y + p + 6 * k, w * 0.55f, h * 0.55f, 8 * k, b);
-                Draw.round(ctx, x + w * 0.4f, y + h * 0.35f, w * 0.5f, h * 0.42f, 8 * k, a);
-            }
-        }
+        // «игра» за окном
+        Draw.gradient(ctx, x, y, w, h, 14 * k, 0xFF2B4A6E, 0xFF3C6B3A);
+        Draw.round(ctx, x + w * 0.62f, y + h * 0.18f, w * 0.1f, w * 0.1f, w * 0.05f, 0xCCFFE9A8);
+        float p = 12 * k;
+        int win = i == 0 ? 0xF20D0D11 : 0x55FFFFFF, a = i == 0 ? 0x22FFFFFF : 0x40FFFFFF, b = i == 0 ? 0x40FFFFFF : 0x70FFFFFF;
+        Draw.round(ctx, x + p, y + p, w - 2 * p, h - 2 * p, 12 * k, win);
+        if (i == 1) Draw.outline(ctx, x + p, y + p, w - 2 * p, h - 2 * p, 12 * k, Math.max(1, k), 0x99FFFFFF, 0x33FFFFFF);
+        float q = p + 8 * k, sw = (w - 2 * q) * 0.28f, cx0 = x + q + sw + 8 * k, cw = (x + w - q - cx0 - 6 * k) / 2f, ch = (h - 2 * q) / 4f;
+        Draw.round(ctx, x + q, y + q, sw, h - 2 * q, 8 * k, a);
+        for (int r = 0; r < 4; r++) for (int cc = 0; cc < 2; cc++)
+            Draw.round(ctx, cx0 + cc * (cw + 6 * k), y + q + r * ch, cw, ch - 6 * k, (ch - 6 * k) / 2f, cc == 0 && r % 2 == 0 ? b : a);
     }
 
     // ---------- 4. загрузка ----------
@@ -314,8 +296,11 @@ public class SetupScreen extends Screen {
                 Modules.MENU.get("lang").value = id - 10;
                 OverUi.sound(1.6f, 0.25f);
             } else if (id == 1) go(2);
-            else if (id >= 20 && id < 30) {
-                Modules.MENU.get("type").value = id - 20;
+            else if (id >= 30 && id < 40) {
+                Modules.MENU.get("anim").value = id - 30;
+                OverUi.sound(1.6f, 0.25f);
+            } else if (id >= 20 && id < 30) {
+                Modules.MENU.get("style").value = id - 20;
                 OverUi.sound(1.6f, 0.25f);
             } else if (id == 2) go(1);
             else if (id == 3) go(3);

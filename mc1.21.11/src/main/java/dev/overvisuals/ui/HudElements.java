@@ -42,8 +42,7 @@ public final class HudElements {
     private static float[] place(MinecraftClient mc, Module m, float w, float h) {
         float x = Hud.pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
         float y = Hud.pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
-        Hud.RECTS.put(m, new float[]{x, y, w, h});
-        return new float[]{x, y};
+        return Hud.claim(m, x, y, w, h);
     }
 
     /** Иконка предмета размером 16*k пикселей экрана; поверх - число и полоска прочности. */

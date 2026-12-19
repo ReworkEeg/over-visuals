@@ -29,7 +29,9 @@ public class DeckGui extends Screen {
     private static final String[][] ACTIONS = {{"configs", "Конфиги", "folder"}, {"wardrobe", "Гардероб", "shirt"},
             {"hudedit", "Редактор HUD", "hud"}};
 
-    private static final int BG_TOP = 0xF6121218, BG_BOT = 0xF60B0B0F, CARD = 0xFF15151B, TXT = 0xFFF2F2F5, LINE = 0x12FFFFFF;
+    private static final int BG_TOP = 0xF6121218, BG_BOT = 0xF60B0B0F, TXT = 0xFFF2F2F5, LINE = 0x12FFFFFF;
+    /** Фон карточек: в стиле Liquid Glass - полупрозрачное стекло. */
+    private static int CARD = 0xFF15151B;
 
     private static int cat;
     private static String search = "";
@@ -50,8 +52,12 @@ public class DeckGui extends Screen {
     private DrawContext ctx;
     private final List<Object[]> hits = new ArrayList<>();
 
+    /** Для автоматических скриншотов: застывший кадр анимации открытия (0..1), -1 - выключено. */
+    public static float DEBUG_FX = -1;
+
     public DeckGui() {
         super(Text.literal("Over Visuals"));
+        GuiFx.reseed();
         search = "";
         OverUi.sound(1.2f, 0.35f);
     }
@@ -257,20 +263,21 @@ public class DeckGui extends Screen {
 
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
-        if (Modules.MENU.i("type") != 0 && !closing) {
-            Config.save();
-            MinecraftClient.getInstance().setScreen(ClickGui.menu());
-            return;
-        }
         long now = System.nanoTime();
         dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
-        shown = Math.max(0, Math.min(1, shown + (closing ? -dt / 0.16f : dt / 0.28f)));
+        // анимация открытия из настроек меню: плавная, разбитое стекло или разрыв бумаги
+        int fx = Modules.MENU.i("anim");
+        float openT = fx == 0 ? 0.28f : 0.55f, closeT = fx == 0 ? 0.16f : fx == 1 ? 0.75f : 0.65f;
+        shown = Math.max(0, Math.min(1, shown + (closing ? -dt / closeT : dt / openT)));
         if (closing && shown <= 0) {
             Draw.fade = 1;
             super.close();
             return;
         }
+        boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
+        boolean glass = Theme.glass();
+        CARD = glass ? 0x16FFFFFF : 0xFF15151B;
         float k = ease(shown);
         if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
@@ -278,14 +285,20 @@ public class DeckGui extends Screen {
         ctx = c;
         hits.clear();
         if (dragging != null) drag();
+        if (fxOn) GuiFx.begin(c);
+        LiquidGlass.off = fxOn;
         Draw.begin(c);
         float base = Draw.fade;
-        Draw.fade = base * k;
-        float x = wx, y = wy + (1 - k) * 12;
+        float wk = fxOn ? 1 : k; // при стекле/бумаге окно рисуется целым, а разлетаются его куски
+        Draw.fade = base * wk;
+        float x = wx, y = wy + (1 - wk) * 12;
         // тень и окно
         for (int i = 4; i >= 1; i--) rect(x - i * 5, y - i * 5 + 6, W + i * 10, H + i * 10, 18 + i * 5, Draw.alpha(0xFF000000, 0.06f));
-        grad(x, y, W, H, 16, BG_TOP, BG_BOT);
-        outline(x, y, W, H, 16, 0.6f, 0x16FFFFFF);
+        if (glass) Theme.window(ctx, x * u, y * u, W * u, H * u, 16 * u, u);
+        else {
+            grad(x, y, W, H, 16, BG_TOP, BG_BOT);
+            outline(x, y, W, H, 16, 0.6f, 0x16FFFFFF);
+        }
         side(x, y);
         float mx0 = x + SIDE;
         header(mx0, y);
@@ -297,7 +310,14 @@ public class DeckGui extends Screen {
         bindOverlay(x, y);
         tooltip(x, y);
         Draw.fade = base;
+        if (fxOn) {
+            float t = 1 - shown;
+            if (!closing) t = t * t;
+            if (DEBUG_FX >= 0) t = DEBUG_FX;
+            GuiFx.end(c, fx, t, (x - 2) * u, (y - 2) * u, (W + 4) * u, (H + 4) * u);
+        }
         Draw.end(c);
+        LiquidGlass.off = false;
     }
 
     /** Кнопки, уехавшие за край списка, не должны перехватывать клики (шапка, поиск, вкладки). */

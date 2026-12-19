@@ -16,12 +16,12 @@ in vec3 Normal;
 out vec4 tint;
 out vec2 localPos;
 flat out vec4 box;
-flat out vec2 extra;
+flat out vec3 extra;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     tint = Color;
     localPos = UV0;
     box = vec4(vec2(UV2), vec2(UV1));
-    extra = Normal.xy;
+    extra = Normal;
 }

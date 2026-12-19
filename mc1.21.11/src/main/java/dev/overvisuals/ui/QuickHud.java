@@ -47,6 +47,10 @@ public final class QuickHud {
 
     /** Фон панели: тёмная подложка 40% поверх затемнения, мягкое двухцветное свечение и тонкая кромка. */
     static void panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, float a) {
+        if (Theme.hudPanel() != 0) { // выбран другой вид панелей HUD (стекло, неон, минимал)
+            Theme.panel(ctx, x, y, w, h, r, s, a);
+            return;
+        }
         int c1 = Theme.accent(), c2 = accent2();
         float g = 8 * s * Math.max(0.6f, Math.min(1f, h / (30 * s)));
         // "орбитальное" свечение: слой первого цвета смещён влево-вверх, второго - вправо-вниз
@@ -72,8 +76,7 @@ public final class QuickHud {
     private static float[] place(MinecraftClient mc, Module m, float w, float h) {
         float x = Hud.pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
         float y = Hud.pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
-        Hud.RECTS.put(m, new float[]{x, y, w, h});
-        return new float[]{x, y};
+        return Hud.claim(m, x, y, w, h);
     }
 
     private static float approach(Map<Module, Float> map, Module m, float target, float speed) {

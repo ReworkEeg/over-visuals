@@ -33,23 +33,44 @@ public final class Theme {
             Draw.round(ctx, x, y, w, h, r, 0xF20B0B0C);
             return;
         }
-        glassPanel(ctx, x, y, w, h, r, s, 1f, 0.35f + glassAlpha() * 0.6f);
+        glassPanel(ctx, x, y, w, h, r, s, 1f, 0.2f + glassAlpha() * 0.5f);
     }
+
+    /** Вид панелей HUD: 0 обычный, 1 Liquid Glass, 2 неон, 3 минимал. */
+    public static int hudPanel() { return Modules.MENU.i("hudpanel"); }
 
     /** Панель HUD с прозрачностью a. */
     public static void panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, float a) {
+        switch (hudPanel()) {
+            case 1 -> { // настоящее жидкое стекло: прозрачнее меню, чтобы сквозь панель было видно мир
+                glassPanel(ctx, x, y, w, h, r, s, a, (0.16f + glassAlpha() * 0.42f) * a);
+                return;
+            }
+            case 2 -> { // неон: тёмное стекло, светящаяся кромка цвета акцента
+                int ac = accent();
+                for (int i = 3; i >= 1; i--) {
+                    float e = i * 2.2f * s;
+                    Draw.round(ctx, x - e, y - e, w + e * 2, h + e * 2, r + e, Draw.alpha(ac, a * 0.07f * (4 - i) / 3f));
+                }
+                Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF0B0B10, a * 0.86f));
+                Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(ac, a * 0.10f), Draw.alpha(ac, 0f));
+                Draw.outline(ctx, x, y, w, h, r, Math.max(1f, s * 0.9f), Draw.alpha(ac, a * 0.95f), Draw.alpha(ac, a * 0.45f));
+                return;
+            }
+            case 3 -> { // минимал: одна плоская полупрозрачная плашка - самый быстрый вид
+                Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF000000, a * 0.55f));
+                return;
+            }
+            default -> { }
+        }
         if (QuickHud.on()) {
             QuickHud.panel(ctx, x, y, w, h, r, s, a);
             return;
         }
-        if (glass()) {
-            glassPanel(ctx, x, y, w, h, r, s, a, (0.38f + glassAlpha() * 0.55f) * a); // чуть плотнее, чтобы текст HUD читался на светлом небе
-            return;
-        }
         // мягкая тень
-        for (int i = 5; i >= 1; i--) {
-            float e = i * 2.6f * s;
-            Draw.round(ctx, x - e, y - e + 3 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.06f));
+        for (int i = 3; i >= 1; i--) {
+            float e = i * 3.5f * s;
+            Draw.round(ctx, x - e, y - e + 3 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.07f));
         }
         int ac = accent();
         // фон: градиент сверху вниз с лёгким оттенком акцента
@@ -82,7 +103,7 @@ public final class Theme {
             Draw.round(ctx, x - e, y - e + 3 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.05f));
         }
         // настоящее жидкое стекло: преломление того, что под панелью
-        int lgTint = Draw.alpha(Draw.lerpColor(0xFF141820, accent(), 0.12f), Math.min(0.85f, fill));
+        int lgTint = Draw.alpha(Draw.lerpColor(0xFF10131A, accent(), 0.10f), Math.min(0.8f, fill));
         if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, lgTint, a)) return;
         // тело стекла с лёгким оттенком акцента снизу
         int tint = Draw.lerpColor(0xFF1A1D24, accent(), 0.18f);

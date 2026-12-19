@@ -62,8 +62,7 @@ public final class HudPlus {
     private static float[] place(MinecraftClient mc, Module m, float w, float h) {
         float x = Hud.pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
         float y = Hud.pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
-        Hud.RECTS.put(m, new float[]{x, y, w, h});
-        return new float[]{x, y};
+        return Hud.claim(m, x, y, w, h);
     }
 
     private static Fonts.Atlas font(float px) { return Fonts.get(Math.max(6, Math.round(px))); }
