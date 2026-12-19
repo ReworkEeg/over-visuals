@@ -45,6 +45,9 @@ public final class LiquidGlass {
     /** Пока идёт анимация «Разбитое стекло»/«Разрыв бумаги» в меню, настоящее стекло выключено. */
     public static boolean off;
 
+    /** Плазменные разводы внутри стекла (окно меню). */
+    public static boolean plasma;
+
     public static boolean available() {
         return !broken;
     }
@@ -112,6 +115,7 @@ public final class LiquidGlass {
             set(p, "Radius", r * k);
             set(p, "Frost", Math.max(0f, 6.4f * s * k * Modules.MENU.f("gblur") / 100f));
             set(p, "Tint", ((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f, ((tint >>> 24) & 255) / 255f);
+            set(p, "Extra", plasma && Modules.MENU.on("gplasma") ? 1f : 0f, (System.currentTimeMillis() % 1200000L) / 1200000f);
             set(p, "Params", Modules.MENU.f("grefr") / 100f, 1f, alpha * Draw.fade, Math.max(0.5f, s * k));
             float e = 1.5f / Math.max(1e-3f, k); // запас в 1-2 пикселя под сглаживание края
             BufferBuilder bb = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);

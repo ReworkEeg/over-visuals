@@ -9,6 +9,9 @@ uniform float Radius;   // радиус скругления, пиксели
 uniform float Frost;    // радиус матового размытия, пиксели
 uniform vec4 Tint;      // цвет подкраски и её сила
 uniform vec4 Params;    // x - сила преломления, y - сила блика, z - общая прозрачность, w - масштаб интерфейса
+uniform vec2 Extra;     // x - плазменные разводы 0..1, y - фаза времени 0..1 (период 20 минут)
+#define Plasma Extra.x
+#define GPhase Extra.y
 vec2 hsz;
 vec2 pos;
 
@@ -46,9 +49,9 @@ vec3 saturate3(vec3 c, float s) {
 }
 
 void main() {
-
-    hsz = Rect.zw * 0.5;
-    pos = gl_FragCoord.xy - (Rect.xy + hsz);
+    Screen = vec2(textureSize(Sampler0, 0));
+    hsz = box.xy;
+    pos = localPos;
     vec2 frag = gl_FragCoord.xy;
     float r = min(Radius, min(hsz.x, hsz.y));
     float dist = roundedBox(pos, hsz, r);
@@ -106,6 +109,25 @@ void main() {
     glass = mix(glass, vec3(1.0), clamp(lip * (0.16 + 0.7 * spec) * Params.y, 0.0, 1.0));
     // тень толщины стекла у нижней кромки
     glass *= 1.0 - 0.12 * rim * max(-n.y, 0.0);
+
+    // плазменные разводы (меню): тонкие переливающиеся струи внутри стекла и белое свечение по внутренней кромке
+    if (Plasma > 0.001) {
+        float T = GPhase * 6.2831853;
+        vec2 p = pos / (70.0 * scale);
+        vec2 w = p + 0.75 * vec2(sin(p.y * 1.3 + sin(T * 40.0)), cos(p.x * 1.1 + cos(T * 30.0)));
+        w += 0.45 * vec2(sin(w.y * 2.1 - sin(T * 50.0) * 1.5), cos(w.x * 1.9 + cos(T * 60.0) * 1.5));
+        float f = sin(w.x * 1.6 + w.y * 1.2 + sin(T * 20.0));
+        float g = sin(w.x * 2.7 - w.y * 2.2 + cos(T * 25.0) * 2.0);
+        float streak = pow(1.0 - abs(f), 7.0) + 0.55 * pow(1.0 - abs(g), 10.0);
+        vec3 film = 0.5 + 0.5 * cos(6.2831853 * (vec3(0.0, 0.33, 0.67) + f * 0.35 + g * 0.2 + GPhase * 20.0));
+        vec3 ink = mix(vec3(1.0), film, 0.55) * mix(vec3(1.0), Tint.rgb * 2.0 + 0.4, 0.25);
+        float inner = clamp(1.0 - depth / max(4.0, min(hsz.x, hsz.y) * 0.35), 0.0, 1.0);
+        float fade = 0.35 + 0.65 * inner; // ближе к краям разводы заметнее
+        glass += ink * streak * 0.19 * fade * Plasma;
+        glass += mix(film, vec3(1.0), 0.5) * 0.06 * (0.5 + 0.5 * f) * Plasma;
+        // широкое белое свечение кромки изнутри (как у толстого жидкого стекла)
+        glass = mix(glass, vec3(1.0), pow(inner, 3.0) * 0.22 * Plasma);
+    }
 
     fragColor = vec4(glass, coverage * Params.z);
 }

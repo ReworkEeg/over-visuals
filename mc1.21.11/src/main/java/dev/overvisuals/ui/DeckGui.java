@@ -294,7 +294,7 @@ public class DeckGui extends Screen {
         float x = wx, y = wy + (1 - wk) * 12;
         // тень и окно
         for (int i = 4; i >= 1; i--) rect(x - i * 5, y - i * 5 + 6, W + i * 10, H + i * 10, 18 + i * 5, Draw.alpha(0xFF000000, 0.06f));
-        if (glass) Theme.window(ctx, x * u, y * u, W * u, H * u, 16 * u, u);
+        if (glass) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, W * u, H * u, 16 * u, u); LiquidGlass.plasma = false; }
         else {
             grad(x, y, W, H, 16, BG_TOP, BG_BOT);
             outline(x, y, W, H, 16, 0.6f, 0x16FFFFFF);

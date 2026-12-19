@@ -4,6 +4,7 @@ import dev.overvisuals.core.Modules;
 
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.gl.UniformType;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -37,6 +38,7 @@ public final class LiquidGlass {
             .withLocation(Identifier.of("overvisuals", "pipeline/liquid"))
             .withVertexShader(Identifier.of("overvisuals", "core/ov_liquid"))
             .withFragmentShader(Identifier.of("overvisuals", "core/ov_liquid"))
+            .withUniform("Globals", UniformType.UNIFORM_BUFFER)
             .withSampler("Sampler0")
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
@@ -53,6 +55,9 @@ public final class LiquidGlass {
 
     /** Пока идёт анимация «Разбитое стекло»/«Разрыв бумаги» в меню, настоящее стекло выключено. */
     public static boolean off;
+
+    /** Плазменные разводы внутри стекла (окно меню). */
+    public static boolean plasma;
 
     public static boolean available() {
         return !broken;
@@ -92,7 +97,7 @@ public final class LiquidGlass {
     private record Panel(Matrix3x2f pose, float x, float y, float w, float h, float e, float cx, float cy, float k,
                          int hx, int hy, int radius, int frost, int tint, float alpha, float scale,
                          @Nullable ScreenRect scissorArea, ScreenRect bounds, TextureSetup textureSetup,
-                         float @Nullable [] quad) implements SimpleGuiElementRenderState {
+                         boolean pl, float @Nullable [] quad) implements SimpleGuiElementRenderState {
         @Override
         public void setupVertices(VertexConsumer vc) {
             float[][] pts = {{x - e, y - e}, {x - e, y + h + e}, {x + w + e, y + h + e}, {x + w + e, y - e}};
@@ -101,12 +106,18 @@ public final class LiquidGlass {
                 // точка относительно центра панели в пикселях окна, ось Y вверх (как gl_FragCoord)
                 float lx = (p[0] - cx) * k, ly = -(p[1] - cy) * k;
                 (quad != null ? vc.vertex(IDENT, quad[i * 2], quad[i * 2 + 1]) : vc.vertex(pose, p[0], p[1])).color(tint).texture(lx, ly).overlay(radius, frost).light(hx, hy)
-                        .normal(Math.max(0, Math.min(1, alpha)), Math.max(0, Math.min(1, scale / 4f)), Math.max(0, Math.min(1, Modules.MENU.f("grefr") / 200f)));
+                        .normal(Math.max(0, Math.min(1, alpha)), Math.max(0, Math.min(1, scale / 4f)), refrZ(pl));
             }
         }
 
         @Override
         public RenderPipeline pipeline() { return PIPELINE; }
+
+        /** Преломление в Normal.z; отрицательное значение включает разводы. */
+        private static float refrZ(boolean pl) {
+            float z = Math.max(0, Math.min(1, Modules.MENU.f("grefr") / 200f));
+            return pl ? -Math.max(0.02f, z) : z;
+        }
     }
 
     /**
@@ -135,7 +146,7 @@ public final class LiquidGlass {
             TextureSetup tex = TextureSetup.of(backView, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
             Panel panel = new Panel(pose, x, y, w, h, e, x + w / 2f, y + h / 2f, k,
                     Math.round((px1 - px0) / 2f), Math.round((py1 - py0) / 2f), Math.round(r * k), Math.round(Math.max(0f, 6.4f * s * k * Modules.MENU.f("gblur") / 100f)),
-                    tint, alpha * Draw.fade, Math.max(0.5f, s * k), sc, bounds, tex, null);
+                    tint, alpha * Draw.fade, Math.max(0.5f, s * k), sc, bounds, tex, plasma && Modules.MENU.on("gplasma"), null);
             if (Holo.drawing && GuiFx.capture != null) {
                 // объёмное меню: стекло встаёт в очередь вместе с остальным окном и потом проецируется в мир
                 if (sc != null) return false; // внутри прокручиваемого списка - обычная панель
@@ -184,7 +195,7 @@ public final class LiquidGlass {
             ScreenRect b = new ScreenRect(bx, by, (int) Math.ceil(x1 - x0) + 4, (int) Math.ceil(y1 - y0) + 4);
             Panel p = panel;
             ctx.state.addSimpleElement(new Panel(p.pose(), p.x(), p.y(), p.w(), p.h(), p.e(), p.cx(), p.cy(), p.k(), p.hx(), p.hy(),
-                    p.radius(), p.frost(), p.tint(), p.alpha(), p.scale(), null, b, p.textureSetup(), q));
+                    p.radius(), p.frost(), p.tint(), p.alpha(), p.scale(), null, b, p.textureSetup(), p.pl(), q));
         }
     }
 }

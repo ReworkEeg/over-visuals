@@ -35,6 +35,7 @@ public final class Modules {
             Setting.toggle("music", "Музыка в острове", true),
             Setting.toggle("bossbars", "Боссбары в панели острова", true),
             Setting.bind("panel", "Клавиша панели (или ПКМ в чате)", 72),
+            Setting.mode("look", "Вид острова", "Чёрный", "Liquid Glass"),
             Setting.toggle("glow", "Мягкое свечение", true),
             Setting.text("source", "Источник музыки", "").hide()));
 
@@ -98,6 +99,7 @@ public final class Modules {
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1 || Modules.MENU.i("hudpanel") == 1),
             Setting.slider("gblur", "Размытие стекла, %", 50, 0, 100, 5).when(() -> Modules.MENU.i("style") == 1 || Modules.MENU.i("hudpanel") == 1),
             Setting.slider("grefr", "Преломление стекла, %", 100, 0, 200, 10).when(() -> Modules.MENU.i("style") == 1 || Modules.MENU.i("hudpanel") == 1),
+            Setting.toggle("gplasma", "Плазменные разводы в стекле", true).when(() -> Modules.MENU.i("style") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
             Setting.mode("hud", "Стиль HUD", "Quick", "Over"),
@@ -114,7 +116,7 @@ public final class Modules {
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Нимб", "Спираль"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
@@ -195,10 +197,11 @@ public final class Modules {
             Setting.slider("ratio", "Растяг по ширине, %", 130, 50, 200, 5));
 
     public static final Module TRAILS = new Module("trails", "Trails", false,
-            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода", "Glass Vapour"),
+            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода", "Жидкое стекло"),
             Setting.hue("hue", "Цвет", 190), sat(60),
             Setting.slider("life", "Длительность, сек", 1.5, 0.3, 6, 0.1),
             Setting.slider("alpha", "Непрозрачность, %", 50, 10, 100, 5),
+            Setting.toggle("gtint", "Цветное стекло", false).when(() -> Modules.TRAILS.i("mode") == 5),
             Setting.slider("interval", "Копия раз в, мс", 250, 50, 1000, 50).when(() -> Modules.TRAILS.i("mode") == 1));
 
     public static final Module PARTICLES = new Module("particles", "Particles", false,

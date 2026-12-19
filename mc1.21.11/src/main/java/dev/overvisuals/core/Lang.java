@@ -41,6 +41,13 @@ public final class Lang {
         p("Обычный", "Default");
         p("Неон", "Neon");
         p("Минимал", "Minimal");
+        p("Цветное стекло", "Tinted glass");
+        p("Жидкое стекло", "Liquid glass");
+        p("Нимб", "Halo");
+        p("Спираль", "Helix");
+        p("Чёрный", "Black");
+        p("Плазменные разводы в стекле", "Plasma swirls in glass");
+        p("Вид острова", "Island look");
         p("Наведите на карточку функции и нажмите на звёздочку", "Hover a feature card and click the star");
         p("Звёздочка на карточке добавляет функцию сюда", "The star on a card adds the feature here");
         p("  ·  ПКМ - настройки  ·  СКМ - клавиша", "  ·  RMB - settings  ·  MMB - key");

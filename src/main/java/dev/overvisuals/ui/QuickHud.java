@@ -45,23 +45,19 @@ public final class QuickHud {
         return 0xFF000000 | java.awt.Color.HSBtoRGB(hsb[0] + 0.09f, hsb[1], Math.max(0.55f, hsb[2] * 0.85f));
     }
 
-    /** Фон панели: тёмная подложка 40% поверх затемнения, мягкое двухцветное свечение и тонкая кромка. */
+    /** Фон панели: тёмная подложка, мягкая нейтральная тень и тонкая кромка (без цветной подсветки). */
     static void panel(DrawContext ctx, float x, float y, float w, float h, float r, float s, float a) {
         if (Theme.hudPanel() != 0) { // выбран другой вид панелей HUD (стекло, неон, минимал)
             Theme.panel(ctx, x, y, w, h, r, s, a);
             return;
         }
-        int c1 = Theme.accent(), c2 = accent2();
-        float g = 8 * s * Math.max(0.6f, Math.min(1f, h / (30 * s)));
-        // "орбитальное" свечение: слой первого цвета смещён влево-вверх, второго - вправо-вниз
-        for (int i = 4; i >= 1; i--) {
-            float e = g * i / 4f, k = a * 0.3f * 0.16f * (5 - i) / 4f;
-            Draw.round(ctx, x - e - s, y - e - s * 0.5f, w + e * 2, h + e * 2, r + e, Draw.alpha(c1, k));
-            Draw.round(ctx, x - e + s, y - e + s * 0.5f, w + e * 2, h + e * 2, r + e, Draw.alpha(c2, k));
+        // без цветной подсветки: только мягкая нейтральная тень, тёмная подложка и тонкая кромка
+        for (int i = 3; i >= 1; i--) {
+            float e = i * 2.5f * s;
+            Draw.round(ctx, x - e, y - e + 2 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.06f));
         }
         Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF0B0B0F, a));
-        // лёгкий отсвет цвета акцента сверху, как от размытого фона
-        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(c1, a * 0.09f), Draw.alpha(c2, a * 0.03f));
+        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(0xFFFFFFFF, a * 0.035f), Draw.alpha(0xFFFFFFFF, 0f));
         Draw.outline(ctx, x, y, w, h, r, Math.max(1f, s * 0.5f), Draw.alpha(0xFFFFFFFF, a * 0.10f), Draw.alpha(0xFFFFFFFF, a * 0.04f));
     }
 

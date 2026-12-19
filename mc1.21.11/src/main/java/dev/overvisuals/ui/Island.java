@@ -347,6 +347,15 @@ public final class Island {
     /** Чёрная капсула с тонкой светлой обводкой и (по желанию) мягкой нейтральной тенью. */
     static void capsule(DrawContext ctx, float x, float y, float w, float h, float r, float s, boolean glow, float alpha) {
         float a = Math.max(0.35f, Math.min(1f, alpha));
+        if (Modules.WATERMARK.i("look") == 1) { // жидкое стекло: мир виден сквозь остров, тёмная дымка держит текст читаемым
+            if (glow) for (int i = 3; i >= 1; i--)
+                Draw.round(ctx, x - i * 2 * s, y - i * 2 * s + s, w + i * 4 * s, h + i * 4 * s, r + i * 2 * s, Draw.alpha(0xFF000000, 0.05f * a));
+            if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, Draw.alpha(0xFF07080C, 0.18f + 0.32f * a), 1f)) return;
+            Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF15171D, 0.55f * a));
+            Draw.gradient(ctx, x, y, w, h * 0.6f, r, Draw.alpha(WHITE, 0.10f * a), Draw.alpha(WHITE, 0f));
+            Draw.outline(ctx, x, y, w, h, r, 1 * s, Draw.alpha(WHITE, 0.45f * a), Draw.alpha(WHITE, 0.12f * a));
+            return;
+        }
         if (glow) for (int i = 4; i >= 1; i--)
             Draw.round(ctx, x - i * 2 * s, y - i * 2 * s + s, w + i * 4 * s, h + i * 4 * s, r + i * 2 * s, Draw.alpha(0xFF000000, 0.09f * a));
         Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF050506, a));

@@ -33,7 +33,7 @@ public final class Theme {
             Draw.round(ctx, x, y, w, h, r, 0xF20B0B0C);
             return;
         }
-        glassPanel(ctx, x, y, w, h, r, s, 1f, 0.2f + glassAlpha() * 0.5f);
+        glassPanel(ctx, x, y, w, h, r, s, 1f, 0.14f + glassAlpha() * 0.44f);
     }
 
     /** Вид панелей HUD: 0 обычный, 1 Liquid Glass, 2 неон, 3 минимал. */
@@ -72,11 +72,10 @@ public final class Theme {
             float e = i * 3.5f * s;
             Draw.round(ctx, x - e, y - e + 3 * s, w + e * 2, h + e * 2, r + e, Draw.alpha(0xFF000000, a * 0.07f));
         }
-        int ac = accent();
-        // фон: градиент сверху вниз с лёгким оттенком акцента
-        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(Draw.lerpColor(0xFF17171C, ac, 0.07f), a), Draw.alpha(0xFF0A0A0D, a));
-        // обводка: светлее сверху, с акцентом, и почти невидимая снизу
-        Draw.outline(ctx, x, y, w, h, r, Math.max(1f, s), Draw.alpha(Draw.lerpColor(0xFF3A3A44, ac, 0.35f), a * 0.95f),
+        // фон: нейтральный градиент сверху вниз (без цветной подсветки)
+        Draw.gradient(ctx, x, y, w, h, r, Draw.alpha(0xFF17171C, a), Draw.alpha(0xFF0A0A0D, a));
+        // обводка: светлее сверху и почти невидимая снизу
+        Draw.outline(ctx, x, y, w, h, r, Math.max(1f, s), Draw.alpha(0xFF34343C, a * 0.95f),
                 Draw.alpha(0xFF1C1C22, a * 0.8f));
         // стеклянный блик в верхней части
         Draw.gradient(ctx, x + s, y + s, w - 2 * s, Math.min(h - 2 * s, Math.max(r * 2, h * 0.5f)), Math.max(0.5f, r - s),

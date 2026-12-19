@@ -280,6 +280,8 @@ public final class WorldVisuals {
             case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
             case 9 -> GlowAura.target(t, delta, color, size);
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
+            case 11 -> EspModes.halo(base, h, r, time, size, color, t.hurtTime);
+            case 12 -> EspModes.helix(base, h, r, time, size, color, t.hurtTime);
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;
@@ -626,7 +628,7 @@ public final class WorldVisuals {
 
     private static float mcPlayerHeight = 1.8f;
 
-    // ---------- Glass Vapour ----------
+    // ---------- Жидкое стекло ----------
 
     /** Клуб стеклянного пара или стеклянная чешуйка, сорвавшаяся с него. */
     private static final class Vapour {
@@ -652,67 +654,67 @@ public final class WorldVisuals {
             v.vel = new Vec3d(Math.cos(a) * 0.12 + RND.nextGaussian() * 0.05, 0.18 + RND.nextDouble() * 0.2, Math.sin(a) * 0.12 + RND.nextGaussian() * 0.05);
             v.born = now;
             v.life = (1100 + RND.nextInt(900)) * lifeK;
-            v.size = 0.1f + RND.nextFloat() * 0.08f;
+            v.size = 0.07f + RND.nextFloat() * 0.07f;
             v.spin = RND.nextFloat() * 6.28f;
             v.spinV = (RND.nextFloat() - 0.5f) * 5;
-            v.shard = RND.nextFloat() < 0.22f;
+            v.shard = false;
             VAPOUR.addLast(v);
         }
         while (!VAPOUR.isEmpty() && VAPOUR.peekFirst().born + VAPOUR.peekFirst().life < now) VAPOUR.removeFirst();
     }
 
     /**
-     * "Glass Vapour": за игроком тает шлейф из прозрачного стеклянного пара. Каждый клуб - матовое молочное облачко
-     * со светлой стеклянной кромкой и бликом сверху-слева; клубы растут, поднимаются и растворяются.
-     * Между ними тонкая светлая струя, а иногда срываются крошечные стеклянные чешуйки, которые вращаются и блестят.
+     * «Жидкое стекло»: за игроком тянется прозрачная стеклянная лента со светлыми кромками и бликом,
+     * от неё отрываются капли-пузыри с кромкой и бликом. По умолчанию белое, цвет - по настройке.
      */
     private static void vapourTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
-        int frost = Fx.white(color, 0.7f), rim = Fx.white(color, 0.9f);
-        // тонкая струя пара по пути игрока
+        // по умолчанию чистое белое стекло; цвет - только если включён «Цветное стекло»
+        int tintC = Modules.TRAILS.on("gtint") ? color : 0xFFFFFFFF;
+        int body = Fx.white(tintC, 0.55f), rim = Fx.white(tintC, 0.85f);
+        Vec3d cam = Mesh.camera();
+        // жидкая лента: прозрачное тело, яркие кромки и блик, плавно колышется и сужается к хвосту
         Step prev = null;
         for (Step s : RIBBON) {
             if (prev != null && s.pos.distanceTo(prev.pos) < 6 && !(firstPerson && s.pos.distanceTo(me) < 1.2)) {
-                float fa = alpha * 0.35f * Math.max(0, 1 - (now - prev.time) / life), fb = alpha * 0.35f * Math.max(0, 1 - (now - s.time) / life);
-                double ha = prev.height * 0.55 + 0.05 * Math.sin(prev.time / 210.0), hb = s.height * 0.55 + 0.05 * Math.sin(s.time / 210.0);
-                Mesh.softLine(prev.pos.add(0, ha, 0), s.pos.add(0, hb, 0), 0.22 * fa / Math.max(0.01f, alpha * 0.35f) + 0.04, 0.22 * fb / Math.max(0.01f, alpha * 0.35f) + 0.04,
-                        Mesh.alpha(frost, fa), Mesh.alpha(frost, fb));
+                float ka = Math.max(0, 1 - (now - prev.time) / life), kb = Math.max(0, 1 - (now - s.time) / life);
+                ka = ka * ka * (3 - 2 * ka);
+                kb = kb * kb * (3 - 2 * kb);
+                double ha = prev.height * 0.5 + 0.06 * Math.sin(prev.time / 260.0), hb = s.height * 0.5 + 0.06 * Math.sin(s.time / 260.0);
+                Vec3d a = prev.pos.add(0, ha, 0), b = s.pos.add(0, hb, 0);
+                double wa = 0.06 + 0.36 * ka, wb = 0.06 + 0.36 * kb;
+                Mesh.softLine(a, b, wa, wb, Mesh.alpha(body, Math.min(1, alpha * 0.5f * ka)), Mesh.alpha(body, Math.min(1, alpha * 0.5f * kb)));
+                Vec3d side = b.subtract(a).crossProduct(cam.subtract(a));
+                if (side.lengthSquared() > 1e-10) {
+                    side = side.normalize();
+                    // две светлые кромки трубки и тонкий блик ближе к верхней
+                    for (int e = -1; e <= 1; e += 2) {
+                        Vec3d oa = side.multiply(e * wa * 0.42), ob = side.multiply(e * wb * 0.42);
+                        Mesh.softLine(a.add(oa), b.add(ob), 0.045, 0.045, Mesh.alpha(rim, Math.min(1, alpha * 1.1f * ka)), Mesh.alpha(rim, Math.min(1, alpha * 1.1f * kb)));
+                    }
+                    Mesh.softLine(a.add(side.multiply(wa * 0.18)), b.add(side.multiply(wb * 0.18)), 0.018, 0.018,
+                            Mesh.alpha(0xFFFFFFFF, Math.min(1, alpha * 1.0f * ka)), Mesh.alpha(0xFFFFFFFF, Math.min(1, alpha * 1.0f * kb)));
+                }
             }
             prev = s;
         }
-        Vec3d cam = Mesh.camera();
+        // капли жидкого стекла: прозрачные пузыри с кромкой, бликом и мягким преломлением
         for (Vapour v : VAPOUR) {
             float t = (now - v.born) / v.life;
             if (t >= 1 || t < 0) continue;
             double sec = (now - v.born) / 1000.0;
-            // пар тормозит и всплывает
-            Vec3d p = v.pos.add(v.vel.multiply(1.6 * (1 - Math.exp(-sec / 1.6)))).add(0, 0.05 * Math.sin(sec * 3 + v.spin), 0);
+            Vec3d p = v.pos.add(v.vel.multiply(1.2 * (1 - Math.exp(-sec / 1.4)))).add(0, 0.04 * Math.sin(sec * 3 + v.spin), 0);
             if (firstPerson && p.squaredDistanceTo(cam) < 0.9) continue;
-            float in = Math.min(1, t * 6), out = 1 - t;
+            float in = Math.min(1, t * 5), out = 1 - t;
             float a = alpha * in * out * out;
             if (a < 0.01f) continue;
-            if (v.shard) {
-                // стеклянная чешуйка: тонкий треугольник с яркой кромкой, вращается и вспыхивает бликом
-                double ang = v.spin + v.spinV * sec, s = 0.05 + 0.02 * Math.sin(v.spin);
-                Vec3d[] pt = new Vec3d[3];
-                for (int k = 0; k < 3; k++) {
-                    double u = ang + k * 2.1 + (k == 1 ? 0.35 : 0);
-                    pt[k] = p.add(Mesh.right().multiply(Math.cos(u) * s)).add(Mesh.up().multiply(Math.sin(u) * s * (0.4 + 0.6 * Math.abs(Math.cos(ang)))));
-                }
-                int body = Mesh.alpha(frost, a * 0.45f), edge = Mesh.alpha(rim, a);
-                Mesh.glow(pt[0], pt[1], pt[2], pt[2], edge, body, edge, edge);
-                float glint = (float) Math.pow(Math.max(0, Math.cos(ang * 2)), 12);
-                if (glint > 0.05f) Mesh.spark(p, 0.09, 0xFFFFFF, a * glint, ang);
-                continue;
-            }
-            double r = v.size * (1.2 + t * 3.2);
-            // матовое тело пара (обычное смешивание, поэтому мягкое и молочное)
-            Mesh.puff(p, r * 1.25, frost, a * 0.3f);
-            Mesh.puff(p.add(Mesh.up().multiply(r * 0.15)), r * 0.75, Fx.white(color, 0.85f), a * 0.3f);
-            Mesh.orb(p, r * 0.9, color, a * 0.18f);
-            // стеклянная кромка и блик
-            Mesh.glowRingFacing(p, r * 0.92, r * 0.08, rim, a * 0.22f * (1 - t));
-            Vec3d hl = p.add(Mesh.right().multiply(-r * 0.38)).add(Mesh.up().multiply(r * 0.42));
-            Mesh.orb(hl, r * 0.28, 0xFFFFFF, a * 0.45f);
+            // капля дышит: чуть сплющивается и растягивается
+            double r = v.size * (0.9 + t * 1.6) * (1 + 0.06 * Math.sin(sec * 7 + v.spin));
+            Mesh.puff(p, r, body, Math.min(1, a * 0.3f));
+            Mesh.glowRingFacing(p, r * 0.94, r * 0.08, rim, Math.min(1, a * 1.1f));
+            Mesh.glowRingFacing(p, r * 0.7, r * 0.18, body, a * 0.08f);
+            Vec3d hl = p.add(Mesh.right().multiply(-r * 0.36)).add(Mesh.up().multiply(r * 0.4));
+            Mesh.orb(hl, r * 0.3, 0xFFFFFF, Math.min(1, a * 0.9f));
+            Mesh.orb(p.add(Mesh.right().multiply(r * 0.42)).add(Mesh.up().multiply(-r * 0.45)), r * 0.14, 0xFFFFFF, a * 0.25f);
         }
     }
 
