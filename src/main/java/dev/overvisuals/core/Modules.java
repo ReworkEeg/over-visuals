@@ -116,7 +116,7 @@ public final class Modules {
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Нимб", "Спираль"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Спираль"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
@@ -197,11 +197,11 @@ public final class Modules {
             Setting.slider("ratio", "Растяг по ширине, %", 130, 50, 200, 5));
 
     public static final Module TRAILS = new Module("trails", "Trails", false,
-            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода", "Жидкое стекло"),
+            Setting.mode("mode", "Вид", "Простой", "Модель 3D", "Следы", "Светлая лента", "Вода", "Потоки воды"),
             Setting.hue("hue", "Цвет", 190), sat(60),
             Setting.slider("life", "Длительность, сек", 1.5, 0.3, 6, 0.1),
             Setting.slider("alpha", "Непрозрачность, %", 50, 10, 100, 5),
-            Setting.toggle("gtint", "Цветное стекло", false).when(() -> Modules.TRAILS.i("mode") == 5),
+            Setting.toggle("gtint", "Свой цвет", false).when(() -> Modules.TRAILS.i("mode") == 5),
             Setting.slider("interval", "Копия раз в, мс", 250, 50, 1000, 50).when(() -> Modules.TRAILS.i("mode") == 1));
 
     public static final Module PARTICLES = new Module("particles", "Particles", false,

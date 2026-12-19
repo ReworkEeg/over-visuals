@@ -41,9 +41,9 @@ public final class Lang {
         p("Обычный", "Default");
         p("Неон", "Neon");
         p("Минимал", "Minimal");
-        p("Цветное стекло", "Tinted glass");
+        p("Свой цвет", "Custom color");
+        p("Потоки воды", "Water streams");
         p("Жидкое стекло", "Liquid glass");
-        p("Нимб", "Halo");
         p("Спираль", "Helix");
         p("Чёрный", "Black");
         p("Плазменные разводы в стекле", "Plasma swirls in glass");

@@ -39,46 +39,21 @@ public final class EspModes {
         }
     }
 
-    // ---------------- Нимб ----------------
-    /** Светящийся нимб над головой цели: двойное кольцо, медленно покачивается, вокруг кружат искры. */
-    public static void halo(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
-        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
-        double rad = Math.max(0.3, r * 0.42) * size;
-        Vec3d c = base.add(0, h + 0.22 + 0.04 * Math.sin(time * 2), 0);
-        int n = 48;
-        Vec3d prev = null;
-        for (int i = 0; i <= n; i++) {
-            double a = Math.PI * 2 * i / n;
-            double tiltY = Math.sin(a + time * 0.8) * 0.05;
-            Vec3d p = c.add(Math.cos(a) * rad, tiltY, Math.sin(a) * rad);
-            if (prev != null) Mesh.softLine(prev, p, 0.09 * size, 0.09 * size, Mesh.alpha(Fx.white(tint, 0.35f), 0.75f), Mesh.alpha(Fx.white(tint, 0.35f), 0.75f));
-            prev = p;
-        }
-        Mesh.glowRing(c.add(0, -0.005, 0), rad, 0.16 * size, tint, 0.35f);
-        Vec3d right = Mesh.right(), up = Mesh.up();
-        for (int i = 0; i < 6; i++) {
-            double a = time * 1.7 + i * Math.PI / 3;
-            Vec3d p = c.add(Math.cos(a) * rad * 1.25, 0.06 * Math.sin(time * 3 + i), Math.sin(a) * rad * 1.25);
-            sprite(p, 0.06 * size, Fx.white(tint, 0.5f), 0.6f, right, up);
-        }
-    }
-
     // ---------------- Спираль ----------------
-    /** Двойная спираль светящихся точек, бегущая вверх вокруг цели, с мягкими хвостами. */
+    /** Двойная спираль из кристаллов, бегущая вверх вокруг цели. */
     public static void helix(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
         int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
         double rad = r * 0.85 * size;
-        Vec3d right = Mesh.right(), up = Mesh.up();
-        int n = 26;
+        int n = 11;
         for (int s = 0; s < 2; s++) {
             for (int i = 0; i < n; i++) {
                 double k = i / (double) n;
-                double y = ((time * 0.35 + k) % 1.0) * (h + 0.2) - 0.05;
-                double a = time * 2.2 + k * Math.PI * 4 + s * Math.PI;
-                float edge = (float) Math.min(1, Math.min(y + 0.05, h + 0.15 - y) / 0.35);
-                if (edge <= 0) continue;
+                double y = ((time * 0.3 + k) % 1.0) * (h + 0.2) - 0.05;
+                double a = time * 2.0 + k * Math.PI * 4 + s * Math.PI;
+                double edge = Math.min(1, Math.min(y + 0.05, h + 0.15 - y) / 0.3);
+                if (edge <= 0.05) continue;
                 Vec3d p = base.add(Math.cos(a) * rad, y, Math.sin(a) * rad);
-                sprite(p, 0.085 * size, Fx.white(tint, 0.2f), 0.6f * edge, right, up);
+                WorldVisuals.crystal(p, time * 1.6 + i + s * 3, 0.11 * size * edge, 0.04 * size * edge, tint);
             }
         }
     }

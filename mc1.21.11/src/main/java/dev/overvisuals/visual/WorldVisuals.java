@@ -280,8 +280,7 @@ public final class WorldVisuals {
             case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
             case 9 -> GlowAura.target(t, delta, color, size);
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
-            case 11 -> EspModes.halo(base, h, r, time, size, color, t.hurtTime);
-            case 12 -> EspModes.helix(base, h, r, time, size, color, t.hurtTime);
+            case 11 -> EspModes.helix(base, h, r, time, size, color, t.hurtTime);
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;
@@ -292,7 +291,7 @@ public final class WorldVisuals {
     }
 
     /** Один цельный кристалл: насыщенные грани и собственный свет, без ореола вокруг. */
-    private static void crystal(Vec3d c, double spin, double len, double wid, int color) {
+    static void crystal(Vec3d c, double spin, double len, double wid, int color) {
         Vec3d[] mid = new Vec3d[4];
         for (int i = 0; i < 4; i++) {
             double a = spin + i * Math.PI / 2;
@@ -644,78 +643,92 @@ public final class WorldVisuals {
     private static void spawnVapour(net.minecraft.entity.player.PlayerEntity player, long now) {
         Step prev = RIBBON.size() > 1 ? ((ArrayDeque<Step>) RIBBON).toArray(new Step[0])[RIBBON.size() - 2] : null;
         double speed = prev == null ? 0 : prev.pos.distanceTo(new Vec3d(player.getX(), player.getY(), player.getZ()));
-        int n = speed > 0.05 ? 2 : RND.nextFloat() < 0.35f ? 1 : 0;
+        int n = speed > 0.05 ? (RND.nextFloat() < 0.6f ? 1 : 2) : RND.nextFloat() < 0.15f ? 1 : 0;
         float lifeK = Modules.TRAILS.f("life") / 1.5f;
+        n += RND.nextFloat() < 0.45f ? 1 : 0;
+        Step[] rs = RIBBON.toArray(new Step[0]);
         for (int i = 0; i < n && VAPOUR.size() < 160; i++) {
             Vapour v = new Vapour();
-            double a = RND.nextDouble() * Math.PI * 2, r = 0.18 + RND.nextDouble() * 0.12;
-            v.pos = new Vec3d(player.getX() + Math.cos(a) * r, player.getY() + 0.15 + RND.nextDouble() * player.getHeight() * 0.85,
+            double a = RND.nextDouble() * Math.PI * 2, r = 0.12 + RND.nextDouble() * 0.12;
+            v.pos = new Vec3d(player.getX() + Math.cos(a) * r, player.getY() + player.getHeight() * (0.35 + RND.nextDouble() * 0.3),
                     player.getZ() + Math.sin(a) * r);
-            v.vel = new Vec3d(Math.cos(a) * 0.12 + RND.nextGaussian() * 0.05, 0.18 + RND.nextDouble() * 0.2, Math.sin(a) * 0.12 + RND.nextGaussian() * 0.05);
+            v.vel = new Vec3d(Math.cos(a) * 0.25 + RND.nextGaussian() * 0.06, 0.12 + RND.nextDouble() * 0.18, Math.sin(a) * 0.25 + RND.nextGaussian() * 0.06);
+            if (rs.length > 4 && RND.nextFloat() < 0.7f) { // пузырь отрывается от потока позади игрока
+                Step s = rs[RND.nextInt(rs.length - 2)];
+                v.pos = s.pos.add(RND.nextGaussian() * 0.1, s.height * 0.5 + RND.nextGaussian() * 0.1, RND.nextGaussian() * 0.1);
+                v.vel = new Vec3d(RND.nextGaussian() * 0.12, 0.15 + RND.nextDouble() * 0.2, RND.nextGaussian() * 0.12);
+            }
             v.born = now;
             v.life = (1100 + RND.nextInt(900)) * lifeK;
-            v.size = 0.07f + RND.nextFloat() * 0.07f;
+            v.size = 0.08f + RND.nextFloat() * 0.1f;
             v.spin = RND.nextFloat() * 6.28f;
             v.spinV = (RND.nextFloat() - 0.5f) * 5;
             v.shard = false;
             VAPOUR.addLast(v);
         }
-        while (!VAPOUR.isEmpty() && VAPOUR.peekFirst().born + VAPOUR.peekFirst().life < now) VAPOUR.removeFirst();
+        while (!VAPOUR.isEmpty() && VAPOUR.peekFirst().born + (long) VAPOUR.peekFirst().life < now) VAPOUR.removeFirst();
     }
 
     /**
-     * «Жидкое стекло»: за игроком тянется прозрачная стеклянная лента со светлыми кромками и бликом,
-     * от неё отрываются капли-пузыри с кромкой и бликом. По умолчанию белое, цвет - по настройке.
+     * «Жидкая вода»: за игроком тянутся три переплетающихся потока воды без обводки,
+     * от них отрываются прозрачные пузыри с бликом. Цвет - по настройке «Свой цвет».
      */
     private static void vapourTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
-        // по умолчанию чистое белое стекло; цвет - только если включён «Цветное стекло»
-        int tintC = Modules.TRAILS.on("gtint") ? color : 0xFFFFFFFF;
-        int body = Fx.white(tintC, 0.55f), rim = Fx.white(tintC, 0.85f);
+        // вода: по умолчанию прозрачно-голубая, с «Цветным стеклом» - выбранного цвета
+        int tintC = Modules.TRAILS.on("gtint") ? color : 0xFF3FA2F0;
+        int deep = Fx.white(tintC, 0.1f), light = Fx.white(tintC, 0.75f);
         Vec3d cam = Mesh.camera();
-        // жидкая лента: прозрачное тело, яркие кромки и блик, плавно колышется и сужается к хвосту
-        Step prev = null;
-        for (Step s : RIBBON) {
-            if (prev != null && s.pos.distanceTo(prev.pos) < 6 && !(firstPerson && s.pos.distanceTo(me) < 1.2)) {
-                float ka = Math.max(0, 1 - (now - prev.time) / life), kb = Math.max(0, 1 - (now - s.time) / life);
+        // три переплетающихся потока воды: мягкие края, яркая середина, без обводки
+        Step[] st = RIBBON.toArray(new Step[0]);
+        for (int k = 0; k < 3; k++) {
+            double ph = k * 2.094;
+            for (int i = 1; i < st.length; i++) {
+                Step p0 = st[i - 1], p1 = st[i];
+                if (p1.pos.distanceTo(p0.pos) > 6 || firstPerson && p1.pos.distanceTo(me) < 1.2) continue;
+                float ka = Math.max(0, 1 - (now - p0.time) / life), kb = Math.max(0, 1 - (now - p1.time) / life);
                 ka = ka * ka * (3 - 2 * ka);
                 kb = kb * kb * (3 - 2 * kb);
-                double ha = prev.height * 0.5 + 0.06 * Math.sin(prev.time / 260.0), hb = s.height * 0.5 + 0.06 * Math.sin(s.time / 260.0);
-                Vec3d a = prev.pos.add(0, ha, 0), b = s.pos.add(0, hb, 0);
-                double wa = 0.06 + 0.36 * ka, wb = 0.06 + 0.36 * kb;
-                Mesh.softLine(a, b, wa, wb, Mesh.alpha(body, Math.min(1, alpha * 0.5f * ka)), Mesh.alpha(body, Math.min(1, alpha * 0.5f * kb)));
-                Vec3d side = b.subtract(a).crossProduct(cam.subtract(a));
-                if (side.lengthSquared() > 1e-10) {
-                    side = side.normalize();
-                    // две светлые кромки трубки и тонкий блик ближе к верхней
-                    for (int e = -1; e <= 1; e += 2) {
-                        Vec3d oa = side.multiply(e * wa * 0.42), ob = side.multiply(e * wb * 0.42);
-                        Mesh.softLine(a.add(oa), b.add(ob), 0.045, 0.045, Mesh.alpha(rim, Math.min(1, alpha * 1.1f * ka)), Mesh.alpha(rim, Math.min(1, alpha * 1.1f * kb)));
-                    }
-                    Mesh.softLine(a.add(side.multiply(wa * 0.18)), b.add(side.multiply(wb * 0.18)), 0.018, 0.018,
-                            Mesh.alpha(0xFFFFFFFF, Math.min(1, alpha * 1.0f * ka)), Mesh.alpha(0xFFFFFFFF, Math.min(1, alpha * 1.0f * kb)));
-                }
+                Vec3d a = waterPoint(p0, ph, ka, now), b = waterPoint(p1, ph, kb, now);
+                double wa = 0.05 + 0.24 * ka, wb = 0.05 + 0.24 * kb;
+                waterStrip(a, b, wa, wb, deep, Math.min(1, alpha * 1.1f * ka), Math.min(1, alpha * 1.1f * kb), cam);
+                // блик на воде: тонкая светлая струйка внутри потока
+                Vec3d up = Mesh.up().multiply(0.08);
+                Mesh.softLine(a.add(up.multiply(wa)), b.add(up.multiply(wb)), wa * 0.3, wb * 0.3,
+                        Mesh.alpha(light, Math.min(1, alpha * 0.22f * ka)), Mesh.alpha(light, Math.min(1, alpha * 0.22f * kb)));
             }
-            prev = s;
         }
-        // капли жидкого стекла: прозрачные пузыри с кромкой, бликом и мягким преломлением
+        // пузыри, оторвавшиеся от потоков: прозрачная вода с бликом, без обводки
         for (Vapour v : VAPOUR) {
             float t = (now - v.born) / v.life;
             if (t >= 1 || t < 0) continue;
             double sec = (now - v.born) / 1000.0;
-            Vec3d p = v.pos.add(v.vel.multiply(1.2 * (1 - Math.exp(-sec / 1.4)))).add(0, 0.04 * Math.sin(sec * 3 + v.spin), 0);
+            Vec3d p = v.pos.add(v.vel.multiply(1.1 * (1 - Math.exp(-sec / 1.2)))).add(0, 0.05 * Math.sin(sec * 3 + v.spin), 0);
             if (firstPerson && p.squaredDistanceTo(cam) < 0.9) continue;
-            float in = Math.min(1, t * 5), out = 1 - t;
-            float a = alpha * in * out * out;
+            float in = Math.min(1, t * 6), out = 1 - t;
+            float a = alpha * in * out;
             if (a < 0.01f) continue;
-            // капля дышит: чуть сплющивается и растягивается
-            double r = v.size * (0.9 + t * 1.6) * (1 + 0.06 * Math.sin(sec * 7 + v.spin));
-            Mesh.puff(p, r, body, Math.min(1, a * 0.3f));
-            Mesh.glowRingFacing(p, r * 0.94, r * 0.08, rim, Math.min(1, a * 1.1f));
-            Mesh.glowRingFacing(p, r * 0.7, r * 0.18, body, a * 0.08f);
-            Vec3d hl = p.add(Mesh.right().multiply(-r * 0.36)).add(Mesh.up().multiply(r * 0.4));
-            Mesh.orb(hl, r * 0.3, 0xFFFFFF, Math.min(1, a * 0.9f));
-            Mesh.orb(p.add(Mesh.right().multiply(r * 0.42)).add(Mesh.up().multiply(-r * 0.45)), r * 0.14, 0xFFFFFF, a * 0.25f);
+            double r = v.size * (0.8 + t * 0.8) * (1 + 0.08 * Math.sin(sec * 8 + v.spin));
+            Mesh.puff(p, r, deep, Math.min(1, a * 0.9f));
+            Mesh.puff(p.add(Mesh.up().multiply(r * 0.12)), r * 0.65, light, Math.min(1, a * 0.5f));
+            Mesh.orb(p.add(Mesh.right().multiply(-r * 0.35)).add(Mesh.up().multiply(r * 0.38)), r * 0.32, 0xFFFFFF, Math.min(1, a * 0.85f));
         }
+    }
+
+    /** Полоса воды, повёрнутая к камере: плотная середина, прозрачные края (обычное смешивание, без свечения). */
+    private static void waterStrip(Vec3d a, Vec3d b, double wa, double wb, int color, float aa, float ab, Vec3d cam) {
+        Vec3d side = b.subtract(a).crossProduct(cam.subtract(a));
+        if (side.lengthSquared() < 1e-12) return;
+        side = side.normalize();
+        Vec3d sa = side.multiply(wa / 2), sb = side.multiply(wb / 2);
+        int ca = Mesh.alpha(color, aa), cb = Mesh.alpha(color, ab), ea = Mesh.alpha(color, 0), eb = Mesh.alpha(color, 0);
+        Mesh.solid(a.add(sa), b.add(sb), b, a, ea, eb, cb, ca);
+        Mesh.solid(a, b, b.subtract(sb), a.subtract(sa), ca, cb, eb, ea);
+    }
+
+    /** Точка потока воды: потоки вьются друг вокруг друга и слегка колышутся. */
+    private static Vec3d waterPoint(Step s, double phase, float k, long now) {
+        double w = s.time / 170.0 + phase, amp = 0.1 + 0.07 * (1 - k);
+        return s.pos.add(Math.cos(w) * amp, s.height * 0.5 + Math.sin(w) * amp + 0.04 * Math.sin(now / 300.0 + phase), Math.sin(w * 0.8) * amp);
     }
 
     /** Капли, срывающиеся с хвоста жидкости. */
