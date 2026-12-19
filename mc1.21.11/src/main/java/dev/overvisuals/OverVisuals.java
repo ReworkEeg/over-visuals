@@ -118,8 +118,9 @@ public class OverVisuals implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementAfter(
                 net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.MISC_OVERLAYS,
                 net.minecraft.util.Identifier.of("overvisuals", "world_labels"), (context, counter) -> dev.overvisuals.ui.HudPlus.world(context));
-        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.util.Identifier.of("overvisuals", "hud"), (context, counter) -> {
-            // поверх чата, заголовков и уведомлений: поднимаем HUD мода выше по глубине
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT, net.minecraft.util.Identifier.of("overvisuals", "hud"), (context, counter) -> {
+            // под чатом и списком игроков: чат и таб всегда читаются поверх панелей мода
             context.getMatrices().pushMatrix();
             try {
                 Hud.render(context);

@@ -41,6 +41,10 @@ public final class Lang {
         p("Обычный", "Default");
         p("Неон", "Neon");
         p("Минимал", "Minimal");
+        p("Компактный чат", "Compact chat");
+        p("Размер чата, %", "Chat size, %");
+        p("Ширина чата, %", "Chat width, %");
+        p("Строк в чате", "Chat lines");
         p("Свой цвет", "Custom color");
         p("Потоки воды", "Water streams");
         p("Жидкое стекло", "Liquid glass");

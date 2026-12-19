@@ -532,7 +532,11 @@ public final class Modules {
     public static final Module CHAT_PLUS = new Module("chatplus", "Chat+", false,
             Setting.toggle("time", "Время у сообщений", true),
             Setting.toggle("stack", "Сворачивать повторы (x2)", true),
-            Setting.toggle("history", "Длинная история (1000)", true)).asMisc();
+            Setting.toggle("history", "Длинная история (1000)", true),
+            Setting.toggle("compact", "Компактный чат", false),
+            Setting.slider("cscale", "Размер чата, %", 80, 40, 100, 5).when(() -> Modules.CHAT_PLUS.on("compact")),
+            Setting.slider("cwidth", "Ширина чата, %", 75, 30, 100, 5).when(() -> Modules.CHAT_PLUS.on("compact")),
+            Setting.slider("lines", "Строк в чате", 8, 3, 20, 1).when(() -> Modules.CHAT_PLUS.on("compact"))).asMisc();
 
     public static final Module SCREENSHOT = new Module("screenshot", "Screenshot+", false,
             Setting.bind("key", "Клавиша скриншота", 301),

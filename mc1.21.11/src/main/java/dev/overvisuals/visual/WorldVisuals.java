@@ -280,7 +280,7 @@ public final class WorldVisuals {
             case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
             case 9 -> GlowAura.target(t, delta, color, size);
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
-            case 11 -> EspModes.helix(base, h, r, time, size, color, t.hurtTime);
+            case 11 -> EspModes.helix(base, ModelCapture.capture(t, delta), h, r, time, size, color, t.hurtTime);
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;

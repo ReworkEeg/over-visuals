@@ -115,16 +115,16 @@ public class OverVisuals implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback.EVENT.register(layers -> layers.attachLayerAfter(
                 net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer.MISC_OVERLAYS,
                 net.minecraft.util.Identifier.of("overvisuals", "world_labels"), (context, counter) -> dev.overvisuals.ui.HudPlus.world(context)));
-        HudRenderCallback.EVENT.register((context, counter) -> {
-            // поверх чата, заголовков и уведомлений: поднимаем HUD мода выше по глубине
+        net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback.EVENT.register(layers -> layers.attachLayerBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer.CHAT, net.minecraft.util.Identifier.of("overvisuals", "hud"), (context, counter) -> {
+            // под чатом и списком игроков: чат и таб всегда читаются поверх панелей мода
             context.getMatrices().push();
-            context.getMatrices().translate(0, 0, 5000);
             try {
                 Hud.render(context);
             } finally {
                 context.getMatrices().pop();
             }
-        });
+        }));
 
         // /browser [адрес] - браузер внутри игры
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->

@@ -181,6 +181,8 @@ public final class PlayerPlus {
     private static String lastRaw = "";
     private static int repeat = 1;
 
+    public static boolean chatCompact() { return Modules.CHAT_PLUS.enabled && Modules.CHAT_PLUS.on("compact"); }
+
     public static boolean chatHistory() { return Modules.CHAT_PLUS.enabled && Modules.CHAT_PLUS.on("history"); }
 
     public static ChatResult chat(Text message) {

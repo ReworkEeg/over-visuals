@@ -73,7 +73,7 @@ public final class Fonts {
     /** Свой шрифт всегда один и тот же (Inter SemiBold, лицензия OFL), а не системный Arial. */
     private static Font base() {
         if (base != null) return base;
-        for (String path : new String[]{"/assets/overvisuals/ttf/inter_semibold.ttf", "/assets/overvisuals/font/LiberationSans-Bold.ttf"}) {
+        for (String path : new String[]{"/assets/overvisuals/ttf/inter_semibold.ttf", "/assets/overvisuals/font/liberation_sans_bold.ttf"}) {
             try (InputStream in = Fonts.class.getResourceAsStream(path)) {
                 if (in == null) continue;
                 base = Font.createFont(Font.TRUETYPE_FONT, in);

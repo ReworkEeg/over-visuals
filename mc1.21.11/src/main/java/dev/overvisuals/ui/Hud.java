@@ -39,6 +39,7 @@ public final class Hud {
         QuickHud.dt = dt;
         PREV.clear();
         PREV.putAll(RECTS);
+        gameZones(MinecraftClient.getInstance());
         RECTS.clear();
         if (mc.player == null || mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud()) return;
         if (Modules.WATERMARK.enabled) watermark(ctx, mc);
@@ -85,7 +86,40 @@ public final class Hud {
     /** Панели, которые сами уступают место (остальные - закреплённые: Island, строка информации и т.п.). */
     private static final java.util.Set<Module> MOVABLE = new java.util.HashSet<>();
 
+    /** Рабочие элементы игры (хотбар со шкалами, видимый чат) - панели HUD их обходят. В пикселях окна. */
+    static final java.util.List<float[]> ZONES = new java.util.ArrayList<>();
+
+    private static void gameZones(MinecraftClient mc) {
+        ZONES.clear();
+        if (mc.player == null || mc.options.hudHidden) return;
+        float g = (float) mc.getWindow().getScaleFactor();
+        float sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+        // хотбар, сердца, броня, голод, опыт (в креативе - только хотбар)
+        float hh = mc.interactionManager != null && mc.interactionManager.hasStatusBars() ? 56 : 26;
+        ZONES.add(new float[]{(sw / 2 - 122) * g, (sh - hh) * g, 244 * g, hh * g});
+        // чат: открытый - все видимые строки, закрытый - только свежие сообщения
+        var chat = mc.inGameHud.getChatHud();
+        if (chat instanceof dev.overvisuals.mixin.ChatHudAccess a) {
+            int lines = 0, max = chat.getVisibleLineCount(), now = mc.inGameHud.getTicks();
+            boolean open = chat.isChatFocused();
+            for (var v : a.overvisuals$visible()) {
+                if (lines >= max) break;
+                if (open || now - v.addedTime() < 200) lines++;
+                else break;
+            }
+            if (open) lines = Math.max(lines, 1);
+            if (lines > 0) {
+                double sc = a.overvisuals$scale();
+                float cw = a.overvisuals$width() + 12, ch = (float) (lines * 9 * sc) + 4; // ширина уже с учётом масштаба чата
+                float bottom = sh - 40 + (open ? 26 : 0);
+                ZONES.add(new float[]{0, (bottom - ch - (open ? 26 : 0)) * g, cw * g, (ch + (open ? 26 : 0)) * g});
+            }
+        }
+    }
+
     private static float[] overlap(Module m, float x, float y, float w, float h) {
+        for (float[] r : ZONES)
+            if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return r;
         for (var e : RECTS.entrySet()) {
             if (e.getKey() == m) continue;
             float[] r = e.getValue();
@@ -115,6 +149,7 @@ public final class Hud {
             if (overlap(m, x, y, w, h) != null) {
                 // ближайшее свободное место: над, под, слева или справа от любой другой панели
                 java.util.List<float[]> obst = new java.util.ArrayList<>(RECTS.values());
+                obst.addAll(ZONES);
                 for (var e : PREV.entrySet())
                     if (e.getKey() != m && !MOVABLE.contains(e.getKey()) && !RECTS.containsKey(e.getKey())) obst.add(e.getValue());
                 float best = Float.MAX_VALUE;

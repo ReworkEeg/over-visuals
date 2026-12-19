@@ -40,20 +40,74 @@ public final class EspModes {
     }
 
     // ---------------- Спираль ----------------
-    /** Двойная спираль из кристаллов, бегущая вверх вокруг цели. */
-    public static void helix(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
+    /** Двойная спираль из крупных кристаллов, бегущая вверх вокруг цели; сама цель слегка подсвечена. */
+    public static void helix(Vec3d base, List<ModelCapture.Part> parts, double h, double r, float time, float size, int color, int hurt) {
         int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
-        double rad = r * 0.85 * size;
-        int n = 11;
+        tintBody(base, parts, tint, 0.26f);
+        double rad = r * 0.95 * size;
+        int n = 7;
         for (int s = 0; s < 2; s++) {
             for (int i = 0; i < n; i++) {
                 double k = i / (double) n;
-                double y = ((time * 0.3 + k) % 1.0) * (h + 0.2) - 0.05;
-                double a = time * 2.0 + k * Math.PI * 4 + s * Math.PI;
-                double edge = Math.min(1, Math.min(y + 0.05, h + 0.15 - y) / 0.3);
+                double y = ((time * 0.22 + k) % 1.0) * (h + 0.5) - 0.15;
+                double a = time * 1.4 + k * Math.PI * 3 + s * Math.PI;
+                double edge = Math.min(1, Math.min(y + 0.15, h + 0.35 - y) / 0.35);
                 if (edge <= 0.05) continue;
-                Vec3d p = base.add(Math.cos(a) * rad, y, Math.sin(a) * rad);
-                WorldVisuals.crystal(p, time * 1.6 + i + s * 3, 0.11 * size * edge, 0.04 * size * edge, tint);
+                double rr = rad * (0.95 + 0.12 * Math.sin(time * 2 + i * 1.7 + s));
+                Vec3d p = base.add(Math.cos(a) * rr, y, Math.sin(a) * rr);
+                gem(p, time * 1.3 + i * 2.1 + s * 4, 0.17 * size * edge, tint);
+            }
+        }
+    }
+
+    /** Крупный кристалл-октаэдр: светлые пастельные грани, чуть прозрачный, медленно кувыркается, мягко светится. */
+    static void gem(Vec3d c, double spin, double size, int color) {
+        double ax = spin, ay = spin * 0.7 + 1.3;
+        // оси повёрнутого октаэдра
+        Vec3d x = new Vec3d(Math.cos(ay), 0, Math.sin(ay));
+        Vec3d z = new Vec3d(-Math.sin(ay), 0, Math.cos(ay));
+        Vec3d y = new Vec3d(0, 1, 0);
+        Vec3d y2 = y.multiply(Math.cos(ax)).add(z.multiply(Math.sin(ax)));
+        Vec3d z2 = z.multiply(Math.cos(ax)).subtract(y.multiply(Math.sin(ax)));
+        double w = size * 0.78;
+        Vec3d top = c.add(y2.multiply(size * 1.15)), bot = c.subtract(y2.multiply(size * 1.15));
+        Vec3d[] mid = {c.add(x.multiply(w)), c.add(z2.multiply(w)), c.subtract(x.multiply(w)), c.subtract(z2.multiply(w))};
+        int pastel = Fx.white(color, 0.45f);
+        Vec3d light = new Vec3d(0.3, 0.9, 0.3).normalize();
+        for (int i = 0; i < 4; i++) {
+            Vec3d a = mid[i], b = mid[(i + 1) % 4];
+            for (int half = 0; half < 2; half++) {
+                Vec3d tip = half == 0 ? top : bot;
+                Vec3d nrm = a.subtract(tip).crossProduct(b.subtract(tip));
+                double l = nrm.lengthSquared() < 1e-12 ? 0.5 : Math.abs(nrm.normalize().dotProduct(light));
+                float k = (float) (0.7 + 0.45 * l);
+                int face = Mesh.alpha(Fx.white(scale(pastel, Math.min(1f, k)), k > 1 ? (k - 1) * 1.5f : 0f), 0.78f);
+                Mesh.solid(tip, a, b, tip, face);
+                // мягкий свет от граней
+                Mesh.glow(tip, a, b, tip, Mesh.alpha(pastel, 0.32f), Mesh.alpha(color, 0.1f), Mesh.alpha(color, 0.1f), Mesh.alpha(pastel, 0.32f));
+            }
+        }
+        Mesh.orb(c, size * 2.2, color, 0.16f);
+    }
+
+    private static int scale(int c, float k) {
+        return 0xFF000000 | ((int) (((c >> 16) & 255) * k) << 16) | ((int) (((c >> 8) & 255) * k) << 8) | (int) ((c & 255) * k);
+    }
+
+    /** Лёгкая цветная подсветка самой цели (один слой поверх модели). */
+    static void tintBody(Vec3d base, List<ModelCapture.Part> parts, int color, float a) {
+        Vec3d camera = Mesh.camera();
+        int col = Mesh.alpha(color, a);
+        for (ModelCapture.Part part : parts) {
+            if (part.layer().toString().contains("item")) continue;
+            for (ModelCapture.Vertex[] q : part.quads()) {
+                Vec3d[] p = new Vec3d[4];
+                for (int i = 0; i < 4; i++) {
+                    Vec3d w = base.add(q[i].pos());
+                    Vec3d d = camera.subtract(w);
+                    p[i] = d.lengthSquared() < 1e-6 ? w : w.add(d.normalize().multiply(0.01));
+                }
+                Mesh.glow(p[0], p[1], p[2], p[3], col, col, col, col);
             }
         }
     }

@@ -61,6 +61,7 @@
     "GameRendererFovAccessor",
     "FreelookCameraMixin",
     "FreelookEntityMixin",
+    "ChatHudAccess",
     "ChatHudMixin",
     "ClientWorldBreakMixin",
     "TextureMinMixin",

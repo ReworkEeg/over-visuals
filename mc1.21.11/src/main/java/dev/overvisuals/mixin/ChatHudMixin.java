@@ -15,10 +15,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import dev.overvisuals.core.Modules;
 
 import java.util.List;
 
-/** Chat+: время у сообщений, сворачивание повторов (x2), длинная история. */
+/** Chat+: время у сообщений, сворачивание повторов (x2), длинная история, компактный чат. */
 @Mixin(ChatHud.class)
 public abstract class ChatHudMixin {
     @Shadow @Final private List<ChatHudLine> messages;
@@ -41,5 +43,21 @@ public abstract class ChatHudMixin {
     @ModifyConstant(method = {"addMessage(Lnet/minecraft/client/gui/hud/ChatHudLine;)V", "addVisibleMessage"}, constant = @Constant(intValue = 100), require = 0)
     private int overvisuals$history(int max) {
         return PlayerPlus.chatHistory() ? 1000 : max;
+    }
+
+    // ---- компактный чат: размер, ширина и число строк ----
+    @Inject(method = "getChatScale()D", at = @At("RETURN"), cancellable = true)
+    private void overvisuals$scale(CallbackInfoReturnable<Double> cir) {
+        if (PlayerPlus.chatCompact()) cir.setReturnValue(cir.getReturnValue() * Modules.CHAT_PLUS.f("cscale") / 100.0);
+    }
+
+    @Inject(method = "getWidth()I", at = @At("RETURN"), cancellable = true)
+    private void overvisuals$width(CallbackInfoReturnable<Integer> cir) {
+        if (PlayerPlus.chatCompact()) cir.setReturnValue(Math.max(80, (int) (cir.getReturnValue() * Modules.CHAT_PLUS.f("cwidth") / 100f)));
+    }
+
+    @Inject(method = "getHeight()I", at = @At("RETURN"), cancellable = true)
+    private void overvisuals$height(CallbackInfoReturnable<Integer> cir) {
+        if (PlayerPlus.chatCompact()) cir.setReturnValue(Math.min(cir.getReturnValue(), Math.round(Modules.CHAT_PLUS.f("lines")) * 9));
     }
 }
