@@ -419,6 +419,8 @@ public final class Modules {
             Setting.slider("alpha", "Непрозрачность фона, %", 70, 10, 100, 5));
 
     public static final Module SHADERS = new Module("shaders", "Shaders", false,
+            Setting.toggle("wind", "Ветер: листва и трава колышутся", true),
+            Setting.toggle("waves", "Волны и блики на воде", true),
             Setting.mode("preset", "Пресет", "Мягкий", "Ультра", "Кино", "Свой"),
             Setting.slider("bloom", "Свечение (Bloom), %", 45, 0, 150, 5).when(() -> Modules.SHADERS.i("preset") == 3),
             Setting.slider("rays", "Лучи солнца, %", 60, 0, 150, 5).when(() -> Modules.SHADERS.i("preset") == 3),

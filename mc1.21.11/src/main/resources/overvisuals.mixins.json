@@ -59,6 +59,8 @@
     "GameRendererFovAccessor",
     "FreelookCameraMixin",
     "FreelookEntityMixin",
+    "BufferBuilderWaveMixin",
+    "SectionBuilderWaveMixin",
     "ChatHudAccess",
     "ChatHudMixin",
     "ClientWorldBreakMixin",

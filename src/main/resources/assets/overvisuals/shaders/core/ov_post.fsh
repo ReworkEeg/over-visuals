@@ -241,21 +241,27 @@ void main() {
         col += acc / 18.0 * bloom * 2.2;
     }
 
-    // лучи солнца/луны (god rays): радиальное размытие неба к светилу
+    // лучи солнца/луны (god rays): свет от светила пробивается сквозь листву и блоки
     if (rays > 0.001 && Sun.z > 0.001) {
-        vec2 delta = (uv - Sun.xy) / 32.0;
-        vec2 c = uv;
+        vec2 asp = vec2(InSize.x / InSize.y, 1.0);
+        vec2 delta = (uv - Sun.xy) / 48.0;
+        vec2 c = uv - delta * hash(uv * InSize + time * 13.0);
         float illum = 0.0, decay = 1.0;
-        for (int i = 0; i < 32; i++) {
+        for (int i = 0; i < 48; i++) {
             c -= delta;
-            if (c.x < 0.0 || c.y < 0.0 || c.x > 1.0 || c.y > 1.0) break;
-            float sd = texture(Sampler1, c).r;
-            float s = sd >= 0.99999 ? max(luma(texture(Sampler0, c).rgb) - 0.35, 0.0) : 0.0;
-            illum += s * decay;
-            decay *= 0.955;
+            vec2 cc = clamp(c, vec2(0.001), vec2(0.999));
+            if (texture(Sampler1, cc).r >= 0.99999) {
+                float r = length((c - Sun.xy) * asp);
+                illum += (exp(-r * 4.5) * 1.5 + max(luma(texture(Sampler0, cc).rgb) - 0.55, 0.0) * 0.5) * decay;
+            }
+            decay *= 0.968;
         }
-        vec3 tint = Sun.w > 0.5 ? vec3(0.55, 0.65, 1.0) : vec3(1.0, 0.82, 0.55);
-        col += tint * illum / 32.0 * rays * Sun.z * 3.0;
+        illum /= 48.0;
+        vec3 tint = Sun.w > 0.5 ? vec3(0.55, 0.65, 1.0) : vec3(1.0, 0.80, 0.52);
+        float rs = length((uv - Sun.xy) * asp);
+        col += tint * illum * rays * Sun.z * 3.3;
+        // мягкое сияние вокруг светила
+        col += tint * exp(-rs * 6.0) * (sky ? 0.18 : 0.07) * rays * Sun.z;
     }
 
     // цвет: тёплый свет, контраст, сочность

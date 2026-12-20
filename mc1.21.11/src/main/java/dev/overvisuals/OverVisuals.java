@@ -44,6 +44,7 @@ public class OverVisuals implements ClientModInitializer {
                 new KeyBinding("key.overvisuals.zoom", InputUtil.Type.KEYSYM, 67, CAT)); // 67 = C
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            dev.overvisuals.visual.WaveMark.tick(client);
             dev.overvisuals.core.Accounts.fromLauncher();
             dev.overvisuals.ui.Island.key(client);
             dev.overvisuals.visual.TextureMin.tick(client);
