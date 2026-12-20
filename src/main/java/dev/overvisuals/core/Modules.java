@@ -99,7 +99,7 @@ public final class Modules {
             Setting.slider("glass", "Прозрачность стекла, %", 55, 10, 90, 5).when(() -> Modules.MENU.i("style") == 1 || Modules.MENU.i("hudpanel") == 1),
             Setting.slider("gblur", "Размытие стекла, %", 50, 0, 100, 5).when(() -> Modules.MENU.i("style") == 1 || Modules.MENU.i("hudpanel") == 1),
             Setting.slider("grefr", "Преломление стекла, %", 100, 0, 200, 10).when(() -> Modules.MENU.i("style") == 1 || Modules.MENU.i("hudpanel") == 1),
-            Setting.toggle("gplasma", "Плазменные разводы в стекле", true).when(() -> Modules.MENU.i("style") == 1),
+            Setting.toggle("gplasma", "Плазменные разводы в стекле", false).when(() -> Modules.MENU.i("style") == 1),
             Setting.slider("menuScale", "Размер меню, %", 100, 60, 150, 5),
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
             Setting.mode("hud", "Стиль HUD", "Quick", "Over"),

@@ -40,10 +40,9 @@ public final class EspModes {
     }
 
     // ---------------- Спираль ----------------
-    /** Двойная спираль из крупных кристаллов, бегущая вверх вокруг цели; сама цель слегка подсвечена. */
+    /** Двойная спираль из крупных кристаллов, бегущая вверх вокруг цели. */
     public static void helix(Vec3d base, List<ModelCapture.Part> parts, double h, double r, float time, float size, int color, int hurt) {
         int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
-        tintBody(base, parts, tint, 0.26f);
         double rad = r * 0.95 * size;
         int n = 7;
         for (int s = 0; s < 2; s++) {
@@ -87,7 +86,7 @@ public final class EspModes {
                 Mesh.glow(tip, a, b, tip, Mesh.alpha(pastel, 0.32f), Mesh.alpha(color, 0.1f), Mesh.alpha(color, 0.1f), Mesh.alpha(pastel, 0.32f));
             }
         }
-        Mesh.orb(c, size * 2.2, color, 0.16f);
+        Mesh.orb(c, size * 2.2, color, 0.1f);
     }
 
     private static int scale(int c, float k) {

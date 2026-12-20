@@ -277,7 +277,7 @@ public class DeckGui extends Screen {
         }
         boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
         boolean glass = Theme.glass();
-        CARD = glass ? 0x16FFFFFF : 0xFF15151B;
+        CARD = glass ? 0x10FFFFFF : 0xFF141418;
         float k = ease(shown);
         if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
@@ -293,16 +293,17 @@ public class DeckGui extends Screen {
         Draw.fade = base * wk;
         float x = wx, y = wy + (1 - wk) * 12;
         // тень и окно
-        for (int i = 4; i >= 1; i--) rect(x - i * 5, y - i * 5 + 6, W + i * 10, H + i * 10, 18 + i * 5, Draw.alpha(0xFF000000, 0.06f));
-        if (glass) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, W * u, H * u, 16 * u, u); LiquidGlass.plasma = false; }
+        for (int i = 3; i >= 1; i--) rect(x - i * 4, y - i * 4 + 5, W + i * 8, H + i * 8, 12 + i * 4, Draw.alpha(0xFF000000, 0.07f));
+        if (glass) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, W * u, H * u, 12 * u, u); LiquidGlass.plasma = false; }
         else {
-            grad(x, y, W, H, 16, BG_TOP, BG_BOT);
-            outline(x, y, W, H, 16, 0.6f, 0x16FFFFFF);
+            rect(x, y, W, H, 12, 0xF70D0D10);
+            outline(x, y, W, H, 12, 0.5f, 0x14FFFFFF);
         }
+        rect(x + SIDE, y + 14, 0.5f, H - 28, 0, LINE);
         side(x, y);
         float mx0 = x + SIDE;
         header(mx0, y);
-        rect(mx0 + 16, y + HEAD, W - SIDE - 32, 0.7f, 0, LINE);
+        rect(mx0 + 16, y + HEAD, W - SIDE - 32, 0.5f, 0, LINE);
         int from = hits.size();
         if (view == 1) configs(mx0, y + HEAD);
         else list(mx0, y + HEAD);
@@ -346,27 +347,26 @@ public class DeckGui extends Screen {
     // ---------- боковая панель: логотип, разделы, инструменты, профиль ----------
     private void side(float x, float y) {
         float px = x + 8, pw = SIDE - 8;
-        rect(px, y + 8, pw, H - 16, 12, 0x0AFFFFFF);
-        // логотип
-        float lx = px + 18, ly = y + 30;
-        Draw.circle(ctx, lx * u, ly * u, 11 * u, Draw.alpha(acc(), 0.16f));
-        Hud.logo(ctx, lx * u, ly * u, 6 * u, u * 0.7f, acc());
-        text(10, "Over Visuals", lx + 17, ly - fH(10) + 1, TXT);
+        // логотип: значок и название, без подложек
+        float lx = px + 16, ly = y + 30;
+        Hud.logo(ctx, lx * u, ly * u, 5.5f * u, u * 0.7f, TXT);
+        text(10, "Over Visuals", lx + 14, ly - fH(10) + 1, TXT);
         int on = 0;
         for (Module m : Modules.ALL) if (m != Modules.MENU && !m.hidden && m.enabled) on++;
-        text(6.8f, on + " " + plural(on, "функция", "функции", "функций") + " активно", lx + 17, ly + 2, Draw.alpha(TXT, 0.42f));
+        text(6.8f, on + " " + plural(on, "функция", "функции", "функций") + " активно", lx + 14, ly + 2, Draw.alpha(TXT, 0.36f));
 
         // разделы
         float ry = y + 62;
-        text(6.2f, "РАЗДЕЛЫ", px + 12, ry, Draw.alpha(TXT, 0.3f));
+        text(6.2f, "Разделы", px + 12, ry, Draw.alpha(TXT, 0.28f));
         ry += 12;
         boolean tabsActive = view == 0 && search.isEmpty() && !menuOpen;
         float selTo = -1;
         for (int i = 0; i < CATS.length; i++) if (tabsActive && cat == i) selTo = ry + i * (ROW + 2);
         float sa = animate("selA", selTo >= 0, 12);
         float sy = selTo >= 0 ? approach("selY", selTo, 16) : anim.getOrDefault("selY", ry);
-        if (sa > 0.01f) {
-            rect(px + 6, sy, pw - 12, ROW, ROW / 2f, Draw.alpha(0xFFFFFFFF, 0.08f * sa));
+        if (sa > 0.01f) { // выбранный раздел: еле заметная подложка и тонкая полоска акцента слева
+            rect(px + 6, sy, pw - 12, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.045f * sa));
+            rect(px + 6, sy + 7, 2, ROW - 14, 1, Draw.alpha(acc(), sa));
         }
         for (int i = 0; i < CATS.length; i++) {
             boolean act = tabsActive && cat == i;
@@ -375,11 +375,11 @@ public class DeckGui extends Screen {
         }
         // инструменты
         ry += 8;
-        text(6.2f, "ИНСТРУМЕНТЫ", px + 12, ry, Draw.alpha(TXT, 0.3f));
+        text(6.2f, "Инструменты", px + 12, ry, Draw.alpha(TXT, 0.28f));
         ry += 12;
         for (int i = 0; i < ACTIONS.length; i++) {
             boolean act = i == 0 && view == 1;
-            if (act) rect(px + 6, ry, pw - 12, ROW, ROW / 2f, Draw.alpha(0xFFFFFFFF, 0.08f));
+            if (act) { rect(px + 6, ry, pw - 12, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.045f)); rect(px + 6, ry + 7, 2, ROW - 14, 1, acc()); }
             sideRow(px, ry, pw, ACTIONS[i][0], i, ACTIONS[i][1], ACTIONS[i][2], act, null);
             ry += ROW + 2;
         }
@@ -388,25 +388,24 @@ public class DeckGui extends Screen {
         float cy = y + H - 8 - 8 - 34, cw = pw - 12, cx = px + 6;
         boolean hv = hit(cx, cy, cw, 34);
         float hh = animate("prof", hv), ma = animate("profA", menuOpen);
-        rect(cx, cy, cw, 34, 17, mix(0x0CFFFFFF, Draw.alpha(acc(), 0.16f), Math.max(ma, hh * 0.4f)));
+        rect(cx, cy, cw, 34, 8, Draw.alpha(0xFFFFFFFF, 0.05f * Math.max(ma, hh)));
         float fx = cx + 17, fy = cy + 17;
         if (mc.player != null) {
-            Draw.circle(ctx, fx * u, fy * u, 10.5f * u, 0x30FFFFFF);
             Draw.face(ctx, dev.overvisuals.Compat.skin(mc.player), fx * u, fy * u, 9 * u);
         } else OverUi.icon(ctx, "person", fx * u, fy * u, 7 * u, Draw.alpha(TXT, 0.7f), BG_TOP);
         String nick = fit(8, mc.getSession().getUsername(), cw - 52);
         text(8, nick, fx + 15, fy - fH(8) + 1, TXT);
         text(6.5f, "Настройки меню", fx + 15, fy + 1.5f, Draw.alpha(TXT, 0.4f + 0.3f * hh));
-        OverUi.icon(ctx, "gear", (cx + cw - 13) * u, fy * u, 4.4f * u, mix(Draw.alpha(TXT, 0.45f + 0.35f * hh), acc(), ma), BG_TOP);
+        OverUi.icon(ctx, "gear", (cx + cw - 13) * u, fy * u, 4.2f * u, mix(Draw.alpha(TXT, 0.35f + 0.4f * hh), TXT, ma), BG_TOP);
         hits.add(new Object[]{"menuSettings", cx, cy, cw, 34f, null});
     }
 
     private void sideRow(float px, float ry, float pw, String id, int i, String name, String icon, boolean act, String badge) {
         boolean hv = hit(px + 6, ry, pw - 12, ROW);
         float hh = animate("sr" + id + i, hv), a = animate("sra" + id + i, act, 12);
-        if (hh > 0.01f && !act) rect(px + 6, ry, pw - 12, ROW, ROW / 2f, Draw.alpha(0xFFFFFFFF, 0.04f * hh));
-        int col = mix(Draw.alpha(TXT, 0.5f + 0.3f * hh), TXT, a);
-        int ic = mix(Draw.alpha(TXT, 0.45f + 0.3f * hh), TXT, a);
+        if (hh > 0.01f && !act) rect(px + 6, ry, pw - 12, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.03f * hh));
+        int col = mix(Draw.alpha(TXT, 0.55f + 0.3f * hh), TXT, a);
+        int ic = mix(Draw.alpha(TXT, 0.4f + 0.3f * hh), TXT, a);
         float icx = px + 22, icy = ry + ROW / 2f;
         if (icon.equals("star")) star(icx, icy, 4.6f, ic, true);
         else if (icon.equals("code")) {
@@ -421,9 +420,7 @@ public class DeckGui extends Screen {
         else OverUi.icon(ctx, icon, icx * u, icy * u, 4.4f * u, ic, BG_TOP);
         textMid(8, name, px + 34, ry, ROW, col);
         if (badge != null) {
-            float bw = fW(6.5f, badge) + 9;
-            rect(px + pw - 12 - bw, ry + (ROW - 13) / 2f, bw, 13, 6.5f, mix(0x0EFFFFFF, 0x1CFFFFFF, a));
-            textMid(6.5f, badge, px + pw - 12 - bw + 4.5f, ry + (ROW - 13) / 2f, 13, mix(Draw.alpha(TXT, 0.45f), TXT, a));
+            textMid(6.5f, badge, px + pw - 16 - fW(6.5f, badge), ry, ROW, Draw.alpha(TXT, 0.3f + 0.25f * a));
         }
         hits.add(new Object[]{id, px + 6, ry, pw - 12, ROW, i});
     }
@@ -486,25 +483,23 @@ public class DeckGui extends Screen {
                     + "  ·  ПКМ - настройки  ·  СКМ - клавиша";
         }
         float tx = x + 18;
-        text(13, title, tx, y + 14, TXT);
-        text(7, fit(7, sub, W - SIDE - 230), tx, y + 16 + fH(13), Draw.alpha(TXT, 0.42f));
+        text(12, title, tx, y + 15, TXT);
+        text(7, fit(7, sub, W - SIDE - 230), tx, y + 18 + fH(12), Draw.alpha(TXT, 0.36f));
         // поиск
         float sw0 = 170, sx = x + W - SIDE - 16 - sw0, sy = y + 16;
         float sf = animate("sfocus", searchFocus, 12);
         boolean sh = hit(sx, sy, sw0, 24);
         float shh = animate("sh", sh);
-        rect(sx, sy, sw0, 24, 12, mix(0xFF17171D, 0xFF1D1D24, Math.max(sf, shh * 0.6f)));
-        outline(sx, sy, sw0, 24, 12, 0.6f, mix(0x12FFFFFF, Draw.alpha(acc(), 0.6f), sf));
-        OverUi.icon(ctx, "search", (sx + 13) * u, (sy + 12) * u, 4 * u, mix(Draw.alpha(TXT, 0.4f), acc(), sf), 0xFF17171D);
+        rect(sx, sy, sw0, 24, 7, mix(0x0AFFFFFF, 0x12FFFFFF, Math.max(sf, shh * 0.6f)));
+        outline(sx, sy, sw0, 24, 7, 0.5f, mix(0x0EFFFFFF, Draw.alpha(TXT, 0.3f), sf));
+        OverUi.icon(ctx, "search", (sx + 13) * u, (sy + 12) * u, 4 * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), 0xFF17171D);
         String q = search.isEmpty() ? (searchFocus ? "" : "Поиск функций") : fit(8, search, sw0 - 46);
         textMid(8, q, sx + 24, sy, 24, search.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
         if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0)
             rect(sx + 24 + (search.isEmpty() ? 0 : fW(8, q)) + 1, sy + 7, 0.8f, 10, 0.4f, acc());
         if (!searchFocus && search.isEmpty()) {
             String kb = "Ctrl F";
-            float kw = fW(6, kb) + 8;
-            rect(sx + sw0 - 8 - kw, sy + 6, kw, 12, 4, 0x10FFFFFF);
-            textMid(6, kb, sx + sw0 - 8 - kw + 4, sy + 6, 12, Draw.alpha(TXT, 0.35f));
+            textMid(6, kb, sx + sw0 - 10 - fW(6, kb), sy, 24, Draw.alpha(TXT, 0.22f));
         }
         if (!search.isEmpty()) {
             float cx = sx + sw0 - 13, cy = sy + 12;
@@ -583,7 +578,7 @@ public class DeckGui extends Screen {
         ctx.disableScissor();
         if (content > h) {
             float bh = Math.max(24, h * h / content), by = top + (h - bh) * (scroll / Math.max(1, content - h));
-            rect(x + W - SIDE - 7, by, 2.5f, bh, 1.25f, 0x30FFFFFF);
+            rect(x + W - SIDE - 6, by, 2, bh, 1, 0x22FFFFFF);
         }
     }
 
@@ -593,9 +588,9 @@ public class DeckGui extends Screen {
         float ok = anim.getOrDefault("open" + m.id, 0f);
         int a = acc();
         // круглая карточка без полос и рамок: включённую выдаёт только переключатель и яркий текст
-        float rr = CARD_H / 2f + (14 - CARD_H / 2f) * ok;
-        int base = mix(CARD, 0xFF1B1B23, m == Modules.MENU ? 0 : on * 0.6f);
-        rect(x, y, w, h, rr, mix(base, 0xFF22222B, Math.max(hh * 0.8f, ok * 0.5f)));
+        float rr = 8;
+        int base = CARD;
+        rect(x, y, w, h, rr, mix(base, (CARD >>> 24) == 0xFF ? 0xFF19191E : 0x1AFFFFFF, Math.max(hh, ok * 0.4f)));
         if (m != Modules.MENU) {
             Long f = flash.get(m);
             if (f != null) {
@@ -610,10 +605,10 @@ public class DeckGui extends Screen {
         hits.add(new Object[]{"card", x, y, w, CARD_H, m});
         if (m != Modules.MENU) {
             // переключатель
-            float sx = x + w - 15 - 24, sy = y + (CARD_H - 13) / 2f;
-            rect(sx, sy, 24, 13, 6.5f, mix(0xFF2A2A32, a, on));
-            Draw.circle(ctx, (sx + 6.5f + 11 * on) * u, (sy + 6.5f) * u, 4.7f * u, mix(0xFF8A8A94, onAcc(), on));
-            right = 15 + 24 + 8;
+            float sx = x + w - 14 - 20, sy = y + (CARD_H - 11) / 2f;
+            rect(sx, sy, 20, 11, 5.5f, mix(0xFF2A2A30, a, on));
+            Draw.circle(ctx, (sx + 5.5f + 9 * on) * u, (sy + 5.5f) * u, 3.9f * u, mix(0xFF707078, onAcc(), on));
+            right = 14 + 20 + 8;
             // звезда избранного: видна при наведении или если функция уже в избранном
             boolean fav = ModuleInfo.fav(m);
             float fa = animate("fav" + m.id, fav, 12), sv = Math.max(fa, hh);
@@ -630,18 +625,18 @@ public class DeckGui extends Screen {
         if (m.key != -1 && !binding) {
             String kn = keyName(m.key);
             float kw = fW(6.5f, kn) + 9;
-            rect(x + w - right - kw, y + (CARD_H - 14) / 2f, kw, 14, 5, 0x12FFFFFF);
-            textMid(6.5f, kn, x + w - right - kw + 4.5f, y + (CARD_H - 14) / 2f, 14, Draw.alpha(TXT, 0.6f));
+            outline(x + w - right - kw, y + (CARD_H - 14) / 2f, kw, 14, 4, 0.5f, 0x1AFFFFFF);
+            textMid(6.5f, kn, x + w - right - kw + 4.5f, y + (CARD_H - 14) / 2f, 14, Draw.alpha(TXT, 0.5f));
             right += kw + 6;
         }
         String desc = m == Modules.MENU ? "Внешний вид этого меню" : ModuleInfo.desc(m);
         boolean hasDesc = !desc.isBlank();
         float ny = hasDesc ? y + 8 : y + (CARD_H - fH(8.5f)) / 2f;
-        text(8.5f, fit(8.5f, name, w - right - 24), x + 18, ny, binding ? a : mix(Draw.alpha(TXT, 0.7f + 0.2f * hh), TXT, on));
+        text(8.5f, fit(8.5f, name, w - right - 24), x + 14, ny, binding ? a : mix(Draw.alpha(TXT, 0.62f + 0.2f * hh), TXT, on));
         if (hasDesc) {
             int dl = descLines(m);
             float dk = dl > 1 ? 1 - ok : 1;
-            if (dk > 0.01f) text(6.8f, fit(6.8f, desc, w - right - 24), x + 18, y + 10 + fH(8.5f), Draw.alpha(TXT, 0.38f * dk));
+            if (dk > 0.01f) text(6.8f, fit(6.8f, desc, w - right - 24), x + 14, y + 10 + fH(8.5f), Draw.alpha(TXT, 0.32f * dk));
         }
         if (ok > 0.01f) {
             float iy = y + CARD_H;
@@ -681,8 +676,8 @@ public class DeckGui extends Screen {
         float ry = y + 12;
         boolean nh = hit(fx, ry, fwid, 30);
         float nk = animate("cfgNew", nh);
-        rect(fx, ry, fwid, 30, 15, mix(Draw.alpha(acc(), 0.1f), Draw.alpha(acc(), 0.2f), nk));
-        outline(fx, ry, fwid, 30, 15, 0.6f, Draw.alpha(acc(), 0.35f + 0.3f * nk));
+        rect(fx, ry, fwid, 30, 8, Draw.alpha(0xFFFFFFFF, 0.03f + 0.03f * nk));
+        outline(fx, ry, fwid, 30, 8, 0.5f, Draw.alpha(TXT, 0.12f + 0.15f * nk));
         textMid(8.5f, "+   Сохранить текущие настройки", fx + 14, ry, 30, mix(Draw.alpha(TXT, 0.85f), TXT, nk));
         hits.add(new Object[]{"cfgNew", fx, ry, fwid, 30f, null});
         ry += 40;
@@ -700,7 +695,7 @@ public class DeckGui extends Screen {
         for (String[] p : list) {
             boolean hv = hit(fx, cy, fwid, 32) && hit(x, top, W, h);
             float hh = animate("cfg" + p[0], hv);
-            rect(fx, cy, fwid, 32, 16, mix(CARD, 0xFF1C1C23, hh));
+            rect(fx, cy, fwid, 32, 8, mix(CARD, 0xFF19191E, hh));
                         OverUi.icon(ctx, "folder", (fx + 18) * u, (cy + 16) * u, 4.4f * u, mix(Draw.alpha(TXT, 0.45f), acc(), hh), CARD);
             textMid(8.5f, fit(8.5f, p[0], fwid - 130), fx + 32, cy, 32, TXT);
             textMid(7, p[1], fx + fwid - 14 - fW(7, p[1]), cy, 32, Draw.alpha(TXT, 0.4f));
@@ -739,10 +734,10 @@ public class DeckGui extends Screen {
                 text(7.5f, v, x + lp + w - fW(7.5f, v), y + 12 - fH(7.5f), mix(Draw.alpha(TXT, 0.5f), TXT, hh));
                 float t = (float) ((st.value - st.min) / Math.max(1e-6, st.max - st.min));
                 float ty = y + h - 12;
-                rect(x + lp, ty, w, 3, 1.5f, 0x1CFFFFFF);
-                rect(x + lp, ty, Math.max(3, w * t), 3, 1.5f, acc());
+                rect(x + lp, ty + 0.5f, w, 2, 1, 0x18FFFFFF);
+                rect(x + lp, ty + 0.5f, Math.max(2, w * t), 2, 1, acc());
                 float mv = animate("drag" + m.id + st.id, dragging == st, 16);
-                float kr = 3.5f + 1.5f * Math.max(mv, hh * 0.5f);
+                float kr = 3.2f + 1.2f * Math.max(mv, hh * 0.5f);
                 Draw.circle(ctx, (x + lp + w * t) * u, (ty + 1.5f) * u, (kr + 1.5f) * u, 0x30000000);
                 Draw.circle(ctx, (x + lp + w * t) * u, (ty + 1.5f) * u, kr * u, 0xFFFFFFFF);
                 hits.add(new Object[]{"slider", x, y, pw, h, st, x + lp, w});
@@ -754,7 +749,7 @@ public class DeckGui extends Screen {
                 float ty = y + h - 13;
                 int n = 24;
                 for (int i = 0; i < n; i++)
-                    rect(x + lp + w * i / n, ty, w / n + 0.4f, 4, i == 0 || i == n - 1 ? 2 : 0, java.awt.Color.HSBtoRGB(i / (float) n, 0.7f, 1f) | 0xFF000000);
+                    rect(x + lp + w * i / n, ty + 0.5f, w / n + 0.4f, 3, i == 0 || i == n - 1 ? 1.5f : 0, java.awt.Color.HSBtoRGB(i / (float) n, 0.55f, 0.95f) | 0xFF000000);
                 float t = (float) (st.value / 360.0);
                 Draw.circle(ctx, (x + lp + w * t) * u, (ty + 2) * u, 4 * u, 0xFFFFFFFF);
                 Draw.circle(ctx, (x + lp + w * t) * u, (ty + 2) * u, 2.6f * u, col);
@@ -765,12 +760,12 @@ public class DeckGui extends Screen {
                 textMid(8, fit(8, st.name, w * 0.5f), x + lp, y, 21, name);
                 String vv = fit(7.5f, v, w * 0.46f);
                 float vw = fW(7.5f, vv) + 10;
-                rect(x + lp + w - vw, y + 4, vw, 13, 4, mix(0x16FFFFFF, Draw.alpha(acc(), 0.3f), hh));
+                rect(x + lp + w - vw, y + 4, vw, 13, 4, mix(0x0EFFFFFF, 0x1CFFFFFF, hh));
                 textMid(7.5f, vv, x + lp + w - vw + 5, y + 4, 13, TXT);
                 hits.add(new Object[]{"mode", x, y, pw, 21f, st});
                 float ex = h - 21;
                 if (ex > 0.5f) {
-                    rect(x + lp - 1, y + 20, w + 2, Math.min(ex - 2, 6 + st.modes.length * 13), 7, 0x55000000);
+                    rect(x + lp - 1, y + 20, w + 2, Math.min(ex - 2, 6 + st.modes.length * 13), 6, 0x40000000);
                     scissor(x, y + 20, pw, ex - 1);
                     float oy = y + 23;
                     for (int i = 0; i < st.modes.length; i++) {
@@ -786,7 +781,7 @@ public class DeckGui extends Screen {
                 }
             }
             case BUTTON -> {
-                rect(x + lp, y + 3, w, 15, 5, mix(0xFF1E1E24, 0xFF26262D, hh));
+                rect(x + lp, y + 3, w, 15, 5, mix(0x0EFFFFFF, 0x18FFFFFF, hh));
                 textMid(8, fit(8, st.name, w - 8), x + lp + (w - Math.min(w - 8, fW(8, st.name))) / 2f, y + 3, 15, TXT);
                 hits.add(new Object[]{"set", x, y, pw, h, st});
             }
