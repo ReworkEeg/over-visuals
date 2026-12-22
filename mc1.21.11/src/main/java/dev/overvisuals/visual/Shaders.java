@@ -32,6 +32,7 @@ public final class Shaders {
             .withFragmentShader(Identifier.of("overvisuals", "core/ov_post"))
             .withSampler("Sampler0")
             .withSampler("Sampler1")
+            .withSampler("Sampler2")
             .withUniform("OvPost", UniformType.UNIFORM_BUFFER)
             .withoutBlend()
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
@@ -58,9 +59,11 @@ public final class Shaders {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!PostParams.active() || broken || mc.world == null) {
             free();
+            Mirror.free();
             return;
         }
         try {
+            Mirror.render(mc, dev.overvisuals.Compat.tickDelta());
             Framebuffer main = mc.getFramebuffer();
             int w = main.textureWidth, h = main.textureHeight;
             var dev = RenderSystem.getDevice();
@@ -74,11 +77,11 @@ public final class Shaders {
             }
             enc.copyTextureToTexture(main.getColorAttachment(), color, 0, 0, 0, 0, 0, w, h);
             enc.copyTextureToTexture(main.getDepthAttachment(), depth, 0, 0, 0, 0, 0, w, h);
-            if (ubo == null) ubo = dev.createBuffer(() -> "Over Visuals post", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 128);
+            if (ubo == null) ubo = dev.createBuffer(() -> "Over Visuals post", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 192);
             float time = (System.nanoTime() - START) / 1e9f % 1000f;
-            float[] v = PostParams.effects(), sun = PostParams.sun(mc), g = PostParams.ground(mc, time);
+            float[] v = PostParams.effects(), sun = PostParams.sun(mc), g = PostParams.ground(mc, time), e = PostParams.extra(mc);
             try (MemoryStack st = MemoryStack.stackPush()) {
-                ByteBuffer bb = st.malloc(128);
+                ByteBuffer bb = st.malloc(192);
                 Std140Builder.intoBuffer(bb)
                         .putVec4(w, h, 0.05f, PostParams.far(mc))
                         .putVec4(v[0], v[1], v[2], v[3])
@@ -87,7 +90,11 @@ public final class Shaders {
                         .putVec4(sun[0], sun[1], sun[2], sun[3])
                         .putVec4(g[0], g[1], g[2], g[3])
                         .putVec4(g[4], g[5], g[6], g[7])
-                        .putVec4(g[8], g[9], g[10], g[11]);
+                        .putVec4(g[8], g[9], g[10], g[11])
+                        .putVec4(e[0], e[1], e[2], e[3])
+                        .putVec4(e[4], e[5], e[6], e[7])
+                        .putVec4(e[8], e[9], e[10], e[11])
+                        .putVec4(e[12], e[13], e[14], e[15]);
                 bb.rewind();
                 enc.writeToBuffer(ubo.slice(), bb);
             }
@@ -97,6 +104,7 @@ public final class Shaders {
                 pass.setUniform("OvPost", ubo);
                 pass.bindTexture("Sampler0", colorView, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
                 pass.bindTexture("Sampler1", depthView, RenderSystem.getSamplerCache().get(FilterMode.NEAREST));
+                pass.bindTexture("Sampler2", Mirror.ready ? Mirror.view() : colorView, RenderSystem.getSamplerCache().get(FilterMode.LINEAR));
                 pass.draw(0, 3);
             }
         } catch (Throwable t) {

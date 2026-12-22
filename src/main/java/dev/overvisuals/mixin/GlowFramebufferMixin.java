@@ -14,6 +14,7 @@ public abstract class GlowFramebufferMixin {
     @Inject(method = "getFramebuffer", at = @At("HEAD"), cancellable = true)
     private void overvisuals$glowTarget(CallbackInfoReturnable<Framebuffer> cir) {
         Framebuffer fb = GlowAura.target();
+        if (fb == null) fb = dev.overvisuals.visual.Mirror.target();
         if (fb != null) cir.setReturnValue(fb);
     }
 }

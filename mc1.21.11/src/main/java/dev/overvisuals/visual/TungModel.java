@@ -27,6 +27,8 @@ public final class TungModel {
     private static float px, py, pz;
     private static boolean failed;
 
+    public static void preload() { load(); }
+
     private static boolean load() {
         if (v != null) return true;
         if (failed) return false;

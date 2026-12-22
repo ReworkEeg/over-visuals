@@ -9,7 +9,7 @@ import net.minecraft.text.Text;
 
 /**
  * Первый запуск в духе настройки нового компьютера:
- * «Привет» на разных языках - выбор языка - выбор вида меню - загрузка - главное меню.
+ * «Привет» на разных языках - выбор языка - выбор вида меню - набор функций - загрузка - главное меню.
  * Всё выбранное потом меняется в «Настройках меню».
  */
 public class SetupScreen extends Screen {
@@ -19,8 +19,14 @@ public class SetupScreen extends Screen {
             {"Liquid Glass", "Liquid Glass", "Полупрозрачное стекло, сквозь него видно игру", "See-through glass, the game shows behind it"}};
     private static final String[][] ANIMS = {{"Плавная", "Smooth"}, {"Разбитое стекло", "Shattered glass"}, {"Разрыв бумаги", "Torn paper"}};
 
-    private int stage; // 0 привет, 1 язык, 2 вид меню, 3 загрузка
+    private int stage; // 0 привет, 1 язык, 2 вид меню, 3 функции, 4 загрузка
     private float stageK = 1, t, loadT, mx, my, k;
+    private static final String[][] SETS = {
+            {"Оставить как есть", "Keep as is", "Функции и их настройки не меняются", "Features and their settings stay the same"},
+            {"PvP", "PvP", "Всё для боя и минимум лишнего", "Everything for combat, nothing extra"},
+            {"Красивый", "Beautiful", "Эффекты, частицы и небо", "Effects, particles and sky"},
+            {"Максимум FPS", "Max FPS", "Только лёгкие функции", "Lightweight features only"}};
+    private int set;
     private int prevStage = -1;
     private long last = System.nanoTime();
     private DrawContext ctx;
@@ -97,6 +103,7 @@ public class SetupScreen extends Screen {
             case 0 -> hello(W, H);
             case 1 -> language(W, H, dt, live);
             case 2 -> menus(W, H, dt, live);
+            case 3 -> functions(W, H, dt);
             default -> loading(W, H, dt);
         }
     }
@@ -106,7 +113,7 @@ public class SetupScreen extends Screen {
         prevStage = stage;
         stage = s;
         stageK = 0;
-        if (s == 3) loadT = 0;
+        if (s == 4) loadT = 0;
         OverUi.sound(1.3f + s * 0.1f, 0.3f);
     }
 
@@ -248,7 +255,34 @@ public class SetupScreen extends Screen {
             Draw.round(ctx, cx0 + cc * (cw + 6 * k), y + q + r * ch, cw, ch - 6 * k, (ch - 6 * k) / 2f, cc == 0 && r % 2 == 0 ? b : a);
     }
 
-    // ---------- 4. загрузка ----------
+    // ---------- 4. набор функций ----------
+    private void functions(float W, float H, float dt) {
+        float w = 820 * k, h = 700 * k;
+        float[] o = window(W, H, w, h);
+        float x = o[0], y = o[1];
+        center(44, tr("Выберите набор функций", "Choose your features"), W / 2f, y + 54 * k, 0xFFF4F4F7);
+        center(22, tr("В меню: ЛКМ включает функцию, ПКМ открывает её настройки", "In the menu: left click toggles, right click opens settings"), W / 2f, y + 114 * k, 0x80FFFFFF);
+        for (int i = 0; i < SETS.length; i++) {
+            float ox = x + 60 * k, oy = y + (166 + i * 98) * k, ow = w - 120 * k, oh = 84 * k;
+            boolean hv = mx >= ox && mx <= ox + ow && my >= oy && my <= oy + oh;
+            float s = animate("f" + i, set == i, dt), hh = animate("fh" + i, hv, dt);
+            Draw.round(ctx, ox, oy, ow, oh, 24 * k, Draw.lerpColor(Draw.lerpColor(0x0CFFFFFF, 0x16FFFFFF, hh), 0x26FFFFFF, s));
+            Draw.text(ctx, f(28), SETS[i][en() ? 1 : 0], ox + 32 * k, oy + 12 * k, 0xFFF4F4F7);
+            Draw.text(ctx, f(19), SETS[i][en() ? 3 : 2], ox + 32 * k, oy + 48 * k, 0x80FFFFFF);
+            float cx = ox + ow - 44 * k, cy = oy + oh / 2f;
+            Draw.circle(ctx, cx, cy, 15 * k, Draw.lerpColor(0x20FFFFFF, 0xFFFFFFFF, s));
+            if (s > 0.05f) {
+                int ck = Draw.alpha(0xFF0E0E12, s);
+                Draw.line(ctx, cx - 7 * k, cy, cx - 2 * k, cy + 5 * k, 3 * k, ck);
+                Draw.line(ctx, cx - 2 * k, cy + 5 * k, cx + 7 * k, cy - 5 * k, 3 * k, ck);
+            }
+            hits.add(new float[]{ox, oy, ow, oh, 40 + i});
+        }
+        button(x + 60 * k, y + h - 104 * k, 200 * k, 64 * k, tr("Назад", "Back"), false, 4, dt);
+        button(x + w - 360 * k, y + h - 104 * k, 300 * k, 64 * k, tr("Готово", "Done"), true, 5, dt);
+    }
+
+    // ---------- 5. загрузка ----------
     private void loading(float W, float H, float dt) {
         loadT += dt;
         float p = ease(loadT / 2.8f);
@@ -270,8 +304,10 @@ public class SetupScreen extends Screen {
 
     private void finish() {
         Modules.MENU.get("setup").value = 1;
+        if (set > 0) dev.overvisuals.core.Presets.apply(set - 1);
         Config.save();
-        MinecraftClient.getInstance().setScreen(new MainMenu());
+        MinecraftClient mc = MinecraftClient.getInstance();
+        mc.setScreen(mc.world == null ? new MainMenu() : null); // запущено из игры - возвращаемся в игру
     }
 
     /** Для автоматических скриншотов. */
@@ -304,6 +340,12 @@ public class SetupScreen extends Screen {
                 OverUi.sound(1.6f, 0.25f);
             } else if (id == 2) go(1);
             else if (id == 3) go(3);
+            else if (id == 4) go(2);
+            else if (id == 5) go(4);
+            else if (id >= 40 && id < 44) {
+                set = id - 40;
+                OverUi.sound(1.6f, 0.25f);
+            }
             return true;
         }
         return true;
@@ -320,8 +362,8 @@ public class SetupScreen extends Screen {
     private Boolean onKey(int keyCode) {
         if (stageK < 1) return true;
         if (stage == 0) go(1);
-        else if (keyCode == 257 || keyCode == 335) go(Math.min(3, stage + 1));
-        else if (keyCode == 256 && stage == 2) go(1);
+        else if (keyCode == 257 || keyCode == 335) go(Math.min(4, stage + 1));
+        else if (keyCode == 256 && (stage == 2 || stage == 3)) go(stage - 1);
         else if (stage == 1 && (keyCode == 265 || keyCode == 264)) Modules.MENU.get("lang").value = 1 - Modules.MENU.i("lang");
         return true;
     }

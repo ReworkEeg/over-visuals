@@ -49,6 +49,18 @@ public final class Lang {
         p("Потоки воды", "Water streams");
         p("Жидкое стекло", "Liquid glass");
         p("Спираль", "Helix");
+        p("Сбросить", "Reset");
+        p("Ходьба, бег, прыжки", "Walking, running, jumping");
+        p("Удар с замахом", "Attack with wind-up");
+        p("Мобы тоже", "Mobs too");
+        p("Живые руки от первого лица", "Lively first-person hands");
+        p("Удар от первого лица", "First-person attack");
+        p("Размах, %", "Range of motion, %");
+        p("Ресурсы игры", "Game resources");
+        p("Модули", "Modules");
+        p("Готово", "Done");
+        p("ЛКМ двигать  ·  колесо размер  ·  ПКМ убрать", "LMB move  ·  wheel size  ·  RMB remove");
+        p(" убран. Вернуть можно в меню, раздел HUD", " removed. Bring it back in the menu, HUD section");
         p("Чёрный", "Black");
         p("Плазменные разводы в стекле", "Plasma swirls in glass");
         p("Вид острова", "Island look");
@@ -67,6 +79,7 @@ public final class Lang {
         p("Ничего не найдено", "Nothing found");
         p("Здесь пока пусто", "Nothing here yet");
         p("Открыть редактор HUD", "Open HUD editor");
+        p("Начать сначала: первая настройка", "Start over: first setup");
         p("Пресет: Максимум FPS", "Preset: Max FPS");
         p("Пресет: Красивый", "Preset: Pretty");
         p("Пресет: PvP", "Preset: PvP");
@@ -141,11 +154,11 @@ public final class Lang {
 
     private static final Map<String, String> DESC = Map.ofEntries(
             Map.entry("nametags", "Clean nametags over players: health, armor, ping"),
-            Map.entry("shaders", "Shaders: glow, sun rays, soft shadows, background blur"),
+            Map.entry("shaders", "Real sunlight and shadows, water reflections, haze, glow, sun rays"),
             Map.entry("betternear", "Nearby players: face, name, distance and direction"),
             Map.entry("handshader", "Hands and held item with sky styles: aurora, waves, stars"),
+            Map.entry("liveanim", "Lifelike motion for players and mobs: walk, run, jump, strikes, bending elbows and knees"),
             Map.entry("timechanger", "Your own time of day, only for you"),
-            Map.entry("breadcrumbs", "A line along the path you walked"),
             Map.entry("trajectories", "Where an arrow, pearl or trident will fly"),
             Map.entry("damagenumbers", "Damage numbers popping out on hit"),
             Map.entry("blockbreak", "Blocks crack and crumble beautifully"),
@@ -161,7 +174,7 @@ public final class Lang {
             Map.entry("chatplus", "Message time, stacked repeats, long history"),
             Map.entry("screenshot", "Screenshot straight to clipboard with a preview"),
             Map.entry("waypoints", "World markers with distance and a beam (/wp)"),
-            Map.entry("watermark", "Island on top: mode, PvP and teleport, name, FPS, ping, music. RMB in chat or a key opens a panel with music, timers and boss bars"),
+            Map.entry("watermark", "Island on top: mode, PvP and teleport, name, FPS, ping, music. MMB in chat or a key opens a panel with music, timers and boss bars"),
             Map.entry("targethud", "Panel with the opponent's head, health and armor"),
             Map.entry("inventory", "Shows your inventory on screen"),
             Map.entry("potions", "Active effects and time left"),
@@ -169,7 +182,7 @@ public final class Lang {
             Map.entry("keystrokes", "WASD and mouse presses"),
             Map.entry("coords", "Coordinates and facing direction"),
             Map.entry("musicplayer", "Player under the Dynamic Island: cover, title, waves and progress. LMB on it in chat - pause"),
-            Map.entry("groundshader", "Wet ground and puddles reflecting blocks, sky and mobs; ripples in the rain"),
+            Map.entry("groundshader", "Wet ground and puddles reflecting you, blocks, sky and mobs; falling raindrops"),
             Map.entry("arraylist", "List of enabled features"),
             Map.entry("info", "FPS, ping, speed and more"),
             Map.entry("combo", "Hits in a row counter"),

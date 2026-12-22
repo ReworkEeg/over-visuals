@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * Dynamic Island (он же Watermark): чёрная капсула сверху по центру, плавно меняет размер.
  * Режим (PvP с таймером боя), телепортация, ник, пинг, FPS, время и компактная музыка; уведомления о модулях.
- * По ПКМ (в чате) или клавише раскрывается панель: музыка с управлением, таймеры, все боссбары и информация.
+ * По СКМ (в чате) или клавише раскрывается панель: музыка с управлением, таймеры, все боссбары и информация.
  */
 public final class Island {
     private Island() {}
@@ -323,7 +323,7 @@ public final class Island {
         boolean hover = chat && mx >= x && mx <= x + w && my >= y && my <= y + h;
         hintK += ((hover ? 1 : 0) - hintK) * Math.min(1, dt * 12);
         if (hintK < 0.02f) return;
-        String t = expanded ? "ПКМ - закрыть панель" : "ЛКМ - перетащить  ·  ПКМ - панель";
+        String t = expanded ? "СКМ - закрыть панель" : "СКМ - панель";
         Fonts.Atlas f = Fonts.get(Math.round(10 * s));
         float tw = f.width(t) + 16 * s, th = 20 * s;
         float hx = x + w + 6 * s, hy = y + (h - th) / 2;
@@ -775,13 +775,13 @@ public final class Island {
     /** Для скриншотов: открыть список источников. */
     public static void debugList() { listOpen = true; }
 
-    /** Клик в чате: ПКМ по острову - открыть/закрыть панель; ЛКМ - кнопки музыки, источник, пауза по музыке в острове. */
+    /** Клик в чате: СКМ по острову - открыть/закрыть панель; ЛКМ - кнопки музыки, источник, пауза по музыке в острове. */
     public static boolean click(double mx, double my, int button) {
         double gs = MinecraftClient.getInstance().getWindow().getScaleFactor();
         double x = mx * gs, y = my * gs;
         boolean onIsland = iw > 0 && x >= ix && x <= ix + iw && y >= iy && y <= iy + ih;
         boolean onPanel = pw > 0 && plateK > 0.5f && x >= px && x <= px + pw && y >= py && y <= py + ph;
-        if (button == 1) {
+        if (button == 2) {
             if (onIsland || onPanel) {
                 expanded = !expanded;
                 return true;

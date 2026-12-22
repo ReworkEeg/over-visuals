@@ -72,6 +72,11 @@ public final class Weapons {
     private static final Map<String, KnifeModel> MODELS = new HashMap<>();
 
     /** Модель ножа из исходных файлов набора (геометрия + анимации); одна на все раскраски. */
+    public static void preload() {
+        Knife k = skin() > 0 ? knife() : null;
+        if (k != null) knifeModel(k);
+    }
+
     private static KnifeModel knifeModel(Knife k) {
         return MODELS.computeIfAbsent(k.model(), model -> {
             try {

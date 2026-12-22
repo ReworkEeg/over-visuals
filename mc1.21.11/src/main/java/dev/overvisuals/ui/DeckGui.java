@@ -48,7 +48,13 @@ public class DeckGui extends Screen {
     private int view;
     private Module bindModule;
     private Setting binding, typing, dragging;
-    private float dragX, dragW;
+    private float dragX, dragW, dragY, dragH;
+    /** Что тянут: 0 - ползунок, 1 - квадрат насыщенность/яркость, 2 - полоса оттенка. */
+    private int dragKind;
+    private Module dragModule, hexModule;
+    private Setting hexEdit, reveal;
+    private String hexText = "";
+    private final Map<Setting, float[]> hsv = new HashMap<>();
     private String tip = "";
     private DrawContext ctx;
     private final List<Object[]> hits = new ArrayList<>();
@@ -713,19 +719,125 @@ public class DeckGui extends Screen {
         ctx.disableScissor();
     }
 
+    /** Высота строки в списке вариантов и высота палитры. */
+    private static final float OPT = 16, COLH = 178;
+
+    private float unfold(Setting st) { return ease(anim.getOrDefault("mo" + System.identityHashCode(st), 0f)); }
+
+    /** Раскрыть список или палитру (остальные при этом закрываются). */
+    private void unfoldToggle(Setting st) {
+        boolean was = Boolean.TRUE.equals(modeOpen.get(st));
+        modeOpen.clear();
+        hexEdit = null;
+        if (!was) {
+            modeOpen.put(st, true);
+            reveal = st;
+        }
+        OverUi.sound(1.6f, 0.25f);
+    }
+
+    /** Раскрытое не должно прятаться под нижним краем: список сам подкручивается. */
+    private void revealRow(Setting st, float y, float full) {
+        if (reveal != st) return;
+        float top = wy + HEAD + 4, bottom = wy + H - 16;
+        float over = Math.min(y + full - bottom, y - top);
+        if (over > 0) scrollTo = scroll + over;
+        if (unfold(st) > 0.98f) reveal = null;
+    }
+
+    private void chevron(float cx, float cy, float k, int c) {
+        float a = 2.4f, d = a * 0.5f * (1 - 2 * k), lw = Math.max(1f, 1.1f * u);
+        Draw.line(ctx, (cx - a) * u, (cy - d) * u, cx * u, (cy + d) * u, lw, c);
+        Draw.line(ctx, cx * u, (cy + d) * u, (cx + a) * u, (cy - d) * u, lw, c);
+    }
+
+    private static final int[] PRESETS = {
+            0xFFFFFF, 0xA3A3A3, 0x3A3A3A, 0x000000, 0xFF3B30, 0xFF9500, 0xFFD60A, 0x9BE15D, 0x34C759, 0x00E5A0,
+            0x00C7BE, 0x64D2FF, 0x0A84FF, 0x1E3A8A, 0x5E5CE6, 0xBF5AF2, 0xFF2D92, 0xFF9EC4, 0x8D5524, 0xD4AF37};
+
+    /** Оттенок, насыщенность, яркость. Помнит оттенок, даже когда цвет стал серым или чёрным. */
+    private float[] hsv(Module m, Setting st) {
+        int c = m.color() & 0xFFFFFF;
+        float[] v = hsv.get(st);
+        if (v != null && (java.awt.Color.HSBtoRGB(v[0], v[1], v[2]) & 0xFFFFFF) == c) return v;
+        float[] n = java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
+        if (n[1] < 0.02f || n[2] < 0.02f) n[0] = v != null ? v[0] : st.f() / 360f % 1f;
+        hsv.put(st, n);
+        return n;
+    }
+
+    private void setColor(Module m, Setting st, int rgb) {
+        st.rgb = rgb & 0xFFFFFF;
+        float[] c = java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
+        if (c[1] > 0.02f && c[2] > 0.02f) st.set(c[0] * 360);
+        for (Setting o : m.settings) if (o.id.equals("sat")) o.set(c[1] * 100);
+    }
+
+    /** Палитра под строкой цвета: квадрат, полоса оттенка, готовые цвета, код и сброс. */
+    private void palette(Module m, Setting st, float x, float y, float w, boolean live) {
+        float[] c = hsv(m, st);
+        int cur = m.color() | 0xFF000000;
+        float sqh = 78;
+        int n = 32;
+        for (int i = 0; i < n; i++)
+            grad(x + w * i / n, y, w / n + 0.4f, sqh, 0, java.awt.Color.HSBtoRGB(c[0], (i + 0.5f) / n, 1f) | 0xFF000000, 0xFF000000);
+        outline(x, y, w, sqh, 2, 0.6f, 0x30FFFFFF);
+        float px = x + w * c[1], py = y + sqh * (1 - c[2]);
+        Draw.circle(ctx, px * u, py * u, 5.5f * u, 0x50000000);
+        Draw.circle(ctx, px * u, py * u, 4.8f * u, 0xFFFFFFFF);
+        Draw.circle(ctx, px * u, py * u, 3.4f * u, cur);
+        if (live) hits.add(new Object[]{"sv", x, y, w, sqh, st, m, x, y, w, sqh});
+        float hy = y + sqh + 9;
+        for (int i = 0; i < 36; i++)
+            rect(x + w * i / 36f, hy, w / 36f + 0.4f, 8, 0, java.awt.Color.HSBtoRGB(i / 36f, 1f, 1f) | 0xFF000000);
+        float hx = x + w * c[0];
+        rect(hx - 3, hy - 2.5f, 6, 13, 3, 0xFFFFFFFF);
+        rect(hx - 1.6f, hy - 1.1f, 3.2f, 10.2f, 1.6f, java.awt.Color.HSBtoRGB(c[0], 1f, 1f) | 0xFF000000);
+        if (live) hits.add(new Object[]{"huebar", x, hy - 4, w, 16f, st, m, x, hy, w, 8f});
+        float gy = hy + 17, cell = 16, step = (w - cell) / 9f;
+        for (int i = 0; i < PRESETS.length; i++) {
+            float cx = x + step * (i % 10), cy = gy + (i / 10) * 21;
+            boolean on = (cur & 0xFFFFFF) == PRESETS[i];
+            float hh = animate("pc" + st.hashCode() + i, live && hit(cx, cy, cell, cell));
+            if (on) outline(cx - 2, cy - 2, cell + 4, cell + 4, 6, 1, 0xFFFFFFFF);
+            rect(cx - hh, cy - hh, cell + 2 * hh, cell + 2 * hh, 4.5f, PRESETS[i] | 0xFF000000);
+            outline(cx - hh, cy - hh, cell + 2 * hh, cell + 2 * hh, 4.5f, 0.5f, 0x28FFFFFF);
+            if (live) hits.add(new Object[]{"preset", cx - 1, cy - 1, cell + 2, cell + 2, st, m, PRESETS[i]});
+        }
+        float by = gy + 46;
+        boolean ed = hexEdit == st;
+        rect(x, by, 18, 18, 5, cur);
+        outline(x, by, 18, 18, 5, 0.5f, 0x30FFFFFF);
+        rect(x + 24, by, 74, 18, 5, ed ? Draw.alpha(acc(), 0.2f) : 0x14FFFFFF);
+        outline(x + 24, by, 74, 18, 5, 0.5f, ed ? Draw.alpha(acc(), 0.5f) : 0x18FFFFFF);
+        String hex = ed ? "#" + hexText + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : String.format("#%06X", cur & 0xFFFFFF);
+        textMid(8, hex, x + 31, by, 18, TXT);
+        float rw = fW(7.5f, "Сбросить") + 16;
+        float rh = animate("prs" + st.hashCode(), live && hit(x + w - rw, by, rw, 18));
+        rect(x + w - rw, by, rw, 18, 5, mix(0x10FFFFFF, 0x22FFFFFF, rh));
+        textMid(7.5f, "Сбросить", x + w - rw + 8, by, 18, Draw.alpha(TXT, 0.8f));
+        if (live) {
+            hits.add(new Object[]{"hex", x + 24, by, 74f, 18f, st, m});
+            hits.add(new Object[]{"colreset", x + w - rw, by, rw, 18f, st, m});
+        }
+    }
+
     private float rowH(Setting st) {
         return switch (st.type) {
-            case SLIDER, HUE -> 31;
-            case MODE -> 21 + (8 + st.modes.length * 13) * anim.getOrDefault("mo" + System.identityHashCode(st), 0f);
+            case SLIDER -> 31;
+            case HUE -> 21 + COLH * unfold(st);
+            case MODE -> 21 + (8 + st.modes.length * OPT) * unfold(st);
             default -> 21;
         };
     }
 
     private void setting(Module m, Setting st, float x, float y, float pw, float h, boolean canHover) {
         float lp = 4, w = pw - 2 * lp;
-        boolean hv = canHover && hit(x, y, pw, Math.min(h, st.type == Setting.Type.MODE ? 21 : h));
+        boolean folds = st.type == Setting.Type.MODE || st.type == Setting.Type.HUE, unfolded = Boolean.TRUE.equals(modeOpen.get(st));
+        if (folds) animate("mo" + System.identityHashCode(st), unfolded, 12);
+        boolean hv = canHover && hit(x, y, pw, folds ? 21 : h);
         float hh = animate("s" + m.id + st.id, hv);
-        if (hh > 0.01f) rect(x - 2, y + 1, pw + 4, Math.min(h, st.type == Setting.Type.MODE ? 21 : h) - 2, 6, Draw.alpha(0xFFFFFFFF, 0.025f * hh));
+        if (hh > 0.01f) rect(x - 2, y + 1, pw + 4, (folds ? 21 : h) - 2, 6, Draw.alpha(0xFFFFFFFF, 0.025f * hh));
         int name = Draw.alpha(TXT, 0.78f + 0.22f * hh);
         switch (st.type) {
             case TOGGLE -> {
@@ -735,7 +847,7 @@ public class DeckGui extends Screen {
                 hits.add(new Object[]{"set", x, y, pw, h, st});
             }
             case SLIDER -> {
-                String v = st.step < 1 ? String.format(Locale.ROOT, "%.1f", st.value) : String.valueOf(st.i());
+                String v = st.step < 0.1 ? String.format(Locale.ROOT, "%.2f", st.value) : st.step < 1 ? String.format(Locale.ROOT, "%.1f", st.value) : String.valueOf(st.i());
                 text(8, fit(8, st.name, w - fW(7.5f, v) - 6), x + lp, y + 12 - fH(8), name);
                 text(7.5f, v, x + lp + w - fW(7.5f, v), y + 12 - fH(7.5f), mix(Draw.alpha(TXT, 0.5f), TXT, hh));
                 float t = (float) ((st.value - st.min) / Math.max(1e-6, st.max - st.min));
@@ -750,41 +862,47 @@ public class DeckGui extends Screen {
             }
             case HUE -> {
                 int col = m.color() | 0xFF000000;
-                text(8, fit(8, st.name, w - 12), x + lp, y + 12 - fH(8), name);
-                Draw.circle(ctx, (x + lp + w - 4) * u, (y + 12 - fH(8) / 2f) * u, 3.5f * u, col);
-                float ty = y + h - 13;
-                int n = 24;
-                for (int i = 0; i < n; i++)
-                    rect(x + lp + w * i / n, ty + 0.5f, w / n + 0.4f, 3, i == 0 || i == n - 1 ? 1.5f : 0, java.awt.Color.HSBtoRGB(i / (float) n, 0.55f, 0.95f) | 0xFF000000);
-                float t = (float) (st.value / 360.0);
-                Draw.circle(ctx, (x + lp + w * t) * u, (ty + 2) * u, 4 * u, 0xFFFFFFFF);
-                Draw.circle(ctx, (x + lp + w * t) * u, (ty + 2) * u, 2.6f * u, col);
-                hits.add(new Object[]{"hue", x, y, pw, h, st, x + lp, w});
+                float k = unfold(st);
+                textMid(8, fit(8, st.name, w - 90), x + lp, y, 21, name);
+                chevron(x + lp + w - 4, y + 10.5f, k, Draw.alpha(TXT, 0.45f + 0.4f * hh));
+                rect(x + lp + w - 38, y + 4.5f, 26, 12, 4, col);
+                outline(x + lp + w - 38, y + 4.5f, 26, 12, 4, 0.5f, 0x40FFFFFF);
+                String hex = String.format("#%06X", col & 0xFFFFFF);
+                textMid(7, hex, x + lp + w - 43 - fW(7, hex), y, 21, Draw.alpha(TXT, 0.45f));
+                hits.add(new Object[]{"fold", x, y, pw, 21f, st});
+                if (h > 21.5f) {
+                    scissor(x - 2, y + 21, pw + 4, h - 21);
+                    palette(m, st, x + lp + 2, y + 27, w - 4, canHover && unfolded && k > 0.9f);
+                    ctx.disableScissor();
+                }
+                if (unfolded) revealRow(st, y, 21 + COLH);
             }
             case MODE -> {
                 String v = st.modes[Math.max(0, Math.min(st.modes.length - 1, st.i()))];
+                float k = unfold(st);
                 textMid(8, fit(8, st.name, w * 0.5f), x + lp, y, 21, name);
-                String vv = fit(7.5f, v, w * 0.46f);
-                float vw = fW(7.5f, vv) + 10;
-                rect(x + lp + w - vw, y + 4, vw, 13, 4, mix(0x0EFFFFFF, 0x1CFFFFFF, hh));
-                textMid(7.5f, vv, x + lp + w - vw + 5, y + 4, 13, TXT);
-                hits.add(new Object[]{"mode", x, y, pw, 21f, st});
-                float ex = h - 21;
-                if (ex > 0.5f) {
-                    rect(x + lp - 1, y + 20, w + 2, Math.min(ex - 2, 6 + st.modes.length * 13), 6, 0x40000000);
-                    scissor(x, y + 20, pw, ex - 1);
+                String vv = fit(7.5f, v, w * 0.46f - 12);
+                float vw = fW(7.5f, vv) + 22;
+                rect(x + lp + w - vw, y + 3.5f, vw, 14, 4.5f, mix(0x0EFFFFFF, 0x1CFFFFFF, Math.max(hh, k)));
+                textMid(7.5f, vv, x + lp + w - vw + 6, y + 3.5f, 14, TXT);
+                chevron(x + lp + w - 8, y + 10.5f, k, Draw.alpha(TXT, 0.45f + 0.4f * hh));
+                hits.add(new Object[]{"fold", x, y, pw, 21f, st});
+                if (h > 21.5f) {
+                    rect(x + lp - 1, y + 21, w + 2, Math.max(1, h - 25), 6, 0x48000000);
+                    scissor(x, y + 21, pw, h - 23);
                     float oy = y + 23;
                     for (int i = 0; i < st.modes.length; i++) {
-                        boolean sel = i == st.i(), oh = canHover && hit(x + lp, oy, w, 13);
+                        boolean sel = i == st.i(), oh = canHover && unfolded && hit(x + lp, oy, w, OPT);
                         float ohh = animate("mopt" + System.identityHashCode(st) + i, oh);
-                        if (ohh > 0.01f) rect(x + lp + 2, oy, w - 4, 13, 4, Draw.alpha(0xFFFFFFFF, 0.05f * ohh));
-                        if (sel) Draw.circle(ctx, (x + lp + 7) * u, (oy + 6.5f) * u, 1.8f * u, acc());
-                        textMid(7.5f, fit(7.5f, st.modes[i], w - 18), x + lp + 13, oy, 13, sel ? TXT : Draw.alpha(TXT, 0.55f + 0.35f * ohh));
-                        if (Boolean.TRUE.equals(modeOpen.get(st))) hits.add(new Object[]{"option", x + lp, oy, w, 13f, st, i});
-                        oy += 13;
+                        if (sel || ohh > 0.01f) rect(x + lp + 2, oy + 0.5f, w - 4, OPT - 1, 4, Draw.alpha(0xFFFFFFFF, sel ? 0.1f : 0.06f * ohh));
+                        if (sel) Draw.circle(ctx, (x + lp + 10) * u, (oy + OPT / 2) * u, 1.9f * u, acc());
+                        textMid(7.8f, fit(7.8f, st.modes[i], w - 24), x + lp + 17, oy, OPT, sel ? TXT : Draw.alpha(TXT, 0.6f + 0.35f * ohh));
+                        if (unfolded) hits.add(new Object[]{"option", x + lp, oy, w, OPT, st, i});
+                        oy += OPT;
                     }
                     ctx.disableScissor();
                 }
+                if (unfolded) revealRow(st, y, 29 + st.modes.length * OPT);
             }
             case BUTTON -> {
                 rect(x + lp, y + 3, w, 15, 5, mix(0x0EFFFFFF, 0x18FFFFFF, hh));
@@ -828,9 +946,14 @@ public class DeckGui extends Screen {
     private void drag() {
         Setting st = dragging;
         float t = Math.max(0, Math.min(1, (mx - dragX) / dragW));
-        if (st.type == Setting.Type.HUE) {
-            st.value = Math.round(t * 360);
-            st.rgb = -1;
+        if (dragKind > 0) {
+            float[] c = hsv(dragModule, st).clone();
+            if (dragKind == 1) {
+                c[1] = t;
+                c[2] = 1 - Math.max(0, Math.min(1, (my - dragY) / dragH));
+            } else c[0] = Math.min(0.999f, t);
+            setColor(dragModule, st, java.awt.Color.HSBtoRGB(c[0], c[1], c[2]));
+            hsv.put(st, c);
         } else st.set(st.min + (st.max - st.min) * t);
     }
 
@@ -880,6 +1003,7 @@ public class DeckGui extends Screen {
             typing = null;
             Config.save();
         }
+        hexEdit = null;
         Object[] h = hitAt();
         if (h == null || !"search".equals(h[0])) searchFocus = false;
         if (h == null) {
@@ -953,22 +1077,44 @@ public class DeckGui extends Screen {
                 }
                 Config.save();
             }
-            case "slider", "hue" -> {
+            case "slider" -> {
                 if (button == 0) {
+                    dragKind = 0;
                     dragging = (Setting) h[5];
                     dragX = (float) h[6];
                     dragW = (float) h[7];
                     drag();
                 }
             }
-            case "mode" -> {
-                Setting st = (Setting) h[5];
-                if (button == 1) {
-                    st.value = (st.i() + 1) % st.modes.length;
-                    Config.save();
-                } else modeOpen.put(st, !Boolean.TRUE.equals(modeOpen.get(st)));
-                OverUi.sound(1.6f, 0.25f);
+            case "sv", "huebar" -> {
+                dragKind = h[0].equals("sv") ? 1 : 2;
+                dragging = (Setting) h[5];
+                dragModule = (Module) h[6];
+                dragX = (float) h[7];
+                dragY = (float) h[8];
+                dragW = (float) h[9];
+                dragH = (float) h[10];
+                drag();
             }
+            case "preset" -> {
+                setColor((Module) h[6], (Setting) h[5], (int) h[7]);
+                OverUi.sound(1.7f, 0.25f);
+                Config.save();
+            }
+            case "hex" -> {
+                hexEdit = (Setting) h[5];
+                hexModule = (Module) h[6];
+                hexText = "";
+            }
+            case "colreset" -> {
+                Setting st = (Setting) h[5];
+                ((Module) h[6]).settings.forEach(o -> { if (o.id.equals("sat")) o.value = o.def; });
+                st.value = st.def;
+                st.rgb = -1;
+                OverUi.sound(1.35f, 0.25f);
+                Config.save();
+            }
+            case "fold" -> unfoldToggle((Setting) h[5]);
             case "option" -> {
                 Setting st = (Setting) h[5];
                 st.value = (int) h[6];
@@ -1036,8 +1182,20 @@ public class DeckGui extends Screen {
     }
 
     // ================= клавиатура =================
+    private void hexType(String t) {
+        for (char c : t.toCharArray()) if (Character.digit(c, 16) >= 0 && c < 128 && hexText.length() < 6) hexText += Character.toUpperCase(c);
+        if (hexText.length() < 6) return;
+        setColor(hexModule, hexEdit, Integer.parseInt(hexText, 16));
+        hexEdit = null;
+        Config.save();
+    }
+
     private boolean onChar(char c) {
         if (c < 32) return false;
+        if (hexEdit != null) {
+            hexType(String.valueOf(c));
+            return true;
+        }
         if (typing != null) {
             if (typing.text.length() < 48) typing.text += c;
             return true;
@@ -1067,6 +1225,14 @@ public class DeckGui extends Screen {
             binding.value = clear ? -1 : keyCode;
             binding = null;
             Config.save();
+            return true;
+        }
+        if (hexEdit != null) {
+            if (keyCode == 259 && !hexText.isEmpty()) hexText = hexText.substring(0, hexText.length() - 1);
+            else if (keyCode == 86 && (dev.overvisuals.Compat.keyDown(341) || dev.overvisuals.Compat.keyDown(345))) {
+                hexText = "";
+                hexType(MinecraftClient.getInstance().keyboard.getClipboard());
+            } else if (keyCode == 256 || keyCode == 257) hexEdit = null;
             return true;
         }
         if (typing != null) {
@@ -1129,6 +1295,9 @@ public class DeckGui extends Screen {
         closing = true;
         OverUi.sound(0.95f, 0.3f);
     }
+
+    /** Для автоматических скриншотов: раскрыть список или палитру. */
+    public void debugFold(Setting st) { modeOpen.clear(); modeOpen.put(st, true); reveal = st; }
 
     /** Для автоматических скриншотов: раскрыть ещё одну плитку. */
     public void debug2(String id) { for (Module m : Modules.ALL) if (m.id.equals(id)) { open.add(m); anim.put("ex" + m.id, 1f); } }

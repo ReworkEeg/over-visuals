@@ -24,6 +24,11 @@ import org.joml.Quaternionf;
  * приседает при разгоне, клюёт носом при торможении, кренится в поворотах и пружинит после прыжка.
  */
 public final class Cars {
+    /** Модель выбранной машины - заранее, на экране загрузки. */
+    public static void preload() {
+        model();
+    }
+
     private static String loadedId;
     private static CarModel model;
 

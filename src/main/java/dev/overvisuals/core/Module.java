@@ -7,6 +7,9 @@ public class Module {
     public final String id, name;
     public final boolean hud;
     public final List<Setting> settings;
+    /** Настройки читаются тысячи раз за кадр - ищем сразу, без перебора. */
+    private final java.util.HashMap<String, Setting> byId = new java.util.HashMap<>();
+    private Setting hueSetting;
     public boolean enabled;
     /** Клавиша включения (-1 - нет). */
     public int key = -1;
@@ -38,15 +41,20 @@ public class Module {
         this.name = name;
         this.hud = hud;
         this.settings = Arrays.asList(settings);
+        for (Setting s : settings) byId.putIfAbsent(s.id, s);
         // насыщенность выбирается в окне цветов вместе с оттенком - отдельный ползунок не нужен
         boolean hasHue = false;
-        for (Setting s : settings) if (s.type == Setting.Type.HUE) hasHue = true;
+        for (Setting s : settings) if (s.type == Setting.Type.HUE) {
+            hasHue = true;
+            if (hueSetting == null) hueSetting = s;
+        }
         if (hasHue) for (Setting s : settings) if (s.id.equals("sat")) s.hidden = true;
     }
 
     public Setting get(String key) {
-        for (Setting s : settings) if (s.id.equals(key)) return s;
-        throw new IllegalArgumentException(key);
+        Setting s = byId.get(key);
+        if (s == null) throw new IllegalArgumentException(key);
+        return s;
     }
 
     public float f(String key) { return get(key).f(); }
@@ -55,9 +63,9 @@ public class Module {
 
     /** Цвет ARGB из настройки оттенка + насыщенности "sat" (если есть). */
     public int color() {
-        for (Setting s : settings) if (s.type == Setting.Type.HUE && s.rgb >= 0) return s.rgb | 0xFF000000;
-        float sat = 0.8f;
-        for (Setting s : settings) if (s.id.equals("sat")) sat = s.f() / 100f;
+        if (hueSetting != null && hueSetting.rgb >= 0) return hueSetting.rgb | 0xFF000000;
+        Setting sats = byId.get("sat");
+        float sat = sats == null ? 0.8f : sats.f() / 100f;
         return java.awt.Color.HSBtoRGB(f("hue") / 360f, sat, 1f) | 0xFF000000;
     }
 

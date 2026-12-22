@@ -29,7 +29,10 @@ public class BipedEntityModelMixin {
         head.yScale = scale;
         head.zScale = scale;
         if (!KillPose.active) {
-            if (Emotes.isSelf(state)) Emotes.pose(head, body, rightArm, leftArm, rightLeg, leftLeg);
+            if (Emotes.isSelf(state)) {
+                for (ModelPart p : new ModelPart[]{rightArm, leftArm, rightLeg, leftLeg}) dev.overvisuals.visual.Bend.set(p, 0);
+                Emotes.pose(head, body, rightArm, leftArm, rightLeg, leftLeg);
+            } else dev.overvisuals.visual.LiveAnim.biped(state, head, body, rightArm, leftArm, rightLeg, leftLeg);
             return;
         }
         apply(head, KillPose.HEAD);

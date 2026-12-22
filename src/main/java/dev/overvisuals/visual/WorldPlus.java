@@ -21,7 +21,6 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -30,7 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
-/** Мировые функции v93: Breadcrumbs, Trajectories, Waypoints, Damage Numbers, Block Break, Time Changer. */
+/** Мировые функции v93: Trajectories, Waypoints, Damage Numbers, Block Break, Time Changer. */
 public final class WorldPlus {
     private WorldPlus() { }
 
@@ -40,7 +39,6 @@ public final class WorldPlus {
 
     // ===================== общий цикл =====================
     public static void reset() {
-        CRUMBS.clear();
         HEALTH.clear();
         NUMBERS.clear();
         PIECES.clear();
@@ -50,7 +48,6 @@ public final class WorldPlus {
 
     public static void tick(MinecraftClient mc) {
         if (mc.player == null || mc.world == null) return;
-        if (Modules.BREADCRUMBS.enabled) crumbsTick(mc);
         if (Modules.DAMAGE_NUMBERS.enabled) damageTick(mc);
         if (Modules.BLOCK_BREAK.enabled) breakTick(mc);
         time(mc, 1f / 20f);
@@ -63,7 +60,6 @@ public final class WorldPlus {
         clock += dt;
         if (mc.player == null || mc.world == null) return;
         time(mc, 0);
-        if (Modules.BREADCRUMBS.enabled) crumbs(mc, delta);
         if (Modules.TRAJECTORIES.enabled) trajectory(mc, delta);
         if (Modules.WAYPOINTS.enabled) waypoints(mc);
         numbers(dt);
@@ -99,47 +95,6 @@ public final class WorldPlus {
             }
         }
         mc.world.setTime(mc.world.getTime(), t, false);
-    }
-
-    // ===================== Breadcrumbs =====================
-    private static final ArrayDeque<Vec3d> CRUMBS = new ArrayDeque<>();
-    private static String crumbDim = "";
-
-    public static void clearCrumbs() { CRUMBS.clear(); }
-
-    private static void crumbsTick(MinecraftClient mc) {
-        String dim = mc.world.getRegistryKey().getValue().toString();
-        if (!dim.equals(crumbDim)) {
-            CRUMBS.clear();
-            crumbDim = dim;
-        }
-        Vec3d p = Compat.pos(mc.player).add(0, 0.08, 0);
-        Vec3d lastP = CRUMBS.peekLast();
-        if (lastP != null && lastP.distanceTo(p) > 20) CRUMBS.clear(); // телепорт
-        if (lastP == null || lastP.distanceTo(p) > 0.3) CRUMBS.addLast(p);
-        int max = (int) Modules.BREADCRUMBS.f("length");
-        while (CRUMBS.size() > max) CRUMBS.removeFirst();
-    }
-
-    private static void crumbs(MinecraftClient mc, float delta) {
-        Module m = Modules.BREADCRUMBS;
-        int color = m.color();
-        double w = m.f("width");
-        boolean fade = m.on("fade");
-        int n = CRUMBS.size(), i = 0;
-        Vec3d prev = null;
-        for (Vec3d p : CRUMBS) {
-            if (prev != null) {
-                float a = fade ? 0.15f + 0.85f * i / (float) n : 1f;
-                Mesh.line(prev, p, w, Mesh.alpha(color, a), true);
-            }
-            prev = p;
-            i++;
-        }
-        if (prev != null) { // от последней точки - к ногам игрока
-            Vec3d feet = mc.player.getLerpedPos(delta).add(0, 0.08, 0);
-            Mesh.line(prev, feet, w, color, true);
-        }
     }
 
     // ===================== Trajectories =====================

@@ -175,6 +175,7 @@ public class OverVisuals implements ClientModInitializer {
         WorldRenderEvents.LAST.register(c -> {
             WorldVisuals.flushLate(c);
             dev.overvisuals.visual.Shaders.apply();
+            dev.overvisuals.visual.Raindrops.draw();
         });
 
         WorldRenderEvents.BLOCK_OUTLINE.register((context, outline) -> {

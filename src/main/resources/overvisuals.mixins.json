@@ -72,7 +72,13 @@
     "ButtonSkinMixin",
     "SliderSkinMixin",
     "FieldSkinMixin",
-    "GuiEntityMixin"
+    "GuiEntityMixin",
+    "ModelPartBendMixin",
+    "QuadrupedLiveMixin",
+    "SplashOverlayMixin",
+    "BipedEntityModelArmMixin",
+    "PlayerEntityModelArmMixin",
+    "AmbientTickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

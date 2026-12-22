@@ -33,8 +33,8 @@ public class HeldItemRendererMixin {
 
     /** Для своих анимаций отключаем обычный взмах. */
     @ModifyVariable(method = TARGET, at = @At("HEAD"), ordinal = 2, argsOnly = true)
-    private float overvisuals$noVanillaSwing(float swing) {
-        return Modules.SWING.enabled && Modules.SWING.i("mode") > 0 ? 0f : swing;
+    private float overvisuals$noVanillaSwing(float swing, AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swing2, ItemStack item) {
+        return dev.overvisuals.visual.LiveHands.strike(item) ? 0f : Modules.SWING.enabled && Modules.SWING.i("mode") > 0 ? 0f : swing;
     }
 
     @Inject(method = TARGET, at = @At("HEAD"))
@@ -59,6 +59,9 @@ public class HeldItemRendererMixin {
             float k = m.f("scale") / 100f;
             matrices.scale(k, k, k);
         }
+        dev.overvisuals.visual.LiveHands.sway(matrices, player, tickDelta, side);
+        if (dev.overvisuals.visual.LiveHands.strike(item))
+            dev.overvisuals.visual.LiveHands.hit(matrices, player, hand == Hand.MAIN_HAND, hand == player.preferredHand, tickDelta, side, item);
         int mode = Modules.SWING.enabled ? Modules.SWING.i("mode") : 0;
         if (mode > 0 && hand == player.preferredHand) {
             float p = player.getHandSwingProgress(tickDelta);

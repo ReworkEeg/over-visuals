@@ -34,7 +34,7 @@ public final class Modules {
             Setting.toggle("server", "Адрес сервера", false),
             Setting.toggle("music", "Музыка в острове", true),
             Setting.toggle("bossbars", "Боссбары в панели острова", true),
-            Setting.bind("panel", "Клавиша панели (или ПКМ в чате)", 72),
+            Setting.bind("panel", "Клавиша панели (или СКМ в чате)", 72),
             Setting.mode("look", "Вид острова", "Чёрный", "Liquid Glass"),
             Setting.toggle("glow", "Мягкое свечение", true),
             Setting.text("source", "Источник музыки", "").hide()));
@@ -108,6 +108,8 @@ public final class Modules {
             Setting.hue("hue", "Цвет акцента", 0), sat(0),
             Setting.button("editor", "Открыть редактор HUD", () -> net.minecraft.client.MinecraftClient.getInstance()
                     .setScreen(new dev.overvisuals.ui.HudEditor())),
+            Setting.button("restart", "Начать сначала: первая настройка", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .setScreen(new dev.overvisuals.ui.SetupScreen())),
             Setting.button("pvp", "Пресет: PvP", () -> dev.overvisuals.core.Presets.apply(0)),
             Setting.button("pretty", "Пресет: Красивый", () -> dev.overvisuals.core.Presets.apply(1)),
             Setting.button("fps", "Пресет: Максимум FPS", () -> dev.overvisuals.core.Presets.apply(2)),
@@ -354,6 +356,15 @@ public final class Modules {
     public static final Module COMMAND_FIX = new Module("commandfix", "CommandFix", false,
             Setting.toggle("dot", "Точка в начале = команда", true)).asPlayer();
 
+    /** Живые анимации: походка, удар, прыжок с коленями и локтями. */
+    public static final Module LIVE_ANIM = new Module("liveanim", "Live Animations", false,
+            Setting.toggle("walk", "Ходьба, бег, прыжки", true),
+            Setting.toggle("attack", "Удар с замахом", true),
+            Setting.toggle("mobs", "Мобы тоже", true),
+            Setting.toggle("fp", "Живые руки от первого лица", true),
+            Setting.toggle("fpattack", "Удар от первого лица (без Swing Animation)", true),
+            Setting.slider("power", "Размах, %", 100, 50, 130, 5));
+
     public static final Module BETTER_ANIM = new Module("betteranim", "Better Animations", false,
             Setting.toggle("inv", "Открытие инвентаря и сундуков", true),
             Setting.toggle("slots", "Ячейка под курсором увеличивается", true),
@@ -422,6 +433,12 @@ public final class Modules {
     public static final Module SHADERS = new Module("shaders", "Shaders", false,
             Setting.toggle("wind", "Ветер: листва и трава колышутся", true),
             Setting.toggle("waves", "Волны и блики на воде", true),
+            Setting.toggle("reflect", "Отражения в воде", true),
+            Setting.toggle("light", "Солнечный свет и тени от солнца", true),
+            Setting.slider("lightk", "Сила света, %", 70, 10, 100, 5).when(() -> Modules.SHADERS.on("light")),
+            Setting.toggle("haze", "Дымка и закатный свет", true),
+            Setting.toggle("under", "Под водой: блики и волны", true),
+            Setting.mode("quality", "Качество", "Быстро", "Обычно", "Максимум").byDefault(1),
             Setting.mode("preset", "Пресет", "Мягкий", "Ультра", "Кино", "Свой"),
             Setting.slider("bloom", "Свечение (Bloom), %", 45, 0, 150, 5).when(() -> Modules.SHADERS.i("preset") == 3),
             Setting.slider("rays", "Лучи солнца, %", 60, 0, 150, 5).when(() -> Modules.SHADERS.i("preset") == 3),
@@ -439,7 +456,15 @@ public final class Modules {
             Setting.mode("when", "Когда мокро", "Всегда", "Только в дождь"),
             Setting.slider("strength", "Сила отражений, %", 75, 10, 100, 5),
             Setting.slider("puddles", "Лужи, %", 55, 0, 100, 5),
-            Setting.toggle("ripples", "Рябь от капель в дождь", true));
+            Setting.toggle("self", "Отражать игрока и мобов", true),
+            Setting.slider("selfk", "Яркость своего отражения, %", 80, 10, 100, 5).when(() -> Modules.GROUND_SHADER.on("self")),
+            Setting.toggle("clouds", "Облака в лужах", true),
+            Setting.toggle("ripples", "Рябь от капель в дождь", true),
+            Setting.toggle("drops", "Raindrops: капли падают на землю", true),
+            Setting.slider("dropspeed", "Скорость капель, %", 100, 20, 300, 10).when(() -> Modules.GROUND_SHADER.on("drops")),
+            Setting.slider("dropcount", "Количество капель, %", 45, 5, 100, 5).when(() -> Modules.GROUND_SHADER.on("drops")),
+            Setting.slider("dropsize", "Размер капель и кругов, %", 100, 50, 250, 10).when(() -> Modules.GROUND_SHADER.on("drops")),
+            Setting.toggle("splash", "Брызги при ударе", true).when(() -> Modules.GROUND_SHADER.on("drops")));
 
     public static final Module TEXTURE_MIN = new Module("textureminimalizer", "Texture Minimalizer", false,
             Setting.mode("style", "Стиль", "Один цвет", "Два тона"),
@@ -455,13 +480,6 @@ public final class Modules {
             Setting.mode("mode", "Время", "Утро", "День", "Закат", "Ночь", "Своё", "Быстрый цикл"),
             Setting.slider("time", "Время (тики)", 6000, 0, 24000, 250).when(() -> Modules.TIME_CHANGER.i("mode") == 4),
             Setting.slider("speed", "Скорость цикла, x", 20, 2, 200, 2).when(() -> Modules.TIME_CHANGER.i("mode") == 5));
-
-    public static final Module BREADCRUMBS = new Module("breadcrumbs", "Breadcrumbs", false,
-            Setting.hue("hue", "Цвет", 160), sat(70),
-            Setting.slider("length", "Длина, точек", 300, 50, 2000, 50),
-            Setting.slider("width", "Толщина", 0.06, 0.02, 0.2, 0.01),
-            Setting.toggle("fade", "Затухание к хвосту", true),
-            Setting.button("clear", "Очистить след", () -> dev.overvisuals.visual.WorldPlus.clearCrumbs()));
 
     public static final Module TRAJECTORIES = new Module("trajectories", "Trajectories", false,
             Setting.hue("hue", "Цвет", 45), sat(80),
@@ -561,6 +579,7 @@ public final class Modules {
         MENU.enabled = true;
         MUSIC.enabled = true;
         BETTER_ANIM.enabled = true;
+        LIVE_ANIM.enabled = true;
         CUSTOM_TAB.enabled = true;
         CUSTOM_SCOREBOARD.enabled = true;
     }
@@ -569,6 +588,6 @@ public final class Modules {
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, TIME_CHANGER, BREADCRUMBS, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

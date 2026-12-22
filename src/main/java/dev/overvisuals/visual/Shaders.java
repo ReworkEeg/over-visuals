@@ -33,8 +33,10 @@ public final class Shaders {
                 copy.delete();
                 copy = null;
             }
+            Mirror.free();
             return;
         }
+        Mirror.render(mc, dev.overvisuals.Compat.tickDelta());
         Framebuffer main = mc.getFramebuffer();
         int w = main.textureWidth, h = main.textureHeight;
         try {
@@ -53,7 +55,7 @@ public final class Shaders {
             main.beginWrite(true);
 
             float time = (System.nanoTime() - START) / 1e9f % 1000f;
-            float[] v = PostParams.effects(), sun = PostParams.sun(mc), g = PostParams.ground(mc, time);
+            float[] v = PostParams.effects(), sun = PostParams.sun(mc), g = PostParams.ground(mc, time), e = PostParams.extra(mc);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
@@ -62,6 +64,7 @@ public final class Shaders {
             if (p == null) throw new IllegalStateException("нет шейдера ov_post");
             RenderSystem.setShaderTexture(0, copy.getColorAttachment());
             RenderSystem.setShaderTexture(1, copy.getDepthAttachment());
+            RenderSystem.setShaderTexture(2, Mirror.ready ? Mirror.texture() : copy.getColorAttachment());
             set(p, "InSize", w, h);
             set(p, "NearFar", 0.05f, PostParams.far(mc));
             set(p, "P1", v[0], v[1], v[2], v[3]);
@@ -71,6 +74,10 @@ public final class Shaders {
             set(p, "G1", g[0], g[1], g[2], g[3]);
             set(p, "G2", g[4], g[5], g[6], g[7]);
             set(p, "G3", g[8], g[9], g[10], g[11]);
+            set(p, "G4", e[0], e[1], e[2], e[3]);
+            set(p, "G5", e[4], e[5], e[6], e[7]);
+            set(p, "S1", e[8], e[9], e[10], e[11]);
+            set(p, "S2", e[12], e[13], e[14], e[15]);
             BufferBuilder b = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
             b.vertex(-1, -1, 0).texture(0, 0);
             b.vertex(1, -1, 0).texture(1, 0);
@@ -83,6 +90,7 @@ public final class Shaders {
         } finally {
             RenderSystem.setShaderTexture(0, 0);
             RenderSystem.setShaderTexture(1, 0);
+            RenderSystem.setShaderTexture(2, 0);
             main.beginWrite(true);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();

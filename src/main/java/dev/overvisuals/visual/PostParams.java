@@ -60,6 +60,58 @@ public final class PostParams {
 
     public static boolean active() { return Modules.SHADERS.enabled || Modules.GROUND_SHADER.enabled; }
 
+    /** Насколько сейчас мокро, 0..1. */
+    public static float wet(MinecraftClient mc) {
+        float rain = mc.world == null ? 0 : mc.world.getRainGradient(dev.overvisuals.Compat.tickDelta());
+        return Modules.GROUND_SHADER.i("when") == 1 ? rain : 1f;
+    }
+
+    private static float outdoor = 1;
+
+    /**
+     * Дополнительно: {высота зеркала, сила отражения игрока, под водой, качество}, {частота капель, скорость, размер, облака},
+     * {направление солнца x, y, z, сила света}, {закат, дымка, отражения в воде, сияние солнца}.
+     */
+    public static float[] extra(MinecraftClient mc) {
+        float[] e = new float[16];
+        Module g = Modules.GROUND_SHADER, s = Modules.SHADERS;
+        float delta = dev.overvisuals.Compat.tickDelta(), rain = mc.world.getRainGradient(delta);
+        e[0] = Mirror.planeY;
+        e[1] = Mirror.ready ? g.f("selfk") / 100f * wet(mc) : 0;
+        e[2] = s.enabled && s.on("under") && mc.gameRenderer.getCamera().getSubmersionType() == net.minecraft.block.enums.CameraSubmersionType.WATER ? 1 : 0;
+        e[3] = s.enabled ? s.i("quality") : 1;
+        boolean drops = Raindrops.on();
+        e[4] = drops ? 0.25f + 0.75f * g.f("dropcount") / 100f : 0.7f;
+        e[5] = drops ? g.f("dropspeed") / 100f : 1;
+        e[6] = drops ? g.f("dropsize") / 100f : 1;
+        e[7] = g.enabled && g.on("clouds") || s.enabled ? 1 : 0;
+        if (!mc.world.getDimension().hasSkyLight()) return e;
+        double tod = (mc.world.getTimeOfDay() % 24000 + delta) / 24000.0 - 0.25;
+        tod -= Math.floor(tod);
+        double a = (tod * 2 + (0.5 - Math.cos(tod * Math.PI) / 2)) / 3 * Math.PI * 2;
+        float sx = (float) -Math.sin(a), sy = (float) Math.cos(a);
+        float set = Math.max(0, 1 - Math.abs(sy) / 0.35f);
+        boolean moon = sy < 0;
+        if (moon) {
+            sx = -sx;
+            sy = -sy;
+        }
+        // в пещере и дома солнце не светит: смотрим на свет неба у камеры
+        var pos = net.minecraft.util.math.BlockPos.ofFloored(dev.overvisuals.Compat.camPos(mc.gameRenderer.getCamera()));
+        float sky = Math.min(1, mc.world.getLightLevel(net.minecraft.world.LightType.SKY, pos) / 12f);
+        outdoor += (sky - outdoor) * 0.05f;
+        float k = Math.min(1, sy * 5) * (1 - rain * 0.85f) * outdoor;
+        e[8] = sx;
+        e[9] = sy;
+        e[10] = 0;
+        e[11] = s.enabled && s.on("light") ? s.f("lightk") / 100f * k * (moon ? 0.35f : 1) : 0;
+        e[12] = set * (1 - rain);
+        e[13] = s.enabled && s.on("haze") ? outdoor * (moon ? 0.4f : 1) : 0;
+        e[14] = s.enabled && s.on("reflect") ? 0.85f : 0;
+        e[15] = k * (moon ? 0.3f : 1);
+        return e;
+    }
+
     /** Ground Shader: {сила, лужи, m00, m11, наклон, поворот, рябь, время, x, y, z}. */
     public static float[] ground(MinecraftClient mc, float time) {
         float[] g = new float[12];
@@ -74,7 +126,7 @@ public final class PostParams {
         g[3] = dev.overvisuals.ui.Proj.m11();
         g[4] = (float) Math.toRadians(cam.getPitch());
         g[5] = (float) Math.toRadians(cam.getYaw());
-        g[6] = m.on("ripples") ? rain : 0f;
+        g[6] = Raindrops.on() ? 1f : m.on("ripples") ? rain : 0f;
         g[7] = time;
         net.minecraft.util.math.Vec3d c = dev.overvisuals.Compat.camPos(cam);
         g[8] = (float) (c.x - Math.floor(c.x / 4096.0) * 4096.0);

@@ -3,7 +3,8 @@
     "fragment": "overvisuals:core/ov_post",
     "samplers": [
         { "name": "Sampler0" },
-        { "name": "Sampler1" }
+        { "name": "Sampler1" },
+        { "name": "Sampler2" }
     ],
     "uniforms": [
         { "name": "InSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
@@ -14,6 +15,10 @@
         { "name": "Sun", "type": "float", "count": 4, "values": [ 0.5, 0.5, 0.0, 0.0 ] },
         { "name": "G1", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 1.0 ] },
         { "name": "G2", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
-        { "name": "G3", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] }
+        { "name": "G3", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "G4", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "G5", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "S1", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "S2", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] }
     ]
 }

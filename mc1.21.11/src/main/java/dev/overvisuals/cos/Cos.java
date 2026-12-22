@@ -552,9 +552,12 @@ public final class Cos {
     private static Matrix4f partMatrix(MatrixStack ms, ModelPart p) { return partMatrix(ms, p, null); }
 
     /** Матрица части тела; правка предмета применяется вокруг точки крепления части. */
-    private static Matrix4f partMatrix(MatrixStack ms, ModelPart p, String edit) {
+    private static Matrix4f partMatrix(MatrixStack ms, ModelPart p, String edit) { return partMatrix(ms, p, edit, false); }
+
+    private static Matrix4f partMatrix(MatrixStack ms, ModelPart p, String edit, boolean slotWrist) {
         ms.push();
         p.applyTransform(ms);
+        if (slotWrist) dev.overvisuals.visual.Bend.follow(p, ms);
         if (edit != null) applyEdit(ms, edit);
         ModelTransform d = p.getDefaultTransform();
         ms.translate(-d.x() / 16f, -d.y() / 16f, -d.z() / 16f);
@@ -648,7 +651,10 @@ public final class Cos {
                 it.z.render(ms, vcp, light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, plays(it, state, "walk", "fly", "idle"), DRIVE,
                         (a, m) -> {
                             ModelPart p = part(model, a);
-                            if (p != null) p.applyTransform(m);
+                            if (p != null) {
+                                p.applyTransform(m);
+                                if (s == Slot.WRIST) dev.overvisuals.visual.Bend.follow(p, m);
+                            }
                             applyEdit(m, id);
                         }, null);
                 ms.pop();
@@ -662,7 +668,7 @@ public final class Cos {
                         return p == null ? null : bbBase(partMatrix(ms, p, id));
                     });
                     case HEAD -> BBRender.emit(l, bbBase(partMatrix(ms, model.head, id)), null, vcp, light, 0xFFFFFFFF, null);
-                    case WRIST -> BBRender.emit(l, bbBase(partMatrix(ms, model.rightArm, id)), null, vcp, light, 0xFFFFFFFF, null);
+                    case WRIST -> BBRender.emit(l, bbBase(partMatrix(ms, model.rightArm, id, true)), null, vcp, light, 0xFFFFFFFF, null);
                     default -> BBRender.emit(l, bbBase(partMatrix(ms, model.body, id)), null, vcp, light, 0xFFFFFFFF, null);
                 }
             }

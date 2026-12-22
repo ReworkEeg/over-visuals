@@ -56,7 +56,7 @@ public final class Hud {
         HudElements.render(ctx, mc, dt);
         HudPlus.render(ctx, mc);
         if (Modules.HOTKEYS.enabled) QuickHud.hotkeys(ctx, mc);
-        if (mc.currentScreen instanceof ChatScreen) HudDrag.outline(ctx); // в чате элементы можно тянуть мышью
+        if (mc.currentScreen instanceof ChatScreen) HudDrag.outline(ctx, false); // в чате элементы можно тянуть мышью
     }
 
     static float scale(MinecraftClient mc, Module m) {

@@ -7,6 +7,8 @@ public class Setting {
     public final String id, name;
     public final Type type;
     public double value, min, max, step;
+    /** Значение по умолчанию. */
+    public double def;
     public String[] modes;
     public String text = "";
     /** Точный цвет RGB для настройки оттенка (выбран в окне цветов), -1 - не задан. */
@@ -25,6 +27,11 @@ public class Setting {
         return this;
     }
 
+    public Setting byDefault(double v) {
+        value = def = v;
+        return this;
+    }
+
     private Setting(String id, String name, Type type) {
         this.id = id;
         this.name = name;
@@ -33,7 +40,7 @@ public class Setting {
 
     public static Setting slider(String id, String name, double def, double min, double max, double step) {
         Setting s = new Setting(id, name, Type.SLIDER);
-        s.value = def;
+        s.value = s.def = def;
         s.min = min;
         s.max = max;
         s.step = step;
@@ -99,6 +106,7 @@ public class Setting {
     private Setting as(Type t) {
         Setting s = new Setting(id, name, t);
         s.value = value;
+        s.def = def;
         s.min = min;
         s.max = max;
         s.step = step;
