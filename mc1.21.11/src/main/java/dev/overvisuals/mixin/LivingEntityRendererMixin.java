@@ -19,7 +19,7 @@ public class LivingEntityRendererMixin {
     private void overvisuals$limbs(LivingEntity entity, LivingEntityRenderState state, float tickDelta, CallbackInfo ci) {
         if (!KillPose.active) {
             if (entity == MinecraftClient.getInstance().player) state.bodyYaw += dev.overvisuals.visual.Spin.angle();
-            if (Emotes.playing && entity == MinecraftClient.getInstance().player) {
+            if ((Emotes.playing || Emotes.preview >= 0) && entity == MinecraftClient.getInstance().player) {
                 state.bodyYaw += Emotes.bodyYaw();
                 state.limbSwingAmplitude = 0; // ноги двигает танец, а не ходьба
             }

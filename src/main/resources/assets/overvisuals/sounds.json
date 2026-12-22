@@ -1,24 +1,24 @@
 {
- "beat_egypt": {
+ "beat_b": {
   "sounds": [
    {
-    "name": "overvisuals:beat_egypt",
+    "name": "overvisuals:beat_b",
     "stream": true
    }
   ]
  },
- "beat_floss": {
+ "beat_c": {
   "sounds": [
    {
-    "name": "overvisuals:beat_floss",
+    "name": "overvisuals:beat_c",
     "stream": true
    }
   ]
  },
- "beat_griddy": {
+ "beat_a": {
   "sounds": [
    {
-    "name": "overvisuals:beat_griddy",
+    "name": "overvisuals:beat_a",
     "stream": true
    }
   ]

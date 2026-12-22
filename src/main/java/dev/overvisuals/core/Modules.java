@@ -132,7 +132,7 @@ public final class Modules {
 
     public static final Module KILL_EFFECT = new Module("killeffect", "Kill Effect", false,
             Setting.mode("mode", "Эффект", dev.overvisuals.visual.KillEffects.NAMES),
-            Setting.slider("pieces", "Кусков тела", 26, 10, 60, 2).when(() -> Modules.KILL_EFFECT.i("mode") != 6),
+            Setting.slider("pieces", "Кусков тела", 26, 10, 60, 2).when(() -> Modules.KILL_EFFECT.i("mode") < 6),
             Setting.slider("speed", "Скорость", 1, 0.5, 2, 0.1),
             Setting.slider("volume", "Громкость, %", 70, 0, 100, 5),
             Setting.toggle("mobs", "Работает на мобах", true),
@@ -321,11 +321,11 @@ public final class Modules {
             Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background"))).asMisc();
 
     public static final Module EMOTES = new Module("emotes", "Emotes", false,
-            Setting.mode("mode", "Танец", "Get Griddy", "Rampage", "Floss"),
+            Setting.slider("last", "Последняя эмоция", 0, 0, 7, 1).hide(),
             Setting.toggle("camera", "Вид от 3-го лица", true),
             Setting.slider("dist", "Отдаление камеры, блоков", 5, 2, 12, 0.5),
-            Setting.toggle("kill", "Танец после убийства", false),
-            Setting.slider("time", "Танец после убийства, сек", 4, 1, 12, 0.5),
+            Setting.toggle("kill", "Эмоция после убийства", false),
+            Setting.slider("time", "Эмоция после убийства, сек", 4, 1, 12, 0.5),
             Setting.slider("volume", "Громкость музыки, %", 60, 0, 100, 5)).asMisc();
 
     public static final Module ZOOM = new Module("zoom", "Zoom", true,

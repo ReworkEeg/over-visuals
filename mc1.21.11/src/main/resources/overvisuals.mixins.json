@@ -61,6 +61,7 @@
     "FreelookEntityMixin",
     "BufferBuilderWaveMixin",
     "SectionBuilderWaveMixin",
+    "EmoteTransformMixin",
     "ChatHudAccess",
     "ChatHudMixin",
     "ClientWorldBreakMixin",

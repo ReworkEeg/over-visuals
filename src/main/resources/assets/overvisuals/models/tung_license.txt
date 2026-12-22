@@ -1,0 +1,3 @@
+"Tung Tung Tung Sahur" (https://sketchfab.com/3d-models/tung-tung-tung-sahur-91ddd9079bd84019ba4a12e01d93a0d6)
+by Eks.Art (https://sketchfab.com/Eks.Art), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+Changes: converted from glTF to the mod's binary mesh format, scaled, arm split for the swing animation.

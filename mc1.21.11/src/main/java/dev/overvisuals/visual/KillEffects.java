@@ -35,9 +35,9 @@ import java.util.Random;
  * которые разлетаются, падают на землю и тают. Сервер ничего не замечает.
  */
 public final class KillEffects {
-    public static final String[] NAMES = {"Заморозка", "Камень", "Стекло", "Угли", "Разлёт", "Разрыв", "Разрез"};
+    public static final String[] NAMES = {"Заморозка", "Камень", "Стекло", "Угли", "Разлёт", "Разрыв", "Разрез", "Тунг-тунг"};
 
-    private static final int FREEZE = 0, STONE = 1, GLASS = 2, EMBER = 3, SCATTER = 4, BURST = 5, SLICE = 6;
+    private static final int FREEZE = 0, STONE = 1, GLASS = 2, EMBER = 3, SCATTER = 4, BURST = 5, SLICE = 6, TUNG = 7;
 
     /** Кусок тела: часть поверхности модели вокруг своего центра и его движение. */
     private static final class Piece {
@@ -126,6 +126,7 @@ public final class KillEffects {
         cut(e, parts);
         if (e.faces.isEmpty()) return;
         if (e.mode == SLICE) slice(e);
+        else if (e.mode == TUNG) { }
         else split(e, Math.max(6, (int) Math.round(Modules.KILL_EFFECT.f("pieces") * Math.min(2.2, Math.max(0.6, e.height / 1.8)))));
         if (e.mode == FREEZE) spikes(e);
         if (e.mode <= EMBER) cracks(e);
@@ -367,6 +368,7 @@ public final class KillEffects {
                     case EMBER -> ember(mc, matrices, consumers, e, dt);
                     case BURST -> burstFx(mc, matrices, consumers, e, dt);
                     case SLICE -> sliceFx(mc, matrices, consumers, e, dt);
+                    case TUNG -> tung(mc, matrices, consumers, e, dt);
                     default -> scatter(mc, matrices, consumers, e, dt);
                 };
             } catch (RuntimeException ex) {
@@ -944,6 +946,78 @@ public final class KillEffects {
             Mesh.puff(mid, 0.4 + k * 1.1, 0xFFE8E0D8, (1 - k) * 0.6f);
         }
         return !alive && since > 0.4f;
+    }
+
+    // ================= Тунг-тунг: из земли вылезает деревянный Тунг и бьёт жертву битой =================
+
+    private static boolean tung(MinecraftClient mc, MatrixStack ms, VertexConsumerProvider vcp, Effect e, float dt) {
+        float t = e.time;
+        // Тунг встаёт за жертвой чуть сбоку (если смотреть от игрока), чтобы удар было хорошо видно
+        if (e.stage == 0) {
+            Vec3d c = Mesh.camera();
+            Vec3d d = new Vec3d(e.pos.x - c.x, 0, e.pos.z - c.z);
+            e.forward = d.lengthSquared() < 1e-4 ? e.forward : d.normalize();
+        }
+        Vec3d f = e.forward;
+        Vec3d side = new Vec3d(-f.z, 0, f.x);
+        Vec3d at = new Vec3d(e.pos.x - side.x * 1.3 + f.x * 0.9, e.ground, e.pos.z - side.z * 1.3 + f.z * 0.9);
+        float yaw = (float) Math.atan2(side.x, side.z);
+        Vec3d mid = e.pos.add(0, e.height / 2, 0);
+        if (e.stage == 0) {
+            e.stage = 1;
+            sound("block.rooted_dirt.break", 0.7f, 1f);
+            sound("block.wood.place", 0.6f, 1f);
+            bits(e, 18, at, 1.6, 2.4, 0.06, 0xFF6B4A2E, 0xFF3E2A18, 0.9f);
+        }
+        // поза Тунга: вылез -> замах -> удар -> держит -> уходит под землю
+        float rise = ease(t / 0.35f), sink = ease((t - 2.6f) / 0.5f);
+        float arm, lean;
+        if (t < 0.35f) { arm = 0; lean = 0; }
+        else if (t < 0.8f) { float k = ease((t - 0.35f) / 0.45f); arm = 2.5f * k; lean = -0.12f * k; }
+        else if (t < 0.92f) { float k = (t - 0.8f) / 0.12f; k = k * k; arm = 2.5f + (-1.15f - 2.5f) * k; lean = -0.12f + 0.32f * k; }
+        else { float k = ease((t - 0.92f) / 0.5f); arm = -1.15f + 0.65f * k; lean = 0.2f - 0.2f * k; }
+        // удар
+        if (e.stage == 1 && t >= 0.9f) {
+            e.stage = 2;
+            sound("entity.zombie.attack_wooden_door", 0.8f, 1f);
+            sound("block.wood.break", 0.7f, 1f);
+            sound("entity.player.attack.crit", 1f, 0.8f);
+            bits(e, 22, mid, 3.2, 2.6, 0.05, 0xFF8A6238, 0xFFD9B98A, 1.1f);
+            KillFx.kick(0.7f, mid);
+            e.cutAt = Vec3d.ZERO;                                       // смещение тела
+            e.cutNormal = side.multiply(7.5).add(0, 5.5, 0);            // скорость тела
+        }
+        int light = light(mc, at);
+        double up = -2.9 * (1 - rise) - 2.9 * sink;
+        if (sink < 0.999f) TungModel.render(ms, vcp, at.add(0, up, 0), yaw, arm, lean, 1f, light, OverlayTexture.DEFAULT_UV);
+        if (t < 0.3f) Mesh.puff(at.add(0, 0.2, 0), 0.5 + t * 3, 0xFF8A6A48, (0.3f - t) * 1.6f);
+        // жертва: стоит до удара, потом улетает кувырком и падает
+        Vec3d off = Vec3d.ZERO;
+        float roll = 0;
+        if (e.stage == 2) {
+            Vec3d o = e.cutAt, v = e.cutNormal;
+            if (o.y > 0 || v.y > 0 || o.lengthSquared() < 0.01) {
+                v = v.add(0, -18 * dt, 0);
+                o = o.add(v.multiply(dt));
+                if (o.y < 0) { o = new Vec3d(o.x, 0, o.z); v = new Vec3d(v.x * 0.3, 0, v.z * 0.3); }
+            } else v = v.multiply(Math.max(0, 1 - dt * 6));
+            e.cutAt = o;
+            e.cutNormal = v;
+            off = o;
+            roll = (float) Math.min(Math.PI / 2, (t - 0.9f) * 7);
+        }
+        int overlay = e.stage == 2 && t < 1.25f ? OverlayTexture.packUv(0, 3) : OverlayTexture.DEFAULT_UV;
+        Vec3d cam = Mesh.camera();
+        Vec3d piv = e.pos.add(off).add(0, 0.05, 0);
+        ms.push();
+        ms.translate(piv.x - cam.x, piv.y - cam.y, piv.z - cam.z);
+        ms.multiply(new Quaternionf().rotationAxis(-roll, (float) f.x, 0, (float) f.z));
+        ms.translate(-(piv.x - cam.x), -(piv.y - cam.y), -(piv.z - cam.z));
+        if (t < 3.0f) body(mc, ms, vcp, e, y -> 0xFFFFFFFF, overlay, off);
+        ms.pop();
+        simulate(e, dt, 16, 0.3);
+        drawBits(e, false);
+        return t > 3.3f;
     }
 
     // ================= Кровь (общие части) =================
