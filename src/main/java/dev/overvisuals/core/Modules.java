@@ -40,7 +40,8 @@ public final class Modules {
             Setting.text("source", "Источник музыки", "").hide()));
 
     public static final Module TARGET_HUD = new Module("targethud", "Target HUD", true, with(place(62, 58),
-            Setting.mode("style", "Вид", "Компакт", "Кольцо")));
+            Setting.mode("style", "Вид", "Компакт", "Кольцо"),
+            Setting.toggle("glass", "Жидкое стекло", true)));
 
     public static final Module INVENTORY = new Module("inventory", "Inventory", true, with(place(1, 70),
             Setting.toggle("title", "Заголовок", true)));
@@ -321,7 +322,7 @@ public final class Modules {
             Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background"))).asMisc();
 
     public static final Module EMOTES = new Module("emotes", "Emotes", false,
-            Setting.slider("last", "Последняя эмоция", 0, 0, 7, 1).hide(),
+            Setting.slider("last", "Последняя эмоция", 0, 0, 15, 1).hide(),
             Setting.toggle("camera", "Вид от 3-го лица", true),
             Setting.slider("dist", "Отдаление камеры, блоков", 5, 2, 12, 0.5),
             Setting.toggle("kill", "Эмоция после убийства", false),

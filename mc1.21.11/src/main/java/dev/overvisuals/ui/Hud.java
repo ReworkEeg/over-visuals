@@ -250,7 +250,9 @@ public final class Hud {
         Draw.begin(ctx);
         Draw.fade = show;
         int bg = Draw.alpha(0xFF0E0E11, Math.max(0.55f, a));
-        Draw.round(ctx, x, y, w, h, 10 * s, bg);
+        boolean lg = m.on("glass");
+        if (lg) glass(ctx, x, y, w, h, 10 * s, s, a);
+        else Draw.round(ctx, x, y, w, h, 10 * s, bg);
         // голова: скруглённый квадрат
         float hs = 34 * s, hx = x + 8 * s, hy = y + 8 * s;
         if (t instanceof AbstractClientPlayerEntity p) {
@@ -286,7 +288,8 @@ public final class Hud {
         float ix = x;
         for (ItemStack st : items) {
             if (st.isEmpty()) continue;
-            Draw.round(ctx, ix, y - slot - gap, slot, slot, 6 * s, bg);
+            if (lg) glass(ctx, ix, y - slot - gap, slot, slot, 6 * s, s, a);
+            else Draw.round(ctx, ix, y - slot - gap, slot, slot, 6 * s, bg);
             ix += slot + gap;
         }
         Draw.end(ctx);
@@ -314,6 +317,17 @@ public final class Hud {
             }
             Draw.end(ctx);
         }
+    }
+
+    /** Жидкое стекло, как у острова: мир преломляется сквозь панель, тёмная дымка держит текст читаемым. */
+    private static void glass(DrawContext ctx, float x, float y, float w, float h, float r, float s, float alpha) {
+        float a = Math.max(0.35f, Math.min(1f, alpha));
+        for (int i = 3; i >= 1; i--)
+            Draw.round(ctx, x - i * 2 * s, y - i * 2 * s + s, w + i * 4 * s, h + i * 4 * s, r + i * 2 * s, Draw.alpha(0xFF000000, 0.05f * a));
+        if (LiquidGlass.available() && LiquidGlass.panel(ctx, x, y, w, h, r, s, Draw.alpha(0xFF07080C, 0.2f + 0.3f * a), 1f)) return;
+        Draw.round(ctx, x, y, w, h, r, Draw.alpha(0xFF15171D, 0.55f * a));
+        Draw.gradient(ctx, x, y, w, h * 0.6f, r, Draw.alpha(WHITE, 0.10f * a), Draw.alpha(WHITE, 0f));
+        Draw.outline(ctx, x, y, w, h, r, 1 * s, Draw.alpha(WHITE, 0.45f * a), Draw.alpha(WHITE, 0.12f * a));
     }
 
     private static void targetRing(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
@@ -347,7 +361,8 @@ public final class Hud {
         ctx.getMatrices().translate(x + w / 2, y + h / 2);
         ctx.getMatrices().scale(zoom, zoom);
         ctx.getMatrices().translate(-(x + w / 2), -(y + h / 2));
-        panel(ctx, x, y, w, h, 12 * s, s, a);
+        if (m.on("glass")) glass(ctx, x, y, w, h, 12 * s, s, a);
+        else panel(ctx, x, y, w, h, 12 * s, s, a);
         if (t instanceof AbstractClientPlayerEntity p) {
             Draw.circle(ctx, x + 29 * s, y + 29 * s, 22.5f * s, 0xFF3A3A40);
             Draw.face(ctx, dev.overvisuals.Compat.skin(p), x + 29 * s, y + 29 * s, 21 * s);

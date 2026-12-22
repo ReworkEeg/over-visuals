@@ -22,13 +22,18 @@ import net.minecraft.util.math.RotationAxis;
 public final class Emotes {
     private Emotes() { }
 
-    public static final String[] NAMES = {"67", "Дэб", "Шаффл", "Лузер", "Робот", "Волна", "Прыжки", "Поклон"};
-    public static final String[] HINTS = {"Жест 6-7, вращение на голове, отжимания и взлёт вертолётом",
-            "Резкий дэб то вправо, то влево", "Быстрые шаги шаффла с пружинкой", "Буква L у лба и прыжки с ноги на ногу",
-            "Механические движения робота", "Волна руками через всё тело", "Прыжки звёздочкой", "Вежливый поклон"};
+    /** Две вкладки по 8 эмоций. */
+    public static final String[] NAMES = {"67", "На голове", "Отжимания", "Вертолёт", "Флосс", "Дэб", "Шаффл", "Лузер",
+            "Робот", "Волна", "Прыжки", "Поклон", "Хлопки", "Приседания", "Салют", "Медитация"};
+    public static final String[] HINTS = {"Ладони вверх-вниз: шесть - семь", "Вращение на голове", "Отжимания от пола",
+            "Руки вверх, раскрутка и взлёт", "Руки маятником туда-сюда, бёдра навстречу", "Резкий дэб то вправо, то влево",
+            "Быстрые шаги шаффла с пружинкой", "Буква L у лба и прыжки с ноги на ногу", "Механические движения робота",
+            "Волна руками через всё тело", "Прыжки звёздочкой", "Вежливый поклон", "Хлопки над головой",
+            "Приседания с руками вперёд", "Воинское приветствие", "Парит в позе лотоса"};
     /** Длительность эмоции в секундах (0 - пока не прервёте). */
-    private static final double[] LENGTH = {12, 0, 0, 0, 0, 0, 0, 0};
-    private static final String[] TRACK = {"beat_a", "beat_b", "beat_c", "beat_a", "beat_c", "beat_b", "beat_a", "beat_b"};
+    private static final double[] LENGTH = {0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0};
+    private static final String[] TRACK = {"beat_a", "beat_b", "beat_c", "beat_a", "beat_c", "beat_b", "beat_a", "beat_b",
+            "beat_c", "beat_b", "beat_a", "beat_b", "beat_a", "beat_c", "beat_b", "beat_c"};
 
     public static boolean playing;
     public static KeyBinding key;
@@ -126,7 +131,7 @@ public final class Emotes {
     public static float cameraDistance(float vanilla) {
         if (!playing || !camera) return vanilla;
         float d = vanilla * Modules.EMOTES.f("dist") / 4f;
-        if (emote == 0 && time() > 9) d *= 1.4f; // вертолёт: камера отъезжает, чтобы было видно взлёт
+        if (emote == 3) d *= 1 + (float) Math.min(1, time() / 3) * 0.6f; // вертолёт: камера отъезжает, чтобы было видно взлёт
         return d;
     }
 
@@ -142,58 +147,59 @@ public final class Emotes {
         double t = time();
         float w = weight();
         return switch (cur()) {
-            case 1 -> (float) (Math.sin(t * Math.PI / 1.2) * 10) * w;
-            case 2 -> (float) (Math.sin(t * Math.PI * 2) * 12) * w;
-            case 4 -> (float) (Math.round(Math.sin(t * Math.PI / 1.5) * 2) * 15) * w;
+            case 2 -> 90 * w; // отжимания видно сбоку
+            case 4 -> (float) (Math.sin(t * Math.PI * 2.4) * 8) * w;
+            case 5 -> (float) (Math.sin(t * Math.PI / 1.2) * 10) * w;
+            case 6 -> (float) (Math.sin(t * Math.PI * 2) * 12) * w;
+            case 8 -> (float) (Math.round(Math.sin(t * Math.PI / 1.5) * 2) * 15) * w;
             default -> 0;
         };
     }
 
-    // ================= «67» =================
-    private static final double P1 = 3, P2 = 6, P3 = 9; // жест -> на голове -> отжимания -> вертолёт
-
-    /** Перемещения всего тела (крутиться на голове, отжиматься, взлетать) - в осях сущности, ноги в нуле. */
+    /** Перемещения всего тела (на голове, отжимания, взлёт) - в осях сущности, ноги в нуле. */
     public static void transform(MatrixStack ms, boolean gui) {
         double t = time();
         float w = weight();
         switch (cur()) {
-            case 0 -> {
-                if (t < P1) bounce(ms, 0.06 * Math.abs(Math.sin(t * Math.PI * 2.5)) * w);
-                else if (t < P2) {
-                    // вращение на голове: тело переворачивается вокруг середины роста и крутится
-                    double k = smooth((t - P1) / 0.35) * (1 - smooth((t - P2 + 0.3) / 0.3));
-                    double spin = (t - P1) * (360 + 360 * Math.min(1, (t - P1) / 1.5));
-                    ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) (spin * k)));
-                    ms.translate(0, 0.95 * k + 0.02, 0);
-                    ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) (180 * k)));
-                    ms.translate(0, -0.95 * k, 0);
-                } else if (t < P3) {
-                    // отжимания: лицом вниз, тело ходит вверх-вниз
-                    double k = smooth((t - P2) / 0.35) * (1 - smooth((t - P3 + 0.3) / 0.3));
-                    double bob = 0.5 + 0.5 * Math.cos((t - P2) * Math.PI * 2 / 0.75);
-                    ms.translate(0, (0.18 + 0.22 * bob) * k, 0.9 * k);
-                    ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) (-90 * k)));
-                } else {
-                    // вертолёт: руки вверх, раскрутка и взлёт
-                    double s = t - P3;
-                    double spin = 120 * s * s + 200 * s;
-                    double lift = Math.max(0, s - 0.6);
-                    lift = lift * lift * 0.9;
-                    if (gui) lift = Math.min(lift, 0.25);
-                    ms.translate(0, lift, 0);
-                    ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) spin));
-                }
+            case 0 -> bounce(ms, 0.06 * Math.abs(Math.sin(t * Math.PI * 2.5)) * w);
+            case 1 -> {
+                // на голове: тело переворачивается вокруг середины роста и крутится
+                double k = smooth(t / 0.4);
+                double spin = t < 0.4 ? 0 : (t - 0.4) * 540;
+                ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) spin));
+                ms.translate(0, 0.95 * k + 0.02, 0);
+                ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) (180 * k)));
+                ms.translate(0, -0.95 * k, 0);
             }
-            case 2 -> bounce(ms, 0.08 * Math.abs(Math.sin(time() * Math.PI * 2)) * w);
-            case 3 -> bounce(ms, 0.12 * Math.abs(Math.sin(time() * Math.PI * 2.4)) * w);
-            case 6 -> bounce(ms, 0.45 * Math.abs(Math.sin(time() * Math.PI * 1.4)) * w);
-            case 7 -> {
-                double b = t % 2.4;
-                double k = b < 0.5 ? smooth(b / 0.5) : b < 1.4 ? 1 : 1 - smooth((b - 1.4) / 0.5);
-                ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) (-38 * k * w)));
+            case 2 -> {
+                // отжимания: тело лежит лицом вниз и ходит вверх-вниз на руках
+                double k = smooth(t / 0.4);
+                double bob = 0.5 + 0.5 * Math.cos(t * Math.PI * 2 / 0.9);
+                ms.translate(0, (0.2 + 0.25 * bob) * k, 0);
+                ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) (-(90 - 8 * bob) * k)));
             }
+            case 3 -> {
+                // вертолёт: раскрутка и взлёт
+                double spin = 120 * t * t + 200 * t;
+                double lift = Math.max(0, t - 0.6);
+                lift = lift * lift * 0.9;
+                if (gui) lift = Math.min(lift, 0.25);
+                ms.translate(0, lift, 0);
+                ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) spin));
+            }
+            case 6 -> bounce(ms, 0.08 * Math.abs(Math.sin(t * Math.PI * 2)) * w);
+            case 7 -> bounce(ms, 0.12 * Math.abs(Math.sin(t * Math.PI * 2.4)) * w);
+            case 10 -> bounce(ms, 0.45 * Math.abs(Math.sin(t * Math.PI * 1.4)) * w);
+            case 11 -> ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) (-38 * bowK(t) * w)));
+            case 13 -> bounce(ms, -0.45 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.4)) * w);
+            case 15 -> bounce(ms, (-0.32 + 0.1 * Math.sin(t * Math.PI)) * w);
             default -> { }
         }
+    }
+
+    private static double bowK(double t) {
+        double b = t % 2.4;
+        return b < 0.5 ? smooth(b / 0.5) : b < 1.4 ? 1 : 1 - smooth((b - 1.4) / 0.5);
     }
 
     private static void bounce(MatrixStack ms, double dy) { ms.translate(0, dy, 0); }
@@ -203,51 +209,108 @@ public final class Emotes {
         float w = weight();
         switch (cur()) {
             case 0 -> sixSeven(t, w, head, body, ra, la, rl, ll);
-            case 1 -> dab(t, w, head, body, ra, la, rl, ll);
-            case 2 -> shuffle(t, w, head, body, ra, la, rl, ll);
-            case 3 -> loser(t, w, head, body, ra, la, rl, ll);
-            case 4 -> robot(t, w, head, body, ra, la, rl, ll);
-            case 5 -> wave(t, w, head, body, ra, la, rl, ll);
-            case 6 -> jacks(t, w, head, body, ra, la, rl, ll);
-            default -> bow(t, w, head, body, ra, la, rl, ll);
+            case 1 -> headspin(head, ra, la, rl, ll);
+            case 2 -> pushups(t, head, ra, la, rl, ll);
+            case 3 -> heli(t, head, ra, la, rl, ll);
+            case 4 -> floss(t, w, head, body, ra, la, rl, ll);
+            case 5 -> dab(t, w, head, body, ra, la, rl, ll);
+            case 6 -> shuffle(t, w, head, body, ra, la, rl, ll);
+            case 7 -> loser(t, w, head, body, ra, la, rl, ll);
+            case 8 -> robot(t, w, head, body, ra, la, rl, ll);
+            case 9 -> wave(t, w, head, body, ra, la, rl, ll);
+            case 10 -> jacks(t, w, head, body, ra, la, rl, ll);
+            case 11 -> bow(t, w, head, body, ra, la, rl, ll);
+            case 12 -> clap(t, w, head, ra, la);
+            case 13 -> squat(t, w, head, ra, la, rl, ll);
+            case 14 -> salute(t, w, head, ra, la);
+            default -> lotus(t, w, head, ra, la, rl, ll);
         }
     }
 
     private static void sixSeven(double t, float w, ModelPart head, ModelPart body, ModelPart ra, ModelPart la,
                                  ModelPart rl, ModelPart ll) {
-        if (t < P1) {
-            // ладони вперёд и по очереди вверх-вниз, как весы: «шесть - семь»
-            double s = Math.sin(t * Math.PI * 2.5);
-            set(ra, -1.25 + 0.45 * s, -0.15, 0.08, w);
-            set(la, -1.25 - 0.45 * s, 0.15, -0.08, w);
-            set(head, 0.1, 0.25 * s, 0.08 * s, w);
-            set(rl, 0, 0, 0.06, w);
-            set(ll, 0, 0, -0.06, w);
-        } else if (t < P2) {
-            // на голове: руки упираются в пол, ноги раскрыты буквой V
-            set(ra, -2.9, 0, 0.45, 1);
-            set(la, -2.9, 0, -0.45, 1);
-            set(rl, 0, 0, 0.55, 1);
-            set(ll, 0, 0, -0.55, 1);
-            set(head, 0, 0, 0, 1);
-        } else if (t < P3) {
-            // отжимания: руки упираются в землю, голова смотрит вперёд
-            double bob = 0.5 + 0.5 * Math.cos((t - P2) * Math.PI * 2 / 0.75);
-            set(ra, -1.57 + 0.25 * (1 - bob), 0, 0.12, 1);
-            set(la, -1.57 + 0.25 * (1 - bob), 0, -0.12, 1);
-            set(head, -0.6, 0, 0, 1);
-            set(rl, 0, 0, 0.04, 1);
-            set(ll, 0, 0, -0.04, 1);
-        } else {
-            // вертолёт: руки вверх лопастями, ноги свисают
-            double k = smooth((t - P3) / 0.4);
-            set(ra, -3.0, 0, 0.35, (float) k);
-            set(la, -3.0, 0, -0.35, (float) k);
-            set(head, -0.3, 0, 0, 1);
-            double dangle = Math.sin((t - P3) * 9) * 0.15;
-            set(rl, dangle, 0, 0.1, 1);
-            set(ll, -dangle, 0, -0.1, 1);
-        }
+        // ладони вперёд и по очереди вверх-вниз, как весы: «шесть - семь»
+        double s = Math.sin(t * Math.PI * 2.5);
+        set(ra, -1.25 + 0.45 * s, -0.15, 0.08, w);
+        set(la, -1.25 - 0.45 * s, 0.15, -0.08, w);
+        set(head, 0.1, 0.25 * s, 0.08 * s, w);
+        set(rl, 0, 0, 0.06, w);
+        set(ll, 0, 0, -0.06, w);
+    }
+
+    private static void headspin(ModelPart head, ModelPart ra, ModelPart la, ModelPart rl, ModelPart ll) {
+        // руки упираются в пол, ноги раскрыты буквой V
+        float w = weight();
+        set(ra, -2.9, 0, 0.45, w);
+        set(la, -2.9, 0, -0.45, w);
+        set(rl, 0, 0, 0.55, w);
+        set(ll, 0, 0, -0.55, w);
+        set(head, 0, 0, 0, w);
+    }
+
+    private static void pushups(double t, ModelPart head, ModelPart ra, ModelPart la, ModelPart rl, ModelPart ll) {
+        float w = weight();
+        double bob = 0.5 + 0.5 * Math.cos(t * Math.PI * 2 / 0.9);
+        set(ra, -1.57 + 0.3 * (1 - bob), 0, 0.15, w);
+        set(la, -1.57 + 0.3 * (1 - bob), 0, -0.15, w);
+        set(head, -0.7, 0, 0, w);
+        set(rl, 0, 0, 0.04, w);
+        set(ll, 0, 0, -0.04, w);
+    }
+
+    private static void heli(double t, ModelPart head, ModelPart ra, ModelPart la, ModelPart rl, ModelPart ll) {
+        // руки вверх лопастями, ноги свисают
+        float k = (float) smooth(t / 0.4);
+        set(ra, -3.0, 0, 0.35, k);
+        set(la, -3.0, 0, -0.35, k);
+        set(head, -0.3, 0, 0, k);
+        double dangle = Math.sin(t * 9) * 0.15;
+        set(rl, dangle, 0, 0.1, k);
+        set(ll, -dangle, 0, -0.1, k);
+    }
+
+    private static void floss(double t, float w, ModelPart head, ModelPart body, ModelPart ra, ModelPart la,
+                              ModelPart rl, ModelPart ll) {
+        // руки прямые, маятником вбок: то перед телом, то за спиной; бёдра навстречу
+        double s = Math.sin(t * Math.PI * 2.4);
+        boolean front = Math.cos(t * Math.PI * 2.4 / 2) > 0;
+        double pitch = front ? -0.35 : 0.35;
+        set(ra, pitch, 0, 0.5 * s, w);
+        set(la, -pitch, 0, 0.5 * s, w);
+        set(body, 0, 0, -0.08 * s, w);
+        set(rl, 0, 0, -0.12 * s, w);
+        set(ll, 0, 0, -0.12 * s, w);
+        set(head, 0, 0, 0.1 * s, w);
+    }
+
+    private static void clap(double t, float w, ModelPart head, ModelPart ra, ModelPart la) {
+        double k = 0.5 + 0.5 * Math.sin(t * Math.PI * 4);
+        set(ra, -2.8, 0, -0.35 + 0.5 * k, w);
+        set(la, -2.8, 0, 0.35 - 0.5 * k, w);
+        set(head, -0.25, 0, 0, w);
+    }
+
+    private static void squat(double t, float w, ModelPart head, ModelPart ra, ModelPart la, ModelPart rl, ModelPart ll) {
+        double k = 0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.4);
+        set(ra, -1.57, 0, 0.05, w);
+        set(la, -1.57, 0, -0.05, w);
+        set(rl, -1.2 * k, 0, 0.12 * k, w);
+        set(ll, -1.2 * k, 0, -0.12 * k, w);
+        set(head, 0, 0, 0, w);
+    }
+
+    private static void salute(double t, float w, ModelPart head, ModelPart ra, ModelPart la) {
+        set(ra, -2.3, -0.9, 0.2, w);
+        set(la, 0, 0, -0.05, w);
+        set(head, -0.05, 0, 0, w);
+    }
+
+    private static void lotus(double t, float w, ModelPart head, ModelPart ra, ModelPart la, ModelPart rl, ModelPart ll) {
+        set(rl, -1.45, 0.6, 0.15, w);
+        set(ll, -1.45, -0.6, -0.15, w);
+        set(ra, -0.5, 0, 0.55, w);
+        set(la, -0.5, 0, -0.55, w);
+        set(head, 0.05 * Math.sin(t), 0, 0, w);
     }
 
     private static void dab(double t, float w, ModelPart head, ModelPart body, ModelPart ra, ModelPart la,
@@ -331,8 +394,7 @@ public final class Emotes {
 
     private static void bow(double t, float w, ModelPart head, ModelPart body, ModelPart ra, ModelPart la,
                             ModelPart rl, ModelPart ll) {
-        double b = t % 2.4;
-        double k = b < 0.5 ? smooth(b / 0.5) : b < 1.4 ? 1 : 1 - smooth((b - 1.4) / 0.5);
+        double k = bowK(t);
         set(ra, -0.9 * k, -0.6 * k, -0.3 * k, w);
         set(la, 0.5 * k, 0, -0.15 * k, w);
         set(head, 0.3 * k, 0, 0, w);
