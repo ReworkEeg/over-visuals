@@ -108,7 +108,7 @@ public final class Modules {
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
             Setting.mode("hud", "Стиль HUD", "Quick", "Over"),
             Setting.mode("hudpanel", "Вид панелей HUD", "Обычный", "Liquid Glass", "Неон", "Минимал"),
-            Setting.mode("mcolor", "Цвет меню", "Фиолетовый", "Цвет акцента"),
+            Setting.mode("mcolor", "Цвет меню", "Чёрно-белый", "Свой (цвет акцента)", "Фиолетовый", "Синий", "Бирюзовый", "Зелёный", "Оранжевый", "Красный", "Розовый"),
             Setting.hue("hue", "Цвет акцента", 0), sat(0),
             Setting.button("editor", "Открыть редактор HUD", () -> net.minecraft.client.MinecraftClient.getInstance()
                     .setScreen(new dev.overvisuals.ui.HudEditor())),

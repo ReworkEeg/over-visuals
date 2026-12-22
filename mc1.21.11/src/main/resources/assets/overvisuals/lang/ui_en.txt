@@ -1,3 +1,11 @@
+Чёрно-белый|Black and white
+Свой (цвет акцента)|Custom (accent color)
+Синий|Blue
+Бирюзовый|Turquoise
+Зелёный|Green
+Оранжевый|Orange
+Красный|Red
+Розовый|Pink
 Поиск функций...|Search modules...
 Мир|World
 Движение|Movement

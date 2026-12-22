@@ -13,6 +13,23 @@ public final class Theme {
     /** Цвет акцента из настроек меню. */
     public static int accent() { return Modules.MENU.color(); }
 
+    private static final int[] MENU = {0xFFF1F1F4, 0, 0xFFA585F5, 0xFF5C9DFF, 0xFF43D6E0, 0xFF55D68A, 0xFFFFB44D, 0xFFFF6B6B, 0xFFFF7EB8};
+
+    /** Цвет меню и логотипа: чёрно-белый, цвет акцента или один из готовых. */
+    public static int menu() {
+        int i = Modules.MENU.i("mcolor");
+        return i == 1 ? accent() | 0xFF000000 : MENU[Math.max(0, Math.min(MENU.length - 1, i))];
+    }
+
+    /** Меню без цвета: чёрно-белое. */
+    public static boolean mono() {
+        int c = menu(), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 14;
+    }
+
+    /** Цвет логотипа: белое стекло, а при цветном меню - стекло того же цвета. */
+    public static int logo() { return mono() ? 0xFFFFFFFF : Draw.lerpColor(menu(), 0xFFFFFFFF, 0.12f) | 0xFF000000; }
+
     private static float glassAlpha() { return Modules.MENU.f("glass") / 100f; }
 
     /** Фон окна меню. */

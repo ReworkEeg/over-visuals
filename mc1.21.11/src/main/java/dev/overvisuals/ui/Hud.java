@@ -87,10 +87,12 @@ public final class Hud {
         });
     }
 
-    /** Логотип Over Visuals: стеклянный шестиугольник с OV, на мелких размерах - упрощённый. r - радиус шестиугольника. */
+    /** Логотип Over Visuals: стеклянный шестиугольник с OV, на мелких размерах - упрощённый. r - радиус шестиугольника.
+     *  Цвет берётся от меню, из color - только прозрачность. */
     static void logo(DrawContext ctx, float cx, float cy, float r, float s, int color) {
         float d = r * 2.12f, x = Math.round(cx - d / 2), y = Math.round(cy - d / 2);
-        Draw.image(ctx, logoTexture(d <= 26 ? 24 : d <= 52 ? 48 : d <= 110 ? 96 : 256), x, y, d, d, 0, (px, py) -> new float[]{(px - x) / d, (py - y) / d}, color);
+        Draw.image(ctx, logoTexture(d <= 26 ? 24 : d <= 52 ? 48 : d <= 110 ? 96 : 256), x, y, d, d, 0, (px, py) -> new float[]{(px - x) / d, (py - y) / d},
+                color & 0xFF000000 | Theme.logo() & 0xFFFFFF);
     }
 
     /** Сдвиг панелей, чтобы они не налезали друг на друга (плавно). */

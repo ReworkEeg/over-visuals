@@ -27,9 +27,14 @@ public class DeckGui extends Screen {
     /** Номер раздела «Избранное». */
     private static final int FAV = 6;
 
-    private static final int BG_TOP = 0xF41B1531, BG_MID = 0xF2171523, BG_BOT = 0xF0141719, TXT = 0xFFF4F2FA, LINE = 0x12FFFFFF;
+    private static final int TXT = 0xFFF4F4F7, LINE = 0x12FFFFFF;
+    /** Фон окна: почти чёрный, при цветном меню - с оттенком выбранного цвета. */
+    private static int BG_TOP = 0xF4121214, BG_BOT = 0xF00C0C0E;
+
+    /** Серый цвет c с долей k цвета меню; в чёрно-белом меню остаётся серым. */
+    private static int hue(int c, float k) { return Theme.mono() ? c : c & 0xFF000000 | Draw.lerpColor(c | 0xFF000000, acc(), k) & 0xFFFFFF; }
     /** Фон карточек: в стиле Liquid Glass - полупрозрачное стекло. */
-    private static int CARD = 0x6E0F0E17;
+    private static int CARD = 0x6E08080A;
 
     private static int cat = 1;
     private static String search = "";
@@ -88,8 +93,7 @@ public class DeckGui extends Screen {
     private static int mix(int a, int b, float t) { return Draw.lerpColor(a, b, Math.max(0, Math.min(1, t))); }
 
     private static int acc() {
-        if (Modules.MENU.i("mcolor") == 0) return 0xFFA585F5;
-        return Modules.MENU.f("sat") > 8 ? Theme.accent() | 0xFF000000 : 0xFFE9E9EE;
+        return Theme.menu();
     }
 
     /** Цвет текста на заливке акцентом: на светлом акценте - тёмный. */
@@ -268,7 +272,9 @@ public class DeckGui extends Screen {
         }
         boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
         boolean glass = Theme.glass();
-        CARD = glass ? 0x10FFFFFF : 0x6E0F0E17;
+        CARD = glass ? 0x10FFFFFF : hue(0x6E08080A, 0.05f);
+        BG_TOP = hue(0xF4121214, 0.13f);
+        BG_BOT = hue(0xF00C0C0E, 0.04f);
         float k = ease(shown);
         if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
@@ -347,13 +353,13 @@ public class DeckGui extends Screen {
         float a = animate("selA", target >= 0, 12);
         float sy = target >= 0 ? y + approach("selY", target - y, 18) : y + anim.getOrDefault("selY", 101f);
         if (a > 0.01f) { // выбранный раздел: заливка от левого края окна
-            rect(x + 0.6f, sy, SIDE - 15, ROW, 6, Draw.alpha(acc(), 0.34f * a));
+            rect(x + 0.6f, sy, SIDE - 15, ROW, 6, Draw.alpha(acc(), (Theme.mono() ? 0.13f : 0.34f) * a));
         }
         for (int i = 0; i < CATS.length; i++) sideRow(x, ry + i * STEP, "cat", i, CATS[i], ICONS[i], tabs && cat == i);
         // редактор HUD - отдельная кнопка
         float bx = x + 10, by = y + H - 118, bw = SIDE - 35, bh = 20;
         float hh = animate("edit", hit(bx, by, bw, bh));
-        rect(bx, by, bw, bh, 4, mix(0x66090A0C, 0x66302850, hh));
+        rect(bx, by, bw, bh, 4, mix(0x66050506, hue(0x66303034, 0.25f), hh));
         outline(bx, by, bw, bh, 4, 0.5f, Draw.alpha(0xFFFFFFFF, 0.04f + 0.08f * hh));
         String e = dev.overvisuals.core.Lang.en() ? "EDIT HUD" : "РЕДАКТОР HUD";
         textMid(7.6f, e, bx + (bw - fW(7.6f, e)) / 2f, by, bh, Draw.alpha(TXT, 0.8f + 0.2f * hh));
@@ -444,9 +450,9 @@ public class DeckGui extends Screen {
         float sf = animate("sfocus", searchFocus, 12);
         boolean sh = hit(sx, sy, sw0, 34);
         float shh = animate("sh", sh);
-        rect(sx, sy, sw0, 34, 7, mix(0x4A0F0E17, 0x5E14121F, Math.max(sf, shh * 0.6f)));
+        rect(sx, sy, sw0, 34, 7, mix(CARD, hue(0x7E101013, 0.08f), Math.max(sf, shh * 0.6f)));
         outline(sx, sy, sw0, 34, 7, 0.5f, mix(0x16FFFFFF, Draw.alpha(acc(), 0.6f), sf));
-        OverUi.icon(ctx, "search", (sx + 18) * u, (sy + 17) * u, 4.6f * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), 0xFF16132A);
+        OverUi.icon(ctx, "search", (sx + 18) * u, (sy + 17) * u, 4.6f * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), BG_TOP);
         String q = search.isEmpty() ? (searchFocus ? "" : "Поиск функций...") : fit(10, search, sw0 - 44);
         textMid(10, q, sx + 34, sy, 34, search.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
         if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0)
@@ -515,7 +521,7 @@ public class DeckGui extends Screen {
         // настройки меню
         float gx = fx + fs + 8, gs = 26, gy = fy + 2;
         float hh = animate("prof", hit(gx, gy, gs, gs)), a = animate("profA", menuOpen);
-        rect(gx, gy, gs, gs, 6, mix(mix(0x4A0F0E17, 0x5E2A2440, hh), Draw.alpha(acc(), 0.34f), a));
+        rect(gx, gy, gs, gs, 6, mix(mix(CARD, hue(0x7E2A2A2E, 0.2f), hh), Draw.alpha(acc(), Theme.mono() ? 0.16f : 0.34f), a));
         outline(gx, gy, gs, gs, 6, 0.5f, Draw.alpha(0xFFFFFFFF, 0.09f + 0.08f * hh));
         icon("gear", gx + gs / 2f, gy + gs / 2f, 6.4f, mix(Draw.alpha(TXT, 0.65f + 0.35f * hh), TXT, a));
         if (hit(gx, gy, gs, gs)) tip = dev.overvisuals.core.Lang.t("Настройки меню");
@@ -587,9 +593,9 @@ public class DeckGui extends Screen {
 
     /** Переключатель-капсула. */
     private void knob(float x, float y, float w, float h, float on) {
-        rect(x, y, w, h, h / 2f, mix(0xFF45424F, acc(), on));
+        rect(x, y, w, h, h / 2f, mix(0xFF3C3C41, acc(), on));
         float r = h / 2f - 2.2f;
-        Draw.circle(ctx, (x + h / 2f + (w - h) * on) * u, (y + h / 2f) * u, r * u, mix(0xFFA9A6B4, 0xFFFFFFFF, on));
+        Draw.circle(ctx, (x + h / 2f + (w - h) * on) * u, (y + h / 2f) * u, r * u, mix(0xFFA6A6AC, onAcc(), on));
     }
 
     private void tile(Module m, float x, float y, float w, float th, boolean live) {
@@ -597,7 +603,7 @@ public class DeckGui extends Screen {
         boolean hv = live && hit(x, y, w, TH);
         float hh = animate("ch" + m.id, hv), on = animate("on" + m.id, m.enabled, 12);
         float exk = anim.getOrDefault("ex" + m.id, 0f);
-        rect(x, y, w, th, 6, mix(CARD, 0x78201B33, Math.max(hh * 0.7f, exk * 0.5f)));
+        rect(x, y, w, th, 6, mix(CARD, hue(0x7E1E1E22, 0.12f), Math.max(hh * 0.7f, exk * 0.5f)));
         outline(x, y, w, th, 6, 0.6f, mix(Draw.alpha(0xFFFFFFFF, 0.075f), Draw.alpha(acc(), 0.45f), Math.max(hh * 0.6f, exk * 0.6f)));
         Long f = flash.get(m);
         if (f != null) {
@@ -781,6 +787,7 @@ public class DeckGui extends Screen {
 
     private void setColor(Module m, Setting st, int rgb) {
         st.rgb = rgb & 0xFFFFFF;
+        if (m == Modules.MENU) m.get("mcolor").value = 1; // выбрали свой цвет - меню сразу его берёт
         float[] c = java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
         if (c[1] > 0.02f && c[2] > 0.02f) st.set(c[0] * 360);
         if (st.rgbDef < 0) for (Setting o : m.settings) if (o.id.equals("sat")) o.set(c[1] * 100);

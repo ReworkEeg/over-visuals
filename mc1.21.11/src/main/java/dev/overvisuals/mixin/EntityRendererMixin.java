@@ -42,7 +42,7 @@ public class EntityRendererMixin {
         }
         if (state.displayName == null || !Modules.SELF_NAMETAG.on("logo")) return;
         if (self || OvUsers.has(player)) {
-            state.displayName = Text.empty().append(LOGO).append(" ").append(state.displayName);
+            state.displayName = Text.empty().append(LOGO.copy().withColor(dev.overvisuals.ui.Theme.logo() & 0xFFFFFF)).append(" ").append(state.displayName);
         }
     }
 }
