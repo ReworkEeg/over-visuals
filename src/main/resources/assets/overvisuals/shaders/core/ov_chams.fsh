@@ -56,6 +56,14 @@ void main() {
     float wave = 0.5 + 0.5 * sin(uv.y * 7.0 + uv.x * 3.0 - TIME * 1.6);
     vec3 A = First.rgb, B = Second.rgb, col;
     float alpha = POWER;
+    if (EFFECT > 4.5) {                                                 // серебро: матовый металл с крупными мягкими переливами
+        vec2 q = (uv - 0.5) * vec2(Screen.x / Screen.y, 1.0);
+        float s = sin(q.x * 4.6 + 1.5 * sin(q.y * 3.1 + TIME * 0.35) + n.x * 1.3 + TIME * 0.22)
+                + 0.75 * sin(q.y * 5.4 - q.x * 2.2 + n.y * 1.5 - TIME * 0.30);
+        float g = mix(0.30, 0.90, smoothstep(-1.25, 1.45, s)) * (0.80 + 0.26 * light) + edge * RIM * 0.10;
+        fragColor = vec4(vec3(clamp(g, 0.0, 1.0)), min(1.0, POWER * 1.18));
+        return;
+    }
     if (EFFECT < 0.5) col = A * light;                                  // заливка
     else if (EFFECT < 1.5) col = mix(A, B, smoothstep(0.1, 0.9, wave)) * light; // градиент
     else if (EFFECT < 2.5) {                                            // неон: тёмное тело, светящиеся грани

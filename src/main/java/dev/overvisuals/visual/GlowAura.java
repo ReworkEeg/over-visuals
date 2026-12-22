@@ -244,7 +244,7 @@ public final class GlowAura {
             dev.overvisuals.ui.Proj.begin(mc);
             float[] v = {(a >> 16 & 255) / 255f, (a >> 8 & 255) / 255f, (a & 255) / 255f, dev.overvisuals.ui.Proj.m00(),
                     (b >> 16 & 255) / 255f, (b >> 8 & 255) / 255f, (b & 255) / 255f, dev.overvisuals.ui.Proj.m11(),
-                    m.i("mode"), m.f("power") / 100f, m.f("rim") / 100f, (System.nanoTime() - START) / 1e9f % 3600f * m.f("speed") / 100f,
+                    m.i("view") == 0 ? 5 : m.i("view") - 1, m.f("power") / 100f, m.f("rim") / 100f, (System.nanoTime() - START) / 1e9f % 3600f * m.f("speed") / 100f,
                     mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight(), PostParams.far(mc), world ? 1 : 0};
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);

@@ -116,12 +116,12 @@ public final class Modules {
             Setting.button("pretty", "Пресет: Красивый", () -> dev.overvisuals.core.Presets.apply(1)),
             Setting.button("fps", "Пресет: Максимум FPS", () -> dev.overvisuals.core.Presets.apply(2)),
             Setting.toggle("pause", "Меню паузы Over", true),
-            Setting.slider("bg", "Фон главного меню", 4, 0, 5, 1).hide(),
+            Setting.slider("back", "Фон главного меню", 6, 0, 6, 1).hide(),
             Setting.text("favs", "Избранное", "").hide(),
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0", "Птицы"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
@@ -205,7 +205,7 @@ public final class Modules {
             Setting.hue("hue", "Цвет", 190), sat(60),
             Setting.slider("life", "Длительность, сек", 1.5, 0.3, 6, 0.1),
             Setting.slider("alpha", "Непрозрачность, %", 50, 10, 100, 5),
-            Setting.toggle("gtint", "Свой цвет", false).when(() -> Modules.TRAILS.i("mode") == 5),
+            Setting.toggle("gtint", "Свой цвет", false).when(() -> Modules.TRAILS.i("mode") == 5 || Modules.TRAILS.i("mode") == 1),
             Setting.slider("interval", "Копия раз в, мс", 250, 50, 1000, 50).when(() -> Modules.TRAILS.i("mode") == 1));
 
     public static final Module PARTICLES = new Module("particles", "Particles", false,
@@ -479,14 +479,14 @@ public final class Modules {
             Setting.slider("speed", "Скорость, %", 100, 0, 300, 10));
 
     public static final Module CHAMS = new Module("chams", "Chams", false,
-            Setting.mode("mode", "Вид", "Заливка", "Градиент", "Неон", "Металл", "Голограмма"),
+            Setting.mode("view", "Вид", "Серебро", "Заливка", "Градиент", "Неон", "Металл", "Голограмма"),
             Setting.toggle("hand", "Рука и предмет от первого лица", true),
             Setting.toggle("body", "Всё тело от третьего лица", true),
-            Setting.hue("hue", "Цвет", 255), sat(70),
-            Setting.color("second", "Второй цвет", 0x35E0FF),
+            Setting.hue("hue", "Цвет", 255).when(() -> Modules.CHAMS.i("view") > 0), sat(70),
+            Setting.color("second", "Второй цвет", 0x35E0FF).when(() -> Modules.CHAMS.i("view") > 0),
             Setting.slider("power", "Плотность, %", 85, 20, 100, 5),
             Setting.slider("rim", "Светлая кромка, %", 70, 0, 100, 5),
-            Setting.slider("speed", "Скорость переливов, %", 100, 0, 300, 10).when(() -> Modules.CHAMS.i("mode") > 0));
+            Setting.slider("speed", "Скорость переливов, %", 100, 0, 300, 10).when(() -> Modules.CHAMS.i("view") != 1));
 
     public static final Module CROSSHAIR = new Module("customcrosshair", "Custom Crosshair", false,
             Setting.mode("shape", "Форма", "Крест", "Без верхней линии", "Точка", "Круг", "Уголки", "Икс", "Шеврон"),

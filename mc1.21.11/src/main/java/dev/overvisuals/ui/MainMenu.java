@@ -133,14 +133,14 @@ public class MainMenu extends Screen {
 
         float base = Draw.fade;
         // фон - шейдер звёздного неба, камера медленно плывёт
-        dev.overvisuals.visual.SkyShader.menu(bgStyle(), accent());
+        dev.overvisuals.visual.SkyShader.menu(bgStyle(), bgColor());
         Draw.begin(ctx);
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(pw / 2, ph / 2);
         ctx.getMatrices().scale(zoom, zoom);
         ctx.getMatrices().translate(-pw / 2, -ph / 2);
         Backgrounds.draw(ctx, pw, ph);
-        Draw.gradient(ctx, -20, -20, pw + 40, ph + 40, 0, 0x7A0E0E10, 0xC80E0E10);
+        Draw.gradient(ctx, -20, -20, pw + 40, ph + 40, 0, bgStyle() == 6 ? 0x14000000 : 0x7A0E0E10, bgStyle() == 6 ? 0x50000000 : 0xC80E0E10);
         ctx.getMatrices().popMatrix();
 
         // экран блокировки
@@ -253,15 +253,18 @@ public class MainMenu extends Screen {
         OverUi.chip(ctx, pw - 16 * s - cw, ph - 32 * s, s, "clock", time, OverUi.BTN, OverUi.SOFT);
     }
 
-    private static final String[] BG_NAMES = {"Потоки", "Каустика", "Облака", "Матрица", "Звёзды", "Тьма"};
+    private static final String[] BG_NAMES = {"Потоки", "Каустика", "Облака", "Матрица", "Звёзды", "Тьма", "Жидкость"};
 
     /** Небо главного меню как фон любого экрана вне мира (настройки, выбор мира и т.д.). */
     public static void sky(DrawContext ctx, int w, int h) {
-        dev.overvisuals.visual.SkyShader.menu(bgStyle(), OverUi.accent());
+        dev.overvisuals.visual.SkyShader.menu(bgStyle(), bgColor());
         ctx.fill(0, 0, w, h, 0x38000000);
     }
 
-    private static int bgStyle() { return Math.max(0, Math.min(5, (int) Modules.MENU.f("bg"))); }
+    /** Жидкость фиолетовая, а при цветном меню - его цвета; остальные фоны берут цвет акцента. */
+    private static int bgColor() { return bgStyle() < 6 ? OverUi.accent() : Theme.mono() ? 0xFF6B59F5 : Theme.menu(); }
+
+    private static int bgStyle() { return Math.max(0, Math.min(6, (int) Modules.MENU.f("back"))); }
 
     private static Identifier skinOf(String name) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -362,7 +365,7 @@ public class MainMenu extends Screen {
             return true;
         }
         if (button == 0 && inside(corner(0))) {
-            Modules.MENU.get("bg").set((bgStyle() + 1) % 6);
+            Modules.MENU.get("back").set((bgStyle() + 1) % 7);
             Config.save();
             return true;
         }

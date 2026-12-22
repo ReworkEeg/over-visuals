@@ -34,7 +34,7 @@ public final class WorldVisuals {
 
     private record Step(Vec3d pos, float height, float yaw, float swing, long time, boolean left) {}
 
-    private record Snapshot(Vec3d pos, List<ModelCapture.Part> parts, long time) {}
+    private record Snapshot(Vec3d pos, Echo.Shape shape, long time) {}
 
     private static WorldRenderContext current;
 
@@ -124,7 +124,7 @@ public final class WorldVisuals {
                 * Math.min(1f, player.limbAnimator.getSpeed());
         Step step = new Step(pos, player.getHeight(), yaw, swing, now, leftFoot);
         int mode = Modules.TRAILS.i("mode");
-        if (mode == 0 || mode == 3 || mode == 4 || mode == 5) {
+        if (mode == 0 || mode == 1 || mode == 3 || mode == 4 || mode == 5) {
             RIBBON.addLast(step);
             if (mode == 4) spawnDrop(now);
             if (mode == 5) spawnVapour(player, now);
@@ -287,6 +287,7 @@ public final class WorldVisuals {
                 EspModes.crystals2(base, h, r, time, size, color, t.hurtTime);
                 Mesh.soft = false;
             }
+            case 12 -> Dove.flock(base, h, r, time, size, color, t.hurtTime); // птицы
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;
@@ -402,18 +403,38 @@ public final class WorldVisuals {
         long now = System.currentTimeMillis();
         Snapshot last = MODELS.peekLast();
         boolean due = last == null || now - last.time >= Modules.TRAILS.i("interval")
-                && last.pos.distanceTo(me) > 0.1;
+                && last.pos.distanceTo(me) > 0.45;
         if (due) {
-            MODELS.addLast(new Snapshot(me, ModelCapture.capture(mc.player, delta), now));
+            MODELS.addLast(new Snapshot(me, Echo.build(ModelCapture.capture(mc.player, delta)), now));
             if (MODELS.size() > 60) MODELS.removeFirst();
         }
+        if (!Modules.TRAILS.on("gtint")) color = 0xFFFF3D85; // розовый, как стекло на свету
+        double near = firstPerson ? 1.4 : 0.6;
         for (Snapshot s : MODELS) {
-            if (s.pos.distanceTo(me) < (firstPerson ? 1.4 : 0.6)) continue;
-            float f = alpha * Math.max(0, 1 - (now - s.time) / life);
-            if (f < 0.1f) continue;
-            ModelCapture.draw(current.matrixStack(), current.consumers(), s.parts, s.pos,
-                    Mesh.alpha(color, f), ModelCapture.plainOverlay());
+            if (s.pos.distanceTo(me) < near) continue;
+            float f = 1 - (now - s.time) / life;
+            if (f <= 0.02f) continue;
+            f = alpha * 1.6f * Math.min(1, f * 1.7f);
+            Echo.draw(s.shape, s.pos, color, Math.min(1, f));
+            if (f > 0.1f && !s.shape.items().isEmpty())
+                ModelCapture.draw(current.matrixStack(), current.consumers(), s.shape.items(), s.pos,
+                        Mesh.alpha(0xFFFFFF, Math.min(1, f)), ModelCapture.whiteOverlay());
         }
+        // ленты по следу ног
+        Step prev = null;
+        for (Step s : RIBBON) {
+            if (prev != null && prev.pos.squaredDistanceTo(s.pos) > 1e-5 && prev.pos.squaredDistanceTo(s.pos) < 16 && s.pos.distanceTo(me) > near) {
+                float ka = alpha * 1.6f * Math.max(0, 1 - (now - prev.time) / life), kb = alpha * 1.6f * Math.max(0, 1 - (now - s.time) / life);
+                for (int side = -1; side <= 1; side += 2) Echo.band(leg(prev, side), leg(s, side), color, Math.min(1, ka), Math.min(1, kb));
+            }
+            prev = s;
+        }
+    }
+
+    /** Точка ноги на следе: качается вместе с шагом. */
+    private static Vec3d leg(Step s, int side) {
+        double yaw = Math.toRadians(s.yaw), k = s.swing * side;
+        return s.pos.add(Math.cos(yaw) * 0.13 * side - Math.sin(yaw) * 0.3 * k, s.height * 0.27 + 0.17 * k, Math.sin(yaw) * 0.13 * side + Math.cos(yaw) * 0.3 * k);
     }
 
     private static void ambient(float dt) {

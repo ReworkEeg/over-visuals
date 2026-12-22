@@ -1,3 +1,6 @@
+Птицы|Birds
+Серебро|Silver
+Жидкость|Liquid
 Чёрно-белый|Black and white
 Свой (цвет акцента)|Custom (accent color)
 Синий|Blue

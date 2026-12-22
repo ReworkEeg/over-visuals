@@ -157,6 +157,33 @@ vec3 darkness(vec3 d, float t, float sc) {
     return c + vec3(0.004, 0.004, 0.008);
 }
 
+// Жидкий шёлк: широкая глянцевая волна с внутренними потоками на чёрном фоне.
+vec3 liquid(vec2 p, float t) {
+    float bend = 0.40 * cos(p.x * 1.45 + 0.35 + t * 0.10) + 0.13 * sin(p.x * 1.1 - t * 0.13) - 0.10;
+    float width = 0.52 + 0.13 * sin(p.x * 1.3 + 1.0 + t * 0.17) + 0.05 * sin(p.x * 2.9 - t * 0.21);
+    float v = (p.y + bend) / width; // -1..1 поперёк волны
+    // потоки внутри: координаты несколько раз закручиваются сами собой
+    vec2 q = vec2(p.x * 1.15 + t * 0.05, v * 1.05);
+    for (int i = 1; i < 5; i++) {
+        float k = float(i);
+        q.x += 0.42 / k * sin(k * 1.55 * q.y + t * 0.16 + k * 1.7);
+        q.y += 0.34 / k * sin(k * 1.35 * q.x - t * 0.13 + k * 2.3);
+    }
+    float a = 0.5 + 0.5 * sin(q.y * 5.2 + q.x * 0.7);
+    float b = 0.5 + 0.5 * sin(q.y * 9.5 - q.x * 1.3 + 1.4);
+    float light = smoothstep(0.38, 1.0, a) * (0.62 + 0.38 * b);
+    float groove = smoothstep(0.0, 0.11, a) * (0.60 + 0.40 * smoothstep(0.0, 0.16, b)) * (0.88 + 0.12 * sin(q.y * 21.0 + q.x * 2.0));
+    vec3 deep = Tint * Tint * 0.62 + Tint * 0.10, pale = mix(Tint, vec3(0.86, 0.85, 0.93), 0.78);
+    vec3 c = mix(deep, Tint * 0.86, smoothstep(0.1, 0.65, a));
+    c = mix(c, pale, light) * groove;
+    // ровная цветная кромка и мягкий край
+    float e = abs(v);
+    c = mix(c, mix(Tint * 0.85, pale, 0.25), smoothstep(0.74, 0.90, e) * 0.85);
+    float mask = 1.0 - smoothstep(0.93, 1.05, e);
+    vec3 back = vec3(0.004, 0.004, 0.008) + Tint * 0.075 * exp(-max(0.0, e - 1.0) * 3.2);
+    return mix(back, c, mask);
+}
+
 void main() {
     vec2 ndc = texCoord0 * 2.0 - 1.0;
     vec3 d = normalize(CamF + CamR * (ndc.x * Lens.x) + CamU * (ndc.y * Lens.y));
@@ -169,6 +196,10 @@ void main() {
     else if (m == 3) c = matrix(d, Time, sc);
     else if (m == 4) c = stars(d, Time, sc);
     else c = darkness(d, Time, sc);
+    if (m == 6) { // фон меню, а не купол: без камеры и тонирования
+        fragColor = vec4(liquid(ndc * vec2(Lens.x / Lens.y, 1.0), Time), 1.0);
+        return;
+    }
     c *= Params.y;
     // мягкое тонирование, чтобы яркие гребни не выгорали в белое пятно
     c = c / (1.0 + max(c.r, max(c.g, c.b)) * 0.35);
