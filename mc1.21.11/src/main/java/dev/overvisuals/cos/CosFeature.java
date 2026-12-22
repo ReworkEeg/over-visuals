@@ -15,6 +15,7 @@ public class CosFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerE
 
     @Override
     public void render(MatrixStack ms, net.minecraft.client.render.command.OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
+        dev.overvisuals.visual.HatSpot.record(ms, state, getContextModel());
         try {
             dev.overvisuals.compat.Deferred vcp = new dev.overvisuals.compat.Deferred();
             Cos.renderPlayer(Cos.copy(ms), vcp, light, state, getContextModel());

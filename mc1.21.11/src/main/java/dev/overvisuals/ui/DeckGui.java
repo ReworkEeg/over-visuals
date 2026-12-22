@@ -18,8 +18,8 @@ import java.util.Map;
 /**
  * Основное меню «Deck» - три панели, как в настольных приложениях.
  * Слева: логотип, поиск, разделы со счётчиками, инструменты и профиль (настройки меню).
- * Справа: функции плитками со скруглёнными углами и галочкой. ЛКМ - раскрыть параметры под плиткой,
- * ПКМ - вкл/выкл, СКМ - клавиша.
+ * Справа: функции плитками со скруглёнными углами и галочкой. ЛКМ - вкл/выкл,
+ * ПКМ - параметры под плиткой, СКМ - клавиша.
  */
 public class DeckGui extends Screen {
     private static final float W = 780, H = 470, SIDE = 184, HEAD = 58, ROWH = 40, ROW = 26;
@@ -596,7 +596,6 @@ public class DeckGui extends Screen {
         float exk = anim.getOrDefault("ex" + m.id, 0f);
         rect(x, y, w, th, 10, mix(CARD, mix(CARD, 0xFF1C1C23, 0.6f), Math.max(hh * 0.7f, exk * 0.5f)));
         outline(x, y, w, th, 10, 0.5f, Draw.alpha(0xFFFFFFFF, 0.06f + 0.05f * hh + 0.04f * exk));
-        if (m != Modules.MENU && on > 0.01f) rect(x + 1, y + 9, 2, TH - 18, 1, Draw.alpha(acc(), on));
         Long f = flash.get(m);
         if (f != null) {
             float t = (System.currentTimeMillis() - f) / 450f;
@@ -908,11 +907,14 @@ public class DeckGui extends Screen {
             }
             case "card" -> {
                 Module m = (Module) h[5];
-                if (button == 0) {
-                    if (m == Modules.MENU) menuOpen = !menuOpen;
-                    else if (!open.remove(m)) open.add(m);
+                if (m == Modules.MENU) {
+                    menuOpen = !menuOpen;
                     OverUi.sound(1.25f, 0.22f);
-                } else if (button == 1 && m != Modules.MENU) toggle(m);
+                } else if (button == 0) toggle(m);
+                else if (button == 1) {
+                    if (!open.remove(m)) open.add(m);
+                    OverUi.sound(1.25f, 0.22f);
+                }
                 else if (button == 2) {
                     bindModule = m;
                     OverUi.sound(1.5f, 0.3f);

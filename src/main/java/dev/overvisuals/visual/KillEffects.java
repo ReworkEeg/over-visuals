@@ -93,6 +93,9 @@ public final class KillEffects {
     private static final Random RND = new Random();
 
     public static boolean isHidden(Entity e) {
+        if (HIDDEN.isEmpty()) return false;
+        Entity owner = ServerModels.owner(e); // части серверной модели исчезают вместе с мобом
+        if (owner != null) e = owner;
         Long until = HIDDEN.get(e);
         if (until == null) return false;
         if (System.currentTimeMillis() < until) return true;
@@ -145,6 +148,13 @@ public final class KillEffects {
         }
     }
 
+    private static final Map<LivingEntity, List<ModelCapture.Part>> REMEMBERED = new java.util.WeakHashMap<>();
+
+    /** Запоминает серверную модель при ударе. */
+    public static void remember(LivingEntity v) {
+        if (Modules.KILL_EFFECT.enabled && ServerModels.custom(v)) REMEMBERED.put(v, capture(v));
+    }
+
     /** Геометрия жертвы в живой позе на момент убийства. */
     private static List<ModelCapture.Part> capture(LivingEntity v) {
         int deathTime = v.deathTime, hurtTime = v.hurtTime;
@@ -153,7 +163,9 @@ public final class KillEffects {
         v.hurtTime = 0;
         if (pose == EntityPose.DYING) v.setPose(EntityPose.STANDING);
         try {
-            return ModelCapture.capture(v, 1f);
+            List<ModelCapture.Part> parts = ModelCapture.capture(v, 1f);
+            // сервер мог убрать части модели раньше, чем пришла смерть - берём вид на момент удара
+            return parts.isEmpty() && REMEMBERED.containsKey(v) ? REMEMBERED.get(v) : parts;
         } catch (Throwable t) {
             return List.of();
         } finally {

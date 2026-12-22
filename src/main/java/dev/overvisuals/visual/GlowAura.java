@@ -253,11 +253,13 @@ public final class GlowAura {
             capturing = true;
             begin();
             var cam = mc.gameRenderer.getCamera().getPos();
-            var pos = t.getLerpedPos(delta);
             var disp = mc.getEntityRenderDispatcher();
             disp.setRenderShadows(false); // тень под ногами не должна попадать в силуэт ауры
-            disp.render(t, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, delta,
-                    new net.minecraft.client.util.math.MatrixStack(), imm, disp.getLight(t, delta));
+            for (var e : ServerModels.withParts(t)) {
+                var pos = e.getLerpedPos(delta);
+                disp.render(e, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, delta,
+                        new net.minecraft.client.util.math.MatrixStack(), imm, disp.getLight(e, delta));
+            }
             imm.draw();
         } catch (Throwable e) {
             broken = true;

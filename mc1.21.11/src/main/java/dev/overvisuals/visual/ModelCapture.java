@@ -95,29 +95,97 @@ public final class ModelCapture {
     }
 
     /**
-     * В 1.21.11 сущности рисуются через очередь команд, поэтому снимаем геометрию прямо с модели:
-     * состояние рендера -> позы частей -> вершины модели. Броня и предметы в руках не попадают.
+     * В 1.21.11 сущности рисуются через очередь команд. Вместо настоящей очереди подставляем свою, которая
+     * сразу превращает команды в вершины: снимается всё, что видно на экране - тело, броня, предметы,
+     * персонажи из гардероба, модели других модов и серверные модели из предметов.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static List<Part> capture(Entity entity, float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
+        var manager = mc.getEntityRenderDispatcher();
+        var camera = mc.gameRenderer.getCamera();
+        var cam = new net.minecraft.client.render.state.CameraRenderState();
+        cam.initialized = true;
+        cam.pos = camera.getCameraPos();
+        cam.orientation = new org.joml.Quaternionf(camera.getRotation());
+        CaptureQueue queue = new CaptureQueue();
+        Vec3d base = entity.getLerpedPos(tickDelta);
+        for (Entity e : ServerModels.withParts(entity)) {
+            var state = manager.getAndUpdateRenderState(e, tickDelta);
+            state.shadowPieces.clear();
+            state.displayName = null;
+            state.light = 0xF000F0;
+            Vec3d d = e.getLerpedPos(tickDelta).subtract(base);
+            manager.render(state, cam, d.x, d.y, d.z, new MatrixStack(), queue);
+        }
         List<Part> parts = new ArrayList<>();
-        if (!(mc.getEntityRenderDispatcher().getRenderer(entity) instanceof net.minecraft.client.render.entity.LivingEntityRenderer lr)) return parts;
-        Object st = ((net.minecraft.client.render.entity.EntityRenderer) lr).getAndUpdateRenderState(entity, tickDelta);
-        if (!(st instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState ls)) return parts;
-        net.minecraft.client.render.entity.model.EntityModel model = lr.getModel();
-        model.setAngles(ls);
-        Identifier tex = lr.getTexture(ls);
-        MatrixStack ms = new MatrixStack();
-        ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(180f - ls.bodyYaw));
-        ms.scale(ls.baseScale, ls.baseScale, ls.baseScale);
-        ms.scale(-1f, -1f, 1f);
-        ms.translate(0f, -1.501f, 0f);
-        Collector c = new Collector();
-        model.getRootPart().render(ms, c, 0xF000F0, OverlayTexture.DEFAULT_UV);
-        c.finish();
-        parts.add(new Part(net.minecraft.client.render.RenderLayers.entityCutoutNoCull(tex), c.quads));
+        queue.layers.forEach((layer, c) -> {
+            c.finish();
+            if (!c.quads.isEmpty()) parts.add(new Part(layer, c.quads));
+        });
         return parts;
+    }
+
+    /** Очередь-приёмник: только слои моделей и предметов, без теней, ников, огня и линий. */
+    private static final class CaptureQueue implements net.minecraft.client.render.command.OrderedRenderCommandQueue {
+        final Map<RenderLayer, Collector> layers = new LinkedHashMap<>();
+
+        private VertexConsumer sink(RenderLayer layer) {
+            boolean model = layer.getDrawMode() == com.mojang.blaze3d.vertex.VertexFormat.DrawMode.QUADS
+                    && layer.getVertexFormat() == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL && !layer.isOutline();
+            return model ? layers.computeIfAbsent(layer, k -> new Collector()) : new Collector();
+        }
+
+        private VertexConsumer sink(RenderLayer layer, net.minecraft.client.texture.Sprite sprite) {
+            VertexConsumer vc = sink(layer);
+            return sprite == null ? vc : sprite.getTextureSpecificVertexConsumer(vc);
+        }
+
+        @Override public net.minecraft.client.render.command.RenderCommandQueue getBatchingQueue(int order) { return this; }
+
+        @Override
+        public <S> void submitModel(net.minecraft.client.model.Model<? super S> model, S state, MatrixStack ms, RenderLayer layer, int light, int overlay,
+                                    int color, net.minecraft.client.texture.Sprite sprite, int outline,
+                                    net.minecraft.client.render.command.ModelCommandRenderer.CrumblingOverlayCommand crumbling) {
+            model.setAngles(state);
+            model.render(ms, sink(layer, sprite), light, overlay, color);
+        }
+
+        @Override
+        public void submitModelPart(net.minecraft.client.model.ModelPart part, MatrixStack ms, RenderLayer layer, int light, int overlay,
+                                    net.minecraft.client.texture.Sprite sprite, boolean sheeted, boolean glint, int color,
+                                    net.minecraft.client.render.command.ModelCommandRenderer.CrumblingOverlayCommand crumbling, int outline) {
+            part.render(ms, sink(layer, sprite), light, overlay, color);
+        }
+
+        @Override
+        public void submitItem(MatrixStack ms, net.minecraft.item.ItemDisplayContext ctx, int light, int overlay, int outline, int[] tints,
+                               List<net.minecraft.client.render.model.BakedQuad> quads, RenderLayer layer,
+                               net.minecraft.client.render.item.ItemRenderState.Glint glint) {
+            VertexConsumer vc = sink(layer);
+            for (var q : quads) vc.quad(ms.peek(), q, 1f, 1f, 1f, 1f, light, overlay);
+        }
+
+        @Override
+        public void submitCustom(MatrixStack ms, RenderLayer layer, net.minecraft.client.render.command.OrderedRenderCommandQueue.Custom custom) {
+            custom.render(ms.peek(), sink(layer));
+        }
+
+        @Override
+        public void submitBlock(MatrixStack ms, net.minecraft.block.BlockState state, int light, int overlay, int outline) {
+            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, ms, this::sink, light, overlay);
+        }
+
+        @Override public void submitCustom(net.minecraft.client.render.command.OrderedRenderCommandQueue.LayeredCustom custom) { }
+        @Override public void submitShadowPieces(MatrixStack ms, float r, List<net.minecraft.client.render.entity.state.EntityRenderState.ShadowPiece> p) { }
+        @Override public void submitLabel(MatrixStack ms, Vec3d pos, int y, net.minecraft.text.Text t, boolean seeThrough, int light, double dist,
+                                          net.minecraft.client.render.state.CameraRenderState cam) { }
+        @Override public void submitText(MatrixStack ms, float x, float y, net.minecraft.text.OrderedText t, boolean shadow,
+                                         net.minecraft.client.font.TextRenderer.TextLayerType type, int light, int color, int bg, int outline) { }
+        @Override public void submitFire(MatrixStack ms, net.minecraft.client.render.entity.state.EntityRenderState st, org.joml.Quaternionf q) { }
+        @Override public void submitLeash(MatrixStack ms, net.minecraft.client.render.entity.state.EntityRenderState.LeashData d) { }
+        @Override public void submitMovingBlock(MatrixStack ms, net.minecraft.client.render.block.MovingBlockRenderState st) { }
+        @Override public void submitBlockStateModel(MatrixStack ms, RenderLayer layer, net.minecraft.client.render.model.BlockStateModel model,
+                                                    float r, float g, float b, int light, int overlay, int outline) { }
     }
 
     public static int plainOverlay() { return OverlayTexture.DEFAULT_UV; }

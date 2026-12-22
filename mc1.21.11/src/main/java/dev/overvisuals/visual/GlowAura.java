@@ -260,16 +260,18 @@ public final class GlowAura {
             begin();
             var camera = mc.gameRenderer.getCamera();
             var cam = camera.getCameraPos();
-            var pos = t.getLerpedPos(delta);
-            var mgr = mc.getEntityRenderDispatcher();
-            var state = mgr.getAndUpdateRenderState(t, delta);
-            state.shadowPieces.clear(); // тень под ногами не должна попадать в силуэт ауры
-            state.displayName = null;
             var camState = new net.minecraft.client.render.state.CameraRenderState();
             camState.initialized = true;
             camState.pos = cam;
             camState.orientation = new org.joml.Quaternionf(camera.getRotation());
-            mgr.render(state, camState, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, new net.minecraft.client.util.math.MatrixStack(), mc.gameRenderer.getEntityRenderCommandQueue());
+            var mgr = mc.getEntityRenderDispatcher();
+            for (var e : ServerModels.withParts(t)) {
+                var pos = e.getLerpedPos(delta);
+                var state = mgr.getAndUpdateRenderState(e, delta);
+                state.shadowPieces.clear(); // тень под ногами не должна попадать в силуэт ауры
+                state.displayName = null;
+                mgr.render(state, camState, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, new net.minecraft.client.util.math.MatrixStack(), mc.gameRenderer.getEntityRenderCommandQueue());
+            }
             dispatcher.render();
             imm.draw();
         } catch (Throwable e) {

@@ -611,6 +611,14 @@ public final class Cos {
         }
     }
 
+    /** Высота макушки над шеей в пикселях: у персонажей - с учётом их шлемов и причёсок. */
+    public static double headTop() {
+        double top = 8;
+        if (!Modules.COSMETICS.enabled) return top;
+        for (Entry e : wornOn(Slot.CHARACTER)) if (item(e) != null) top = Math.max(top, Math.min(13, -bounds(e)[1]));
+        return top;
+    }
+
     private static final ZModel.Drive DRIVE = new ZModel.Drive();
     private static double lastYaw;
 

@@ -28,6 +28,7 @@ public final class Combat {
         hit.health = living.getHealth() + living.getAbsorptionAmount();
         hit.time = System.currentTimeMillis();
         lastTarget = living;
+        KillEffects.remember(living);
         lastTargetTime = hit.time;
         dev.overvisuals.ui.HudElements.hit(false);
         HitSound.onHit();
@@ -64,7 +65,7 @@ public final class Combat {
     /** Цель: тот, на кого смотрим, иначе тот, кого недавно били. */
     public static LivingEntity target(MinecraftClient mc) {
         if (mc.targetedEntity instanceof LivingEntity l && !(l instanceof ArmorStandEntity)
-                && !l.isInvisible() && !l.isDead()) {
+                && !ServerModels.unseen(l) && !l.isDead()) {
             lastTarget = l;
             lastTargetTime = System.currentTimeMillis();
         }

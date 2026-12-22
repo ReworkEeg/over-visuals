@@ -104,7 +104,7 @@ public final class HudPlus {
         float delta = Compat.tickDelta();
         List<LivingEntity> list = new ArrayList<>();
         for (Entity e : mc.world.getEntities()) {
-            if (!(e instanceof LivingEntity le) || !e.isAlive() || e.isInvisible()) continue;
+            if (!(e instanceof LivingEntity le) || !e.isAlive() || dev.overvisuals.visual.ServerModels.unseen(le)) continue;
             if (e == mc.player && (mc.options.getPerspective().isFirstPerson() || !Modules.SELF_NAMETAG.enabled)) continue;
             if (!(e instanceof PlayerEntity) && (!m.on("mobs") || !(e instanceof net.minecraft.entity.mob.MobEntity))) continue;
             double d = e.distanceTo(mc.player);

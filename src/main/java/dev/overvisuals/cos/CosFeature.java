@@ -15,6 +15,7 @@ public class CosFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerE
 
     @Override
     public void render(MatrixStack ms, VertexConsumerProvider vcp, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
+        dev.overvisuals.visual.HatSpot.record(ms, state, getContextModel());
         try {
             Cos.renderPlayer(Cos.copy(ms), vcp, light, state, getContextModel());
         } catch (Throwable t) {

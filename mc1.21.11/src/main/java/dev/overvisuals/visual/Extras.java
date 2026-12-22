@@ -52,20 +52,26 @@ public final class Extras {
             Mesh.glowRing(c.pos, radius, j.f("width") * (1 - 0.35 * k), j.color(), fade);
         }
         if (Modules.CHINA_HAT.enabled && !mc.options.getPerspective().isFirstPerson() && !mc.player.isInvisible()) {
-            hat(mc.player.getLerpedPos(delta).add(0, mc.player.getHeight() + 0.06, 0));
+            hat(mc.player.getLerpedPos(delta), mc.player.getHeight() + 0.06);
         }
     }
 
-    private static void hat(Vec3d base) {
+    /** Конус держится за голову: наклоняется и переворачивается вместе с ней (эмоции, присед, персонажи). */
+    private static void hat(Vec3d feet, double height) {
         Module m = Modules.CHINA_HAT;
         int color = m.color(), n = 48;
         double radius = 0.6 * m.f("size") / 100.0;
         float a = m.f("alpha") / 100f;
-        Vec3d top = base.add(0, 0.3 * m.f("size") / 100.0, 0);
+        org.joml.Matrix4f head = HatSpot.get();
+        java.util.function.Function<Vec3d, Vec3d> place = head == null ? v -> feet.add(v.x, height + v.y, v.z) : v -> {
+            org.joml.Vector3f r = head.transformPosition(new org.joml.Vector3f((float) v.x, (float) v.y, (float) v.z));
+            return feet.add(r.x, r.y, r.z);
+        };
+        Vec3d top = place.apply(new Vec3d(0, 0.3 * m.f("size") / 100.0, 0));
         for (int i = 0; i < n; i++) {
             double t = Math.PI * 2 * i / n, u = Math.PI * 2 * (i + 1) / n;
-            Vec3d p = base.add(Math.cos(t) * radius, -0.05, Math.sin(t) * radius);
-            Vec3d q = base.add(Math.cos(u) * radius, -0.05, Math.sin(u) * radius);
+            Vec3d p = place.apply(new Vec3d(Math.cos(t) * radius, -0.05, Math.sin(t) * radius));
+            Vec3d q = place.apply(new Vec3d(Math.cos(u) * radius, -0.05, Math.sin(u) * radius));
             int c = Mesh.alpha(color, a * (0.8f + 0.2f * (float) Math.sin(t)));
             Mesh.solid(top, p, q, top, c);
             Mesh.line(p, q, 0.018, Mesh.alpha(color, 1), true);

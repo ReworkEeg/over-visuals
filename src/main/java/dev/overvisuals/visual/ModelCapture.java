@@ -104,7 +104,11 @@ public final class ModelCapture {
             return model ? layers.computeIfAbsent(layer, k -> new Collector()) : new Collector();
         };
         dispatcher.setRenderShadows(false);
-        dispatcher.render(entity, 0.0, 0.0, 0.0, tickDelta, new MatrixStack(), provider, 0xF000F0);
+        Vec3d base = entity.getLerpedPos(tickDelta);
+        for (Entity e : ServerModels.withParts(entity)) {
+            Vec3d d = e.getLerpedPos(tickDelta).subtract(base);
+            dispatcher.render(e, d.x, d.y, d.z, tickDelta, new MatrixStack(), provider, 0xF000F0);
+        }
         dispatcher.setRenderShadows(mc.options.getEntityShadows().getValue());
         List<Part> parts = new ArrayList<>();
         layers.forEach((layer, c) -> {
