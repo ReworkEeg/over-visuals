@@ -138,7 +138,6 @@ public final class Modules {
             Setting.mode("mode", "Эффект", dev.overvisuals.visual.KillEffects.NAMES),
             Setting.slider("pieces", "Кусков тела", 26, 10, 60, 2).when(() -> Modules.KILL_EFFECT.i("mode") < 6),
             Setting.slider("speed", "Скорость", 1, 0.5, 2, 0.1),
-            Setting.slider("volume", "Громкость, %", 70, 0, 100, 5),
             Setting.toggle("mobs", "Работает на мобах", true),
             Setting.slider("fx", "Частицы, %", 100, 25, 200, 25),
             Setting.toggle("shake", "Тряска камеры", true),
@@ -254,13 +253,14 @@ public final class Modules {
             Setting.slider("alpha", "Непрозрачность, %", 60, 15, 100, 5)).asMisc();
 
     public static final Module VIEW_MODEL = new Module("viewmodel", "View Model", false,
-            Setting.slider("x", "Сдвиг вбок", 0, -1, 1, 0.1),
-            Setting.slider("y", "Сдвиг вверх", 0, -1, 1, 0.1),
-            Setting.slider("z", "Сдвиг вглубь", 0, -1, 1, 0.1),
-            Setting.slider("rx", "Поворот X", 0, -180, 180, 5),
-            Setting.slider("ry", "Поворот Y", 0, -180, 180, 5),
-            Setting.slider("rz", "Поворот Z", 0, -180, 180, 5),
-            Setting.slider("scale", "Размер, %", 100, 30, 200, 5)).asMisc();
+            Setting.slider("x", "Сдвиг вбок", 0, -1, 1, 0.02),
+            Setting.slider("y", "Сдвиг вверх", 0, -1, 1, 0.02),
+            Setting.slider("z", "Сдвиг вглубь", 0, -1, 1, 0.02),
+            Setting.slider("rx", "Поворот X", 0, -180, 180, 1),
+            Setting.slider("ry", "Поворот Y", 0, -180, 180, 1),
+            Setting.slider("rz", "Поворот Z", 0, -180, 180, 1),
+            Setting.slider("scale", "Размер, %", 100, 30, 200, 1),
+            Setting.toggle("still", "Не опускать предмет после удара", true)).asMisc();
 
     public static final Module SWING = new Module("swing", "Swing Animation", false,
             Setting.mode("mode", "Анимация", "Обычная", "Плавная", "Удар сверху", "Вертушка", "Тычок",
@@ -329,8 +329,7 @@ public final class Modules {
             Setting.toggle("camera", "Вид от 3-го лица", true),
             Setting.slider("dist", "Отдаление камеры, блоков", 5, 2, 12, 0.5),
             Setting.toggle("kill", "Эмоция после убийства", false),
-            Setting.slider("time", "Эмоция после убийства, сек", 4, 1, 12, 0.5),
-            Setting.slider("volume", "Громкость музыки, %", 60, 0, 100, 5)).asMisc();
+            Setting.slider("time", "Эмоция после убийства, сек", 4, 1, 12, 0.5)).asMisc();
 
     public static final Module ZOOM = new Module("zoom", "Zoom", true,
             Setting.mode("mode", "Клавиша зума (C)", "Удерживать", "Нажать - вкл/выкл"),
@@ -488,6 +487,20 @@ public final class Modules {
             Setting.slider("rim", "Светлая кромка, %", 70, 0, 100, 5),
             Setting.slider("speed", "Скорость переливов, %", 100, 0, 300, 10).when(() -> Modules.CHAMS.i("mode") > 0));
 
+    public static final Module CROSSHAIR = new Module("customcrosshair", "Custom Crosshair", false,
+            Setting.mode("shape", "Форма", "Крест", "Без верхней линии", "Точка", "Круг", "Уголки", "Икс", "Шеврон"),
+            Setting.color("hue", "Цвет", 0xFFFFFF),
+            Setting.slider("size", "Длина", 7, 1, 30, 1).when(() -> Modules.CROSSHAIR.i("shape") != 2),
+            Setting.slider("thick", "Толщина", 2, 1, 10, 1),
+            Setting.slider("gap", "Зазор", 4, 0, 30, 1).when(() -> Modules.CROSSHAIR.i("shape") != 2),
+            Setting.slider("alpha", "Непрозрачность, %", 100, 10, 100, 5),
+            Setting.toggle("dot", "Точка в центре", false).when(() -> Modules.CROSSHAIR.i("shape") != 2),
+            Setting.toggle("outline", "Тёмная обводка", true),
+            Setting.toggle("dynamic", "Расходится при движении и ударе", false).when(() -> Modules.CROSSHAIR.i("shape") != 2),
+            Setting.toggle("target", "Другой цвет при наведении на цель", true),
+            Setting.color("ctarget", "Цвет при наведении", 0xFF4A4A).when(() -> Modules.CROSSHAIR.on("target")),
+            Setting.toggle("cooldown", "Полоска отката удара", true));
+
     public static final Module GPS = new Module("gps", "GPS", false,
             Setting.text("pos", "Координаты X Z", ""),
             Setting.color("hue", "Цвет", 0xA895DC),
@@ -547,8 +560,7 @@ public final class Modules {
             Setting.toggle("hide", "Скрывать, если тотемов нет", false)));
 
     public static final Module DURABILITY = new Module("durability", "Durability Warning", true, with(place(50, 30),
-            Setting.slider("percent", "Порог, %", 15, 3, 50, 1),
-            Setting.toggle("sound", "Звук предупреждения", true)));
+            Setting.slider("percent", "Порог, %", 15, 3, 50, 1)));
 
     public static final Module SERVER_INFO = new Module("serverinfo", "Server Info", true, with(place(1, 20),
             Setting.toggle("ip", "Адрес", true),
@@ -618,6 +630,6 @@ public final class Modules {
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, CHAMS, CHUNK_ANIMATOR, GPS, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, CHAMS, CHUNK_ANIMATOR, GPS, CROSSHAIR, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

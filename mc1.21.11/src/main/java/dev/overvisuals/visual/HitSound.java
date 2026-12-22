@@ -3,6 +3,11 @@ package dev.overvisuals.visual;
 import dev.overvisuals.core.Module;
 import dev.overvisuals.core.Modules;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.player.PlayerEntity;
+
 import java.util.Random;
 
 /** Hit Sound: свой звук при ударе и при убийстве. */
@@ -25,7 +30,16 @@ public final class HitSound {
         else Sounds.vanilla(VANILLA[Math.min(VANILLA.length - 1, i - OWN.length)], pitch, volume);
     }
 
-    public static void onHit() {
+    /** Удар по сущности: игрок, моб или невидимая зона удара (Interaction), за которой сервер прячет игрока. */
+    public static void attack(PlayerEntity me, Entity target) {
+        if (!Modules.HIT_SOUND.enabled) return;
+        if (!(target instanceof LivingEntity) || target instanceof ArmorStandEntity) {
+            if (me.getEntityWorld().getEntitiesByClass(PlayerEntity.class, target.getBoundingBox().expand(0.6), p -> p != me && p.isAlive()).isEmpty()) return;
+        }
+        onHit();
+    }
+
+    private static void onHit() {
         Module m = Modules.HIT_SOUND;
         if (!m.enabled) return;
         long now = System.currentTimeMillis();

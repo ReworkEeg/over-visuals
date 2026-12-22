@@ -65,7 +65,6 @@ public final class FakePlayer {
         if (Modules.DAMAGE_NUMBERS.enabled || (Modules.HIT_PARTICLES.enabled && Modules.HIT_PARTICLES.i("mode") == 1)) WorldVisuals.damage(fake, damage);
         fake.maxHurtTime = 10;
         fake.hurtTime = 10;
-        Sounds.play("hurt", 0.8f);
         return true;
     }
 

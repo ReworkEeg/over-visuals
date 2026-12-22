@@ -251,7 +251,7 @@ public class CosmeticsScreen extends Screen {
                 Draw.text(ctx, small, hint, pager(1)[0] + 46 * s, pager(0)[1] + (30 * s - small.lineHeight) / 2, 0xFF77777E);
             }
         } else {
-            Draw.text(ctx, f, "Нож заменяет любой меч в руке: доставание, осмотр (R), удары и звуки как в CS", gridX(),
+            Draw.text(ctx, f, "Нож заменяет любой меч в руке: доставание, осмотр (R), удары как в CS", gridX(),
                     top() + 72 * s, 0xFF9A9AA2);
         }
         // плитки

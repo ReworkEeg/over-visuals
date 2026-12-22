@@ -229,6 +229,7 @@ public final class Lang {
             Map.entry("nametags", "Clean nametags over players: health, armor, ping"),
             Map.entry("shaders", "Real sunlight and shadows, water reflections, haze, glow, sun rays"),
             Map.entry("betternear", "Nearby players: face, name, distance and direction"),
+            Map.entry("customcrosshair", "Your own crosshair: shape, color, size, thickness and gap"),
             Map.entry("gps", "Type coordinates: an arrow above the crosshair shows the way"),
             Map.entry("chams", "Your hand and whole body in one colour, neon, metal or hologram"),
             Map.entry("chunkanimator", "New chunks smoothly slide into place"),

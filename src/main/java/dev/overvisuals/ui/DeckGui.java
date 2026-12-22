@@ -530,7 +530,7 @@ public class DeckGui extends Screen {
     private float settingsH(Module m) {
         float h = 0;
         for (Setting st : m.settings) if (st.shown()) h += rowH(st);
-        return h + (m == Modules.MENU ? 10 : 36);
+        return h + (m == Modules.MENU ? 10 : 36) + (m == Modules.CROSSHAIR ? 74 : 0);
     }
 
     private float tileH(Module m) {
@@ -650,6 +650,11 @@ public class DeckGui extends Screen {
         cy += 4;
         float fade = Draw.fade;
         Draw.fade = fade * in;
+        if (m == Modules.CROSSHAIR) { // при открытом меню прицела не видно - показываем его здесь
+            rect(x + 12, cy + 4, w - 24, 64, 8, 0xFF3A4250);
+            Crosshair.preview(ctx, (x + w / 2f) * u, (cy + 36) * u);
+            cy += 74;
+        }
         for (Setting st : m.settings) {
             if (!st.shown()) continue;
             float rh = rowH(st);

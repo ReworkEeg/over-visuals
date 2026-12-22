@@ -12,11 +12,9 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -24,7 +22,7 @@ import org.joml.Quaternionf;
 import java.util.*;
 
 /**
- * Ножи из CS (модели, анимации доставания, осмотра и ударов, звуки) вместо мечей, а также оружие и луки
+ * Ножи из CS (модели, анимации доставания, осмотра и ударов) вместо мечей, а также оружие и луки
  * из каталога косметики. Видно только вам.
  */
 public final class Weapons {
@@ -128,7 +126,6 @@ public final class Weapons {
     private static final List<Layer> fading = new ArrayList<>();
     private static long fadeStart;
     private static double fadeDur = 0.1;
-    private static int soundIndex;
     private static int lastSlot = -1;
     private static boolean wasSword;
     private static int attackCount;
@@ -171,7 +168,6 @@ public final class Weapons {
         clip = name;
         clipStart = fadeStart = System.nanoTime();
         fadeDur = fading.isEmpty() ? 0 : blend;
-        soundIndex = 0;
     }
 
     public static void inspect() {
@@ -196,33 +192,11 @@ public final class Weapons {
         if (sword && sw && !swinging && mc.player.handSwingTicks <= 1) {
             attackCount++;
             String hit = attackCount % 3 == 0 ? "melee_1" : attackCount % 2 == 0 ? "melee_3" : "melee_2";
-            if (LiveHands.strike(mc.player.getMainHandStack())) { // свой плавный удар: из набора берём только звук
+            if (LiveHands.strike(mc.player.getMainHandStack())) { // свой плавный удар, клип не нужен
                 if (!"static_idle".equals(clip)) play("static_idle", 0.14);
-                swish(hit);
             } else play(hit);
         }
         swinging = sw;
-    }
-
-    /** Звук удара из клипа без самого клипа. */
-    private static void swish(String name) {
-        KnifeModel z = knifeModel(knife());
-        KnifeModel.Clip c = z == null ? null : z.clip(z.has(name) ? name : "melee_1");
-        if (c == null || c.sounds.isEmpty()) return;
-        MinecraftClient.getInstance().getSoundManager().play(
-                PositionedSoundInstance.master(SoundEvent.of(Identifier.of("overvisuals", "knife." + c.sounds.get(0)[1])), 1f, 0.7f));
-    }
-
-    /** Нужно ли сейчас проигрывать звук клипа (по времени) - проигрывает. */
-    private static void sounds(KnifeModel z, double t) {
-        KnifeModel.Clip c = z.clip(clip);
-        if (c == null) return;
-        while (soundIndex < c.sounds.size() && (double) c.sounds.get(soundIndex)[0] <= t) {
-            String s = (String) c.sounds.get(soundIndex)[1];
-            soundIndex++;
-            MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvent.of(Identifier.of("overvisuals", "knife." + s)), 1f, 0.7f));
-        }
     }
 
     private static List<KnifeModel.Play> knifePlays(KnifeModel z) {
@@ -236,7 +210,6 @@ public final class Weapons {
                 c = z.clip(clip);
             }
         }
-        sounds(z, t);
         float k = curWeight();
         if (k >= 1) fading.clear();
         List<KnifeModel.Play> out = new ArrayList<>(fading.size() + 1);

@@ -80,6 +80,8 @@
     "PlayerEntityModelArmMixin",
     "AmbientTickMixin",
     "ChunkAnimMixin",
+    "AttackMixin",
+    "DeathStatusMixin",
     "LabelCaptureMixin",
     "LoadScreensMixin",
     "ConnectScreenAccessor",

@@ -16,6 +16,7 @@ public final class Combat {
     private static final class Hit {
         float health;
         long time;
+        boolean died;
     }
 
     private static final Map<LivingEntity, Hit> HITS = new HashMap<>();
@@ -31,10 +32,15 @@ public final class Combat {
         KillEffects.remember(living);
         lastTargetTime = hit.time;
         dev.overvisuals.ui.HudElements.hit(false);
-        HitSound.onHit();
         if (Modules.HIT_PARTICLES.enabled && Modules.HIT_PARTICLES.i("mode") == 0) {
             WorldVisuals.burst(living);
         }
+    }
+
+    /** Сервер прислал смерть того, кого мы били. */
+    public static void died(LivingEntity e) {
+        Hit hit = HITS.get(e);
+        if (hit != null) hit.died = true;
     }
 
     public static void tick(MinecraftClient mc) {
@@ -49,7 +55,7 @@ public final class Combat {
                 WorldVisuals.damage(living, hit.health - health);
             }
             hit.health = health;
-            if (living.isDead() || living.getHealth() <= 0) {
+            if (hit.died || living.isDead() || living.getHealth() <= 0) {
                 dev.overvisuals.ui.HudElements.hit(true);
                 HitSound.onKill();
                 boolean allowed = living instanceof PlayerEntity || Modules.KILL_EFFECT.on("mobs");

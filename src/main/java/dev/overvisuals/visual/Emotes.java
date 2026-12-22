@@ -8,11 +8,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 /**
@@ -32,8 +28,6 @@ public final class Emotes {
             "Приседания с руками вперёд", "Воинское приветствие", "Парит в позе лотоса"};
     /** Длительность эмоции в секундах (0 - пока не прервёте). */
     private static final double[] LENGTH = {0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0};
-    private static final String[] TRACK = {"beat_a", "beat_b", "beat_c", "beat_a", "beat_c", "beat_b", "beat_a", "beat_b",
-            "beat_c", "beat_b", "beat_a", "beat_b", "beat_a", "beat_c", "beat_b", "beat_c"};
 
     public static boolean playing;
     public static KeyBinding key;
@@ -43,7 +37,6 @@ public final class Emotes {
     private static boolean fromKill;
     private static Perspective before;
     private static boolean camera;
-    private static PositionedSoundInstance music;
 
     /** Предпросмотр в колесе выбора: какая эмоция и с какого момента. */
     public static int preview = -1;
@@ -76,13 +69,6 @@ public final class Emotes {
             before = mc.options.getPerspective();
             mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
         }
-        float volume = Modules.EMOTES.f("volume") / 100f;
-        if (volume > 0) {
-            music = new PositionedSoundInstance(Identifier.of("overvisuals", TRACK[emote]), SoundCategory.MASTER,
-                    volume, 1f, SoundInstance.createRandom(), true, 0, SoundInstance.AttenuationType.NONE,
-                    0, 0, 0, true);
-            mc.getSoundManager().play(music);
-        }
     }
 
     /** Для тестов: перемотать эмоцию вперёд. */
@@ -91,8 +77,6 @@ public final class Emotes {
     public static void stop(MinecraftClient mc) {
         if (!playing) return;
         playing = false;
-        if (music != null) mc.getSoundManager().stop(music);
-        music = null;
         if (camera && before != null) mc.options.setPerspective(before);
         camera = false;
     }
@@ -123,7 +107,6 @@ public final class Emotes {
 
     public static void reset() {
         playing = false;
-        music = null;
         camera = false;
         preview = -1;
     }

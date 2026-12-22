@@ -137,15 +137,6 @@ public final class KillEffects {
         e.lastNanos = System.nanoTime();
         ACTIVE.add(e);
         HIDDEN.put(victim, System.currentTimeMillis() + 20000);
-        switch (e.mode) {
-            case FREEZE -> sound("entity.player.hurt_freeze", 0.8f, 1f);
-            case STONE -> sound("block.stone.place", 0.6f, 1f);
-            case GLASS -> sound("block.amethyst_block.chime", 1.3f, 1f);
-            case EMBER -> sound("item.firecharge.use", 0.8f, 0.8f);
-            case SLICE -> sound("item.trident.throw", 1.4f, 1f);
-            default -> {
-            }
-        }
     }
 
     private static final Map<LivingEntity, List<ModelCapture.Part>> REMEMBERED = new java.util.WeakHashMap<>();
@@ -188,10 +179,6 @@ public final class KillEffects {
             }
         }
         return p.y;
-    }
-
-    private static void sound(String id, float pitch, float volume) {
-        Sounds.vanilla(id, pitch, volume * Modules.KILL_EFFECT.f("volume") / 100f);
     }
 
     /** Режет каждую грань модели на кусочки не больше ~0.16 блока, чтобы тело ломалось не по граням кубов. */
@@ -682,7 +669,6 @@ public final class KillEffects {
             }
             if (e.stage == 0 && t > crack) {
                 e.stage = 1;
-                sound("block.glass.hit", 0.7f, 0.9f);
             }
             return false;
         }
@@ -691,8 +677,6 @@ public final class KillEffects {
             e.stage = 2;
             burst(e, 1.8, 2.3, 0.8, 9);
             bits(e, 46, e.pos, 3.0, 4.0, 0.07, 0xFFEFFAFF, 0xFFB8E2F6, 1.4f);
-            sound("block.glass.break", 0.75f, 1f);
-            sound("entity.player.hurt_freeze", 1.3f, 0.6f);
             KillFx.kick(0.4f, mid);
         }
         float since = t - shatter;
@@ -749,7 +733,6 @@ public final class KillEffects {
                 drawCracks(e, tremble, 0xFF2A2724, 0.022, false, shake);
                 if (e.stage == 0) {
                     e.stage = 1;
-                    sound("block.stone.hit", 0.6f, 1f);
                 }
                 if (Fx.hash(Math.floor(t * 14) + e.seed) > 0.6) {
                     Vec3d p = e.pos.add((Fx.hash(t * 3) - 0.5) * 0.5, e.height * Fx.hash(t * 5.1), (Fx.hash(t * 7.3) - 0.5) * 0.5);
@@ -763,8 +746,6 @@ public final class KillEffects {
             e.stage = 2;
             burst(e, 0.7, 1.0, 0.25, 4);
             bits(e, 40, e.pos, 1.0, 1.5, 0.06, 0xFF7E7A74, 0xFF5E5A55, 1.6f);
-            sound("block.deepslate.break", 0.6f, 1f);
-            sound("block.stone.break", 0.8f, 1f);
             KillFx.kick(0.3f, mid);
         }
         float since = t - crumble;
@@ -845,7 +826,6 @@ public final class KillEffects {
                 drawCracks(e, tremble, 0xFFFFFFFF, 0.012, true, shake);
                 if (e.stage == 0) {
                     e.stage = 1;
-                    sound("block.glass.hit", 1.4f, 1f);
                 }
             }
             return false;
@@ -855,8 +835,6 @@ public final class KillEffects {
             e.stage = 2;
             burst(e, 3.0, 2.4, 1.2, 13);
             bits(e, 60, e.pos, 3.8, 3.5, 0.05, 0xFFF4FDFF, 0xFFB5E8FF, 1.2f);
-            sound("block.glass.break", 1.1f, 1f);
-            sound("block.amethyst_cluster.break", 1.2f, 0.8f);
             KillFx.kick(0.35f, mid);
         }
         float since = t - shatter;
@@ -909,7 +887,6 @@ public final class KillEffects {
             burst(e, 0.6, 0.8, 0.2, 3);
             bits(e, 50, e.pos, 0.6, 2.4, 0.05, 0xFFFF8A2A, 0xFFFFC266, 1.6f);
             for (Bit b : e.bits) b.v = new Vec3d(b.v.x * 0.5, Math.abs(b.v.y) + 0.8, b.v.z * 0.5);
-            sound("block.fire.extinguish", 0.7f, 0.8f);
             KillFx.kick(0.15f, e.pos.add(0, e.height / 2, 0));
         }
         float since = t - crumble;
@@ -938,8 +915,6 @@ public final class KillEffects {
             e.stage = 2;
             burst(e, 2.4, 3.0, 2.4, 11);
             bits(e, 24, e.pos, 2.5, 3.0, 0.06, 0xFFB8B0A6, 0xFF7C746C, 1.0f);
-            sound("entity.generic.explode", 1.4f, 0.45f);
-            sound("block.bone_block.break", 0.8f, 1f);
             KillFx.kick(0.45f, mid);
         }
         float since = e.time;
@@ -977,8 +952,6 @@ public final class KillEffects {
         Vec3d mid = e.pos.add(0, e.height / 2, 0);
         if (e.stage == 0) {
             e.stage = 1;
-            sound("block.rooted_dirt.break", 0.7f, 1f);
-            sound("block.wood.place", 0.6f, 1f);
             bits(e, 18, at, 1.6, 2.4, 0.06, 0xFF6B4A2E, 0xFF3E2A18, 0.9f);
         }
         // поза Тунга: вылез -> замах -> удар -> держит -> уходит под землю
@@ -991,9 +964,6 @@ public final class KillEffects {
         // удар
         if (e.stage == 1 && t >= 0.9f) {
             e.stage = 2;
-            sound("entity.zombie.attack_wooden_door", 0.8f, 1f);
-            sound("block.wood.break", 0.7f, 1f);
-            sound("entity.player.attack.crit", 1f, 0.8f);
             bits(e, 22, mid, 3.2, 2.6, 0.05, 0xFF8A6238, 0xFFD9B98A, 1.1f);
             KillFx.kick(0.7f, mid);
             e.cutAt = Vec3d.ZERO;                                       // смещение тела
@@ -1106,9 +1076,6 @@ public final class KillEffects {
             e.stage = 2;
             burst(e, 3.6, 3.4, 1.6, 14);
             blood(e, 90, mid, 4.2, 3.0, e.height * 0.25);
-            sound("entity.generic.explode", 1.6f, 0.5f);
-            sound("entity.slime.squish", 0.6f, 1f);
-            sound("block.honey_block.break", 0.7f, 1f);
             KillFx.kick(0.5f, mid);
         }
         float since = t - swell;
@@ -1200,8 +1167,6 @@ public final class KillEffects {
             bottom.vel = slopeDir.multiply(-0.15);
             bottom.spin = -top.spin * 0.45f;
             blood(e, 50, cutWorld, 2.2, 2.0, 0.12);
-            sound("entity.player.attack.sweep", 0.8f, 1f);
-            sound("entity.slime.squish", 0.7f, 0.9f);
             KillFx.kick(0.35f, cutWorld);
         }
         float since = t - cut;

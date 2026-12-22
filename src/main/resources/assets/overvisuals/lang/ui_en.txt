@@ -1,3 +1,19 @@
+Не опускать предмет после удара|Keep the item up after attacking
+Полоска отката удара|Attack cooldown bar
+Цвет при наведении|On-target color
+Другой цвет при наведении на цель|Different color on target
+Расходится при движении и ударе|Spreads when moving and attacking
+Тёмная обводка|Dark outline
+Точка в центре|Center dot
+Зазор|Gap
+Длина|Length
+Шеврон|Chevron
+Икс|X
+Уголки|Corners
+Точка|Dot
+Без верхней линии|No top line
+Крест|Cross
+Форма|Shape
 Насыщенность|Saturation
 Позиция X, %|Position X, %
 Позиция Y, %|Position Y, %
@@ -214,7 +230,6 @@ FPS в фоне|Background FPS
 Отдаление камеры, блоков|Camera distance, blocks
 Эмоция после убийства|Emote after a kill
 Эмоция после убийства, сек|Emote after a kill, s
-Громкость музыки, %|Music volume, %
 Клавиша зума (C)|Zoom key (C)
 Удерживать|Hold
 Нажать - вкл/выкл|Toggle
@@ -366,7 +381,6 @@ Raindrops: капли падают на землю|Raindrops falling on the grou
 Прятать, когда никого нет|Hide when nobody is near
 Скрывать, если тотемов нет|Hide without totems
 Порог, %|Threshold, %
-Звук предупреждения|Warning sound
 Адрес|Address
 Онлайн|Online
 Ядро сервера|Server software
@@ -492,7 +506,7 @@ Raindrops: капли падают на землю|Raindrops falling on the grou
 Все предметы|All items
 Видно, когда надеты элитры|Visible when elytra are worn
 Свой скин для каждого предмета|A separate skin for each item
-Нож заменяет любой меч в руке: доставание, осмотр (R), удары и звуки как в CS|The knife replaces any sword in hand: draw, inspect (R), attacks and sounds
+Нож заменяет любой меч в руке: доставание, осмотр (R), удары как в CS|The knife replaces any sword in hand: draw, inspect (R), attacks
 Снять|Take off
 Редактор|Editor
 Редактор моделей|Model editor

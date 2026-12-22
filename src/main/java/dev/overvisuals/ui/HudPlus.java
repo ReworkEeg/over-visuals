@@ -289,9 +289,7 @@ public final class HudPlus {
             float pr = 1 - st.getDamage() / (float) st.getMaxDamage();
             String key = sl.getName() + st.getItem();
             if (pr <= thr) {
-                if (WARNED.add(key)) {
-                    if (m.on("sound")) dev.overvisuals.visual.Sounds.vanilla("block.note_block.pling", 1f, 0.6f);
-                }
+                WARNED.add(key);
                 if (pr < worstP) {
                     worstP = pr;
                     worst = st;

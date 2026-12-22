@@ -34,7 +34,6 @@ public class EmoteWheel extends Screen {
         super(Text.literal("Эмоции"));
         page = Emotes.last() / PER;
         released = !keyDown();
-        OverUi.sound(1.4f, 0.25f);
     }
 
     private static boolean keyDown() {
@@ -213,7 +212,6 @@ public class EmoteWheel extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
         if (vertical != 0) {
             page = Math.floorMod(page + (vertical < 0 ? 1 : -1), pages());
-            OverUi.sound(1.3f, 0.2f);
         }
         return true;
     }
@@ -225,7 +223,6 @@ public class EmoteWheel extends Screen {
             float tx = tx0 + p * (tw + tgap);
             if (mx >= tx && mx <= tx + tw && my >= ty0 - 2 && my <= ty0 + 18) {
                 page = p;
-                OverUi.sound(1.3f, 0.2f);
                 return true;
             }
         }
@@ -242,7 +239,6 @@ public class EmoteWheel extends Screen {
         }
         if (keyCode == 258) {
             page = (page + 1) % pages();
-            OverUi.sound(1.3f, 0.2f);
             return true;
         }
         if (keyCode == 256) {
