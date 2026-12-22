@@ -29,6 +29,7 @@ public class OverVisuals implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
+        dev.overvisuals.ui.Cursor.init();
         net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry.register(
                 c -> new dev.overvisuals.compat.CosPreview.Renderer(c.vertexConsumers()));
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, ctx) -> {

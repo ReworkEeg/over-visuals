@@ -64,6 +64,7 @@ public final class Fonts {
         }
 
         public int width(String s) {
+            s = dev.overvisuals.core.Lang.shown(s);
             int w = 0;
             for (int i = 0; i < s.length(); i++) w += glyph(s.charAt(i)).advance;
             return w;

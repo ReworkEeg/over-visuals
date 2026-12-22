@@ -1,0 +1,596 @@
+Насыщенность|Saturation
+Позиция X, %|Position X, %
+Позиция Y, %|Position Y, %
+Размер|Size
+Непрозрачность|Opacity
+Ник|Nickname
+Пинг|Ping
+Время|Time
+Адрес сервера|Server address
+Музыка в острове|Music in the island
+Боссбары в панели острова|Boss bars in the island panel
+Клавиша панели (или СКМ в чате)|Panel key (or MMB in chat)
+Мягкое свечение|Soft glow
+Источник музыки|Music source
+Вид|Look
+Компакт|Compact
+Кольцо|Ring
+Заголовок|Title
+Полоска времени|Time bar
+Предметы в руках|Held items
+Прочность в %|Durability in %
+Кнопки мыши и CPS|Mouse buttons and CPS
+Пробел|Space bar
+Координаты в Аду/мире|Nether/Overworld coordinates
+Направление|Direction
+Цвет полоски|Bar color
+Рядом с Watermark|Next to the watermark
+Скорость, блоков/с|Speed, blocks/s
+Координаты|Coordinates
+Игроков онлайн|Players online
+Пауза до сброса, сек|Reset delay, s
+Серия убийств|Kill streak
+Время сессии|Session time
+Порог, сердец|Threshold, hearts
+Яркость, %|Brightness, %
+Пульсация как сердцебиение|Heartbeat pulse
+Красный при убийстве|Red on kill
+Цвет|Color
+Стиль|Style
+Фон главного меню|Main menu background
+Первый запуск пройден|First setup done
+Режим|Mode
+Кристаллы|Crystals
+Призраки|Ghosts
+Круг|Circle
+Свечение|Glow
+Карты|Cards
+Атом|Atom
+Сердца|Hearts
+Квадрат|Square
+Аура|Aura
+Молнии|Lightning
+Скорость|Speed
+Расстояние от цели, %|Distance from target, %
+Размер свечения|Glow size
+Цветной дым|Colored smoke
+Сила дыма, %|Smoke strength, %
+Скорость дыма, %|Smoke speed, %
+Эффект|Effect
+Кусков тела|Body pieces
+Громкость, %|Volume, %
+Работает на мобах|Works on mobs
+Частицы, %|Particles, %
+Тряска камеры|Camera shake
+Звук удара|Hit sound
+Minecraft: колокольчик|Minecraft: bell
+Minecraft: опыт|Minecraft: experience
+Minecraft: стрела|Minecraft: arrow
+Звук убийства|Kill sound
+Перелив|Chime
+Гонг|Gong
+Как удар, но выше|Same as hit, higher pitch
+Высота, %|Pitch, %
+Чуть разная высота|Slightly random pitch
+Убрать, когда дойдёшь|Remove on arrival
+Радиус, блоков|Radius, blocks
+Названия и количество|Names and count
+Видно сквозь блоки|Visible through blocks
+Аура вокруг предметов|Aura around items
+Убрать дождь, снег и грозу (визуально)|Hide rain, snow and thunder (visual only)
+Своя погода|Custom weather
+Снег|Snow
+Сакура|Cherry petals
+Листья|Leaves
+Звёзды|Stars
+Дождь|Rain
+Нет|None
+Количество|Amount
+Заливка, %|Fill, %
+Толщина линии|Line width
+Полярное сияние|Aurora
+Облака|Clouds
+Светлячки|Fireflies
+Тьма|Darkness
+Световые волны|Light waves
+Каустика|Caustics
+Матрица|Matrix
+Звёздное поле|Starfield
+Скорость анимации, %|Animation speed, %
+Масштаб рисунка, %|Pattern scale, %
+Яркость неба, %|Sky brightness, %
+Цвета сияния|Aurora colors
+Зелёное|Green
+Зелёно-розовое|Green and pink
+Синее|Blue
+Цвет неба|Sky color
+Яркость сияния, %|Aurora brightness, %
+Скорость движения, %|Movement speed, %
+Плотность, %|Density, %
+Ночное освещение мира|Night lighting
+Обычные облака|Vanilla clouds
+Оттенок горизонта|Horizon hue
+Убрать солнце, луну и звёзды|Hide sun, moon and stars
+Туман|Fog
+Дальность тумана, %|Fog distance, %
+Туман в небе, %|Sky fog, %
+Сила размытия, %|Blur strength, %
+Растяг по ширине, %|Horizontal stretch, %
+Простой|Simple
+Модель 3D|3D model
+Следы|Footprints
+Светлая лента|Light ribbon
+Вода|Water
+Длительность, сек|Duration, s
+Непрозрачность, %|Opacity, %
+Копия раз в, мс|Copy every, ms
+Шарики|Orbs
+Снежинки|Snowflakes
+Текст|Text
+Радиус|Radius
+Скорость падения|Fall speed
+Урон (HP)|Damage (HP)
+Количество шариков|Number of orbs
+Окраска|Coloring
+Один цвет|Single color
+Переход цвета|Gradient
+Радуга|Rainbow
+Копировать вашу броню|Copy your armor
+Здоровье|Health
+Огонь на экране|Fire overlay
+Тряска при уроне|Hurt shake
+Тыква и пудровый снег|Pumpkin and powder snow
+Вода и блоки на экране|Water and block overlay
+Портал и тошнота|Portal and nausea
+Слепота и тьма|Blindness and darkness
+Анимация тотема|Totem animation
+Виньетка|Vignette
+Боссбар|Boss bar
+Скорборд|Scoreboard
+Броня на игроках и мобах|Armor on players and mobs
+Дождь и снег|Rain and snow
+Размер, %|Size, %
+Сдвиг вбок|Offset sideways
+Сдвиг вверх|Offset up
+Сдвиг вглубь|Offset depth
+Поворот X|Rotation X
+Поворот Y|Rotation Y
+Поворот Z|Rotation Z
+Сдвиг X|Offset X
+Сдвиг Y|Offset Y
+Сдвиг Z|Offset Z
+Анимация|Animation
+Обычная|Normal
+Удар сверху|Overhead strike
+Вертушка|Spin
+Тычок|Thrust
+Горизонтальный взмах|Horizontal swing
+Рывок|Dash
+Толщина|Thickness
+Дистанция, блоков|Distance, blocks
+Выбрать питомца|Choose a pet
+Открыть браузер (/browser)|Open browser (/browser)
+За рулём|Driving
+Сам машина|Be the car
+Садиться и выходить|Get in and out
+Просто модель|Model only
+Сесть / выйти|Get in / out
+Поставить машину рядом со мной|Place the car next to me
+Машина|Car
+Заводской цвет|Factory color
+Цвет кузова|Body color
+Высота подвески, см|Suspension height, cm
+Жёсткость подвески, %|Suspension stiffness, %
+Ход подвески, см|Suspension travel, cm
+Прыжки: машина подскакивает и пружинит|Jumping: the car hops and bounces
+Упругость отскока, %|Bounce, %
+Развал колёс, °|Wheel camber, °
+Вынос колёс, см|Wheel offset, cm
+Размер колёс, %|Wheel size, %
+Размер машины, %|Car size, %
+Крутить руль|Turn the steering wheel
+Анимация открытия|Opening animation
+Подсветка редкости|Rarity highlight
+Цвет акцента у курсора|Accent color at the cursor
+Сундуки и шалкеры|Chests and shulkers
+Креативный инвентарь|Creative inventory
+Кастомный хотбар|Custom hotbar
+Сила|Strength
+Сильная|Strong
+Максимальная|Maximum
+Анимация воды, лавы и огня|Water, lava and fire animation
+Снять лимит FPS и VSync|Remove FPS limit and VSync
+Не рисовать облака|Hide clouds
+Сущности, блоков|Entities, blocks
+Предметы на земле, блоков|Dropped items, blocks
+Игроки всегда видны|Players always visible
+Не рисовать скрытое за стенами|Skip what is hidden behind walls
+Сундуки и таблички, блоков|Chests and signs, blocks
+Частицы, блоков|Particles, blocks
+Меньше FPS в фоне|Lower FPS in background
+FPS в фоне|Background FPS
+Последняя эмоция|Last emote
+Вид от 3-го лица|Third-person view
+Отдаление камеры, блоков|Camera distance, blocks
+Эмоция после убийства|Emote after a kill
+Эмоция после убийства, сек|Emote after a kill, s
+Громкость музыки, %|Music volume, %
+Клавиша зума (C)|Zoom key (C)
+Удерживать|Hold
+Нажать - вкл/выкл|Toggle
+Увеличение|Magnification
+Плавно|Smooth
+Ник вместо вашего|Replacement nickname
+Есть, когда сытость ниже|Eat when hunger is below
+Есть при низком здоровье|Eat at low health
+Здоровье ниже|Health below
+Не есть золотые яблоки|Do not eat golden apples
+Заблокировать все|Lock all
+Точка в начале = команда|Leading dot = command
+Удар от первого лица (без Swing Animation)|First-person attack (without Swing Animation)
+Открытие инвентаря и сундуков|Inventory and chest opening
+Ячейка под курсором увеличивается|Slot under the cursor grows
+Предмет «впрыгивает» в ячейку|Items pop into slots
+Плавный выбор слота в хотбаре|Smooth hotbar selection
+Список игроков (Tab) выезжает|Player list (Tab) slides in
+Скорость, %|Speed, %
+Головы игроков|Player heads
+Пинг в мс|Ping in ms
+Хедер и футер сервера|Server header and footer
+Строк в колонке|Rows per column
+Отступ сверху, %|Top margin, %
+Показывать очки|Show scores
+Вращение в полёте, %|Spin in flight, %
+Ложатся плашмя|Land flat
+Голова|Head
+Одежда|Clothes
+Плащ|Cape
+Спина|Back
+Ожерелье|Necklace
+Часы|Watch
+Персонаж|Character
+Питомец|Pet
+Оружие|Weapon
+Лук|Bow
+Элитры|Elytra
+Косметика Пульса|Pulse cosmetics
+Правки моделей|Model edits
+Нож вместо меча|Knife instead of sword
+Открыть гардероб|Open wardrobe
+Модель|Model
+Скорость, °/сек|Speed, °/s
+По часовой|Clockwise
+Против часовой|Counterclockwise
+Значок OV у игроков с модом|OV badge on players with the mod
+Броня и предметы|Armor and items
+Расстояние|Distance
+У мобов|On mobs
+Дальность показа ников, блоков|Nametag range, blocks
+Дальность для мобов, блоков|Mob range, blocks
+Непрозрачность фона, %|Background opacity, %
+Ветер: листва и трава колышутся|Wind: leaves and grass sway
+Волны и блики на воде|Waves and glints on water
+Отражения в воде|Water reflections
+Солнечный свет и тени от солнца|Sunlight and sun shadows
+Сила света, %|Light strength, %
+Дымка и закатный свет|Haze and sunset light
+Под водой: блики и волны|Underwater: glints and waves
+Качество|Quality
+Быстро|Fast
+Обычно|Normal
+Максимум|Maximum
+Пресет|Preset
+Мягкий|Soft
+Ультра|Ultra
+Кино|Cinematic
+Свой|Custom
+Свечение (Bloom), %|Bloom, %
+Лучи солнца, %|Sun rays, %
+Мягкие тени (AO), %|Soft shadows (AO), %
+Размытие фона (DOF), %|Background blur (DOF), %
+Сочность цвета, %|Vibrance, %
+Контраст, %|Contrast, %
+Резкость, %|Sharpness, %
+Виньетка, %|Vignette, %
+Хром. аберрация, %|Chromatic aberration, %
+Зерно плёнки, %|Film grain, %
+Тёплый свет, %|Warm light, %
+Качество отражений|Reflection quality
+Красиво|Beautiful
+Когда мокро|When it is wet
+Всегда|Always
+Только в дождь|Only in rain
+Сила отражений, %|Reflection strength, %
+Лужи, %|Puddles, %
+Отражать игрока и мобов|Reflect players and mobs
+Яркость своего отражения, %|Own reflection brightness, %
+Облака в лужах|Clouds in puddles
+Рябь от капель в дождь|Raindrop ripples
+Raindrops: капли падают на землю|Raindrops falling on the ground
+Скорость капель, %|Drop speed, %
+Количество капель, %|Drop amount, %
+Размер капель и кругов, %|Drop and ripple size, %
+Брызги при ударе|Splashes on impact
+Два тона|Two tones
+Контур блока|Block outline
+Стиль неба|Sky style
+Сила, %|Strength, %
+Заливка|Fill
+Градиент|Gradient
+Металл|Metal
+Голограмма|Hologram
+Рука и предмет от первого лица|First-person hand and item
+Всё тело от третьего лица|Whole body in third person
+Второй цвет|Second color
+Светлая кромка, %|Bright rim, %
+Скорость переливов, %|Shimmer speed, %
+Координаты X Z|Coordinates X Z
+Высота над прицелом|Height above crosshair
+Расстояние в метрах|Distance in meters
+Откуда появляются|Appear from
+Снизу|Below
+Сверху|Above
+Издалека|Far away
+Движение|Motion
+С перелётом|Overshoot
+С отскоком|Bounce
+Расстояние, блоков|Distance, blocks
+Утро|Morning
+День|Day
+Закат|Sunset
+Ночь|Night
+Своё|Custom
+Быстрый цикл|Fast cycle
+Время (тики)|Time (ticks)
+Скорость цикла, x|Cycle speed, x
+Лук и арбалет|Bow and crossbow
+Эндер-жемчуг|Ender pearl
+Снежки, яйца, зелья, трезубец|Snowballs, eggs, potions, trident
+Показывать цель попадания|Show impact point
+Цвет урона|Damage color
+Сильный удар другим цветом|Different color for strong hits
+Цвет сильного удара|Strong hit color
+Крит крупнее и другим цветом|Crits larger and in a different color
+Цвет крита|Crit color
+Показывать лечение|Show healing
+Цвет лечения|Healing color
+Заливка прогресса ломания|Breaking progress fill
+Блок рассыпается на кусочки|Block falls apart
+Кусочков|Pieces
+Цвет заливки|Fill color
+Откат удара|Attack cooldown
+Предметы (жемчуг, щит...)|Items (pearl, shield...)
+Сколько игроков показывать|Players to show
+Полоска здоровья|Health bar
+Стрелка направления|Direction arrow
+Прятать, когда никого нет|Hide when nobody is near
+Скрывать, если тотемов нет|Hide without totems
+Порог, %|Threshold, %
+Звук предупреждения|Warning sound
+Адрес|Address
+Онлайн|Online
+Ядро сервера|Server software
+Под Dynamic Island (в стиле острова)|Under Dynamic Island (same style)
+Обложка|Cover art
+Полоса прогресса|Progress bar
+Скрывать без музыки|Hide without music
+Клавиша (удерживать)|Key (hold)
+Камера от 3-го лица|Third-person camera
+Надпись «Присед» на экране|Show "Sneaking" on screen
+Задержка, сек|Delay, s
+Написать в чат, где умер|Post death location in chat
+Сообщение|Message
+Слова конца игры (через ;)|Game end words (separated by ;)
+Время у сообщений|Message timestamps
+Сворачивать повторы (x2)|Collapse repeats (x2)
+Длинная история (1000)|Long history (1000)
+Клавиша скриншота|Screenshot key
+Сообщение в чате|Chat message
+Копировать в буфер обмена|Copy to clipboard
+Превью на экране|On-screen preview
+Поставить точку здесь|Place a waypoint here
+Удалить все точки этого мира|Delete all waypoints in this world
+Луч в небо|Beam into the sky
+Дальность показа меток, блоков|Waypoint range, blocks
+Точки|Points
+Отмеченные звёздочкой|Starred
+Ничего не включено|Nothing is enabled
+Откройте функцию и нажмите звёздочку|Open a feature and press the star
+Клавиша|Key
+В избранном|In favorites
+Одиночная игра|Singleplayer
+Сетевая игра|Multiplayer
+Аккаунты|Accounts
+Настройки|Options
+Язык|Language
+Папка модов|Mods folder
+Обычное меню|Vanilla menu
+Выход|Quit
+Нажмите любую клавишу|Press any key
+Потоки|Streams
+текущий аккаунт|current account
+Новый офлайн-ник|New offline nickname
+Ник...|Nickname...
+Добавить|Add
+Основной аккаунт|Main account
+Назад|Back
+ЛКМ - войти, ПКМ - удалить|LMB - use, RMB - delete
+Пока пусто - добавьте ник слева|Empty for now - add a nickname on the left
+в игре|in use
+Вернуться к игре|Back to game
+Достижения|Advancements
+Открыть для сети|Open to LAN
+Сохранить и выйти|Save and quit
+Отключиться|Disconnect
+Выход с сервера|Leave server
+Вы уверены, что хотите выйти с сервера?|Are you sure you want to leave the server?
+Отмена|Cancel
+Выйти|Leave
+Инвентарь|Inventory
+Нет эффектов|No effects
+Юг  +Z|South  +Z
+Юго-запад|Southwest
+Запад  -X|West  -X
+Северо-запад|Northwest
+Север  -Z|North  -Z
+Северо-восток|Northeast
+Восток  +X|East  +X
+Юго-восток|Southeast
+Юг|South
+Запад|West
+Север|North
+Восток|East
+б/с|b/s
+Б/с|B/s
+онлайн|online
+КОМБО|COMBO
+Убийства|Kills
+Смерти|Deaths
+Серия|Streak
+В игре|Playtime
+Статистика|Stats
+Удар|Attack
+Рядом|Nearby
+Никого рядом|Nobody nearby
+Сервер|Server
+Ядро|Software
+Ничего не играет|Nothing playing
+Включите музыку в браузере или плеере|Play music in a browser or player
+Присед|Sneaking
+Скриншот скопирован|Screenshot copied
+Скриншот сохранён|Screenshot saved
+Вы|You
+Включите музыку|Play some music
+СКМ - закрыть панель|MMB - close panel
+СКМ - панель|MMB - panel
+Сейчас играет|Now playing
+МУЗЫКА|MUSIC
+Источник|Source
+Включите музыку в плеере|Play music in a player
+Играет|Playing
+Пауза|Paused
+ТАЙМЕРЫ|TIMERS
+БОССБАРЫ|BOSS BARS
+Без названия|Untitled
+ИНФОРМАЦИЯ|INFO
+Автоматически|Automatic
+Телепорт отменён|Teleport cancelled
+Телепортирован|Teleported
+Телепорт|Teleport
+Бой окончен|Combat ended
+Креатив|Creative
+Приключение|Adventure
+Наблюдатель|Spectator
+Выживание|Survival
+Игроки|Players
+Эмоции|Emotes
+Шесть-семь|Six-seven
+Наведите на эмоцию  ·  ЛКМ или отпустите B - запустить  ·  Tab или колёсико - вкладка|Hover an emote  ·  LMB or release B - play  ·  Tab or wheel - page
+Включите элементы HUD в меню (вкладка HUD)|Enable HUD elements in the menu (HUD tab)
+Ножи CS|Knives
+Поиск по названию...|Search by name...
+Все предметы|All items
+Видно, когда надеты элитры|Visible when elytra are worn
+Свой скин для каждого предмета|A separate skin for each item
+Нож заменяет любой меч в руке: доставание, осмотр (R), удары и звуки как в CS|The knife replaces any sword in hand: draw, inspect (R), attacks and sounds
+Снять|Take off
+Редактор|Editor
+Редактор моделей|Model editor
+Сначала наденьте что-нибудь|Put something on first
+в гардеробе|in the wardrobe
+Тяните мышью, чтобы повернуть|Drag to rotate
+Колесо мыши над ползунком - точная настройка|Mouse wheel over a slider - fine tuning
+Плотное тёмное окно, всё хорошо читается|Solid dark window, easy to read
+Полупрозрачное стекло, сквозь него видно игру|Translucent glass, the game shows through
+Оставить как есть|Keep as is
+Функции и их настройки не меняются|Features and their settings stay unchanged
+Всё для боя и минимум лишнего|Everything for combat, nothing extra
+Красивый|Beautiful
+Эффекты, частицы и небо|Effects, particles and sky
+Максимум FPS|Maximum FPS
+Только лёгкие функции|Lightweight features only
+Продолжить|Continue
+Выберите вид меню|Choose the menu look
+Меню открывается на правый Shift. Вид можно сменить в любой момент|Right Shift opens the menu. You can change the look at any time
+Выберите набор функций|Choose a feature set
+В меню: ЛКМ включает функцию, ПКМ открывает её настройки|In the menu: LMB toggles a feature, RMB opens its settings
+Настраиваем Over Visuals|Setting up Over Visuals
+Все настройки можно поменять в игре|Every setting can be changed in game
+Готовим меню|Preparing the menu
+Загружаем шрифт|Loading the font
+Применяем выбор|Applying your choice
+Выберите язык|Choose a language
+Его можно поменять потом в настройках меню|You can change it later in the menu settings
+Английский|English
+Русский|Russian
+На голове|Headspin
+Отжимания|Push-ups
+Вертолёт|Helicopter
+Флосс|Floss
+Дэб|Dab
+Шаффл|Shuffle
+Лузер|Loser
+Робот|Robot
+Волна|Wave
+Прыжки|Jumping jacks
+Поклон|Bow down
+Хлопки|Claps
+Приседания|Squats
+Салют|Salute
+Медитация|Meditation
+Ладони вверх-вниз: шесть - семь|Palms up and down: six - seven
+Вращение на голове|Spinning on the head
+Отжимания от пола|Push-ups on the floor
+Руки вверх, раскрутка и взлёт|Arms up, spin and lift-off
+Руки маятником туда-сюда, бёдра навстречу|Arms swing side to side, hips the other way
+Резкий дэб то вправо, то влево|Sharp dabs right and left
+Быстрые шаги шаффла с пружинкой|Fast springy shuffle steps
+Буква L у лба и прыжки с ноги на ногу|L on the forehead, hopping from foot to foot
+Механические движения робота|Mechanical robot moves
+Волна руками через всё тело|An arm wave through the whole body
+Прыжки звёздочкой|Star jumps
+Вежливый поклон|A polite bow
+Хлопки над головой|Claps overhead
+Приседания с руками вперёд|Squats with arms forward
+Воинское приветствие|Military salute
+Парит в позе лотоса|Floating in the lotus pose
+Заморозка|Freeze
+Камень|Stone
+Стекло|Glass
+Угли|Embers
+Разлёт|Burst
+Разрыв|Tear apart
+Разрез|Slice
+Тунг-тунг|Tung-tung
+Браузер|Browser
+Открыть в браузере|Open in browser
+Адрес сайта или поисковый запрос|Site address or search query
+Загрузка…|Loading…
+Главная|Home
+Введите адрес или запрос в строке сверху|Type an address or query in the bar above
+Открыто в браузере|Opened in browser
+Сайт открыт в вашем обычном браузере|The site is open in your regular browser
+Шрифты|Fonts
+Косметика|Cosmetics
+Эффекты|Effects
+^Ад  |Nether  
+^Ад |Nether 
+^Верхний мир  |Overworld  
+^ЛКМ |LMB 
+^ПКМ |RMB 
+^Ломается: |Breaking: 
+^Фон: |Background: 
+^Размер |Size 
+^Клавиша: |Key: 
+^Игроки · |Players · 
+^GPS: идём к |GPS: heading to 
+^Эмоции |Emotes 
+^Загрузка |Loading 
+^Точка |Waypoint 
+$ включён| enabled
+$ выключен| disabled
+$ б/с| b/s
+$ мс| ms
+$ онлайн| online
+$  ·  Enter - вкл/выкл|  ·  Enter - toggle
+$  •  изменён|  •  edited

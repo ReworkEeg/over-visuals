@@ -48,6 +48,8 @@ public final class Lang {
         p("Свой цвет", "Custom color");
         p("Потоки воды", "Water streams");
         p("Жидкое стекло", "Liquid glass");
+        p("Разделы", "Sections");
+        p("Инструменты", "Tools");
         p("Кристаллы 2.0", "Crystals 2.0");
         p("На месте", "Arrived");
         p("Сбросить", "Reset");
@@ -155,11 +157,63 @@ public final class Lang {
     }
 
     /** Перевод строки интерфейса: целиком или по фразам внутри (для составных строк вроде «3 из 10 включено»). */
+    /** Подписи из lang/ui_en.txt: целая строка, «^начало» или «$конец». */
+    private static final Map<String, String> UI = new HashMap<>();
+    private static final List<String[]> EDGE = new ArrayList<>();
+    private static final java.util.regex.Pattern UNIT = java.util.regex.Pattern.compile("(-?[\\d.,]+\\s?)(км|м|с|мс|б/с)");
+
+    static {
+        try (var in = Lang.class.getResourceAsStream("/assets/overvisuals/lang/ui_en.txt")) {
+            for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                int i = l.indexOf('|');
+                if (i < 1) continue;
+                String ru = l.substring(0, i), en = l.substring(i + 1);
+                if (ru.charAt(0) == '^' || ru.charAt(0) == '$') EDGE.add(new String[]{ru.substring(0, 1), ru.substring(1), en});
+                else UI.put(ru, en);
+            }
+        } catch (Exception e) {
+            System.err.println("[Over Visuals] Перевод не загружен: " + e);
+        }
+    }
+
+    private static String whole(String s) {
+        String r = PH.get(s);
+        return r != null ? r : UI.get(s);
+    }
+
+    private static final Map<String, String> DRAWN = new HashMap<>();
+
+    /** Перевод того, что рисуется на экране: только известные подписи, чужой текст (ники, чат, сервер) не меняется. */
+    public static String shown(String s) {
+        if (s == null || s.isEmpty() || !en()) return s;
+        boolean cyr = false;
+        for (int i = 0; i < s.length() && !cyr; i++) cyr = s.charAt(i) >= 0x400 && s.charAt(i) < 0x530;
+        if (!cyr) return s;
+        String c = DRAWN.get(s);
+        if (c != null) return c;
+        String out = whole(s);
+        if (out == null) {
+            out = s;
+            var m = UNIT.matcher(s);
+            if (m.matches()) out = m.group(1) + switch (m.group(2)) { case "км" -> "km"; case "м" -> "m"; case "с" -> "s"; case "мс" -> "ms"; default -> "b/s"; };
+            else for (String[] e : EDGE)
+                if (e[0].equals("^") ? out.startsWith(e[1]) : out.endsWith(e[1])) {
+                    String rest = e[0].equals("^") ? out.substring(e[1].length()) : out.substring(0, out.length() - e[1].length());
+                    String known = whole(rest);
+                    if (known != null) rest = known;
+                    out = e[0].equals("^") ? e[2] + rest : rest + e[2];
+                }
+        }
+        if (DRAWN.size() > 4000) DRAWN.clear();
+        DRAWN.put(s, out);
+        return out;
+    }
+
     public static String t(String s) {
         if (s == null || s.isEmpty() || !en()) return s;
         String c = CACHE.get(s);
         if (c != null) return c;
-        String out = PH.get(s);
+        String out = whole(s);
         if (out == null) {
             out = s;
             boolean cyr = false;

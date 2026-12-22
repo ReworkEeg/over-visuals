@@ -187,7 +187,7 @@ public final class Draw {
     }
 
     public static void text(DrawContext ctx, Fonts.Atlas font, String raw, float x, float y, int color) {
-        final String s = dev.overvisuals.visual.PlayerUtils.protect(raw);
+        final String s = dev.overvisuals.visual.PlayerUtils.protect(dev.overvisuals.core.Lang.shown(raw));
         int sx = Math.round(x), sy = Math.round(y);
         {
             Shape vc = Shape.textured(ctx, font.id);
