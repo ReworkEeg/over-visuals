@@ -120,7 +120,7 @@ public final class IslandInfo {
         String low = text.toLowerCase(Locale.ROOT);
         if (TP_WORDS.matcher(low).matches() || TP_DONE.matcher(low).matches()) {
             if (TP_CANCEL.matcher(low).matches()) event("tp", "Телепорт отменён", PVP, 2500);
-            else if (TP_DONE.matcher(low).matches() && seconds(low) < 0) event("tp", "Телепортирован", DONE, 2500);
+            else if (TP_DONE.matcher(low).matches() && (seconds(low) < 0 || low.matches(".*\\d\\.\\d{3,}.*"))) event("tp", "Телепортирован", DONE, 2500);
             else {
                 int s = seconds(low);
                 if (s > 0) countdown("tp", "Телепорт", s, TP);

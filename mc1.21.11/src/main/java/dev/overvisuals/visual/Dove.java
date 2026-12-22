@@ -15,7 +15,7 @@ final class Dove {
         double kick = Math.pow(hurt / 10.0, 2) * 0.35;
         for (int i = 0; i < n; i++) {
             double way = i == 3 ? -1 : 1, ph = i * 2.399;
-            double a = way * time * (0.95 + 0.13 * (i % 3)) + i * Math.PI * 2 / n;
+            double a = way * time * 1.05 + i * Math.PI * 2 / n + 0.3 * Math.sin(time * 0.6 + ph); // одна скорость, чтобы стая не сбивалась в кучу
             double rad = (r + 0.35) * (1.0 + 0.16 * Math.sin(ph * 1.7 + time * 0.4)) + kick;
             double y = h * (0.22 + 0.8 * ((i * 0.618 + 0.35) % 1.0)) + 0.13 * Math.sin(time * 1.1 + ph);
             Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));

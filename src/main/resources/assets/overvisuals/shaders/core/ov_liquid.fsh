@@ -49,9 +49,8 @@ vec3 saturate3(vec3 c, float s) {
 }
 
 void main() {
-    Screen = vec2(textureSize(Sampler0, 0));
-    hsz = box.xy;
-    pos = localPos;
+    hsz = Rect.zw * 0.5;
+    pos = gl_FragCoord.xy - Rect.xy - hsz;
     vec2 frag = gl_FragCoord.xy;
     float r = min(Radius, min(hsz.x, hsz.y));
     float dist = roundedBox(pos, hsz, r);
