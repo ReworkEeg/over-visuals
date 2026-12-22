@@ -175,7 +175,7 @@ public class SetupScreen extends Screen {
         float w = 760 * k, h = 560 * k;
         float[] o = window(W, H, w, h);
         float x = o[0], y = o[1];
-        Hud.logo(ctx, W / 2f, y + 78 * k, 22 * k, 2.4f * k, 0xFFFFFFFF);
+        Hud.logo(ctx, W / 2f, y + 72 * k, 40 * k, 2.4f * k, 0xFFFFFFFF);
         center(44, tr("Выберите язык", "Choose your language"), W / 2f, y + 120 * k, 0xFFF4F4F7);
         center(22, tr("Его можно поменять потом в настройках меню", "You can change it later in the menu settings"), W / 2f, y + 180 * k, 0x80FFFFFF);
         String[][] opts = {{"Русский", "Russian"}, {"English", "Английский"}};
@@ -289,7 +289,7 @@ public class SetupScreen extends Screen {
         float cy = H / 2f - 40 * k;
         float spin = t * 2.2f;
         Draw.arc(ctx, W / 2f, cy - 60 * k, 34 * k, 4 * k, spin, Math.PI * 1.2, 0xCCFFFFFF);
-        Hud.logo(ctx, W / 2f, cy - 60 * k, 14 * k, 2 * k, 0xFFFFFFFF);
+        Hud.logo(ctx, W / 2f, cy - 60 * k, 25 * k, 2 * k, 0xFFFFFFFF);
         center(40, tr("Настраиваем Over Visuals", "Setting up Over Visuals"), W / 2f, cy + 10 * k, 0xFFF4F4F7);
         center(22, tr("Все настройки можно поменять в игре", "Every setting can be changed in game"), W / 2f, cy + 70 * k, 0x8CFFFFFF);
         float bw = 420 * k, bh = 8 * k, bx = (W - bw) / 2f, by = cy + 130 * k;

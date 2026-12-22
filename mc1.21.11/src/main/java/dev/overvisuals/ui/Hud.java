@@ -69,14 +69,28 @@ public final class Hud {
         Theme.panel(ctx, x, y, w, h, r, s, a);
     }
 
-    /** Маленький значок Over Visuals - шестиугольник. */
+    private static final java.util.Map<Integer, net.minecraft.util.Identifier> LOGO = new java.util.HashMap<>();
+
+    /** Картинка логотипа нужной величины. Берётся прямо из мода: на экране загрузки ресурсов игры ещё нет. */
+    private static net.minecraft.util.Identifier logoTexture(int size) {
+        return LOGO.computeIfAbsent(size, n -> {
+            net.minecraft.util.Identifier id = net.minecraft.util.Identifier.of("overvisuals", "dyn/logo_" + n);
+            try (var in = Hud.class.getResourceAsStream("/assets/overvisuals/textures/gui/logo_" + n + ".png")) {
+                var img = net.minecraft.client.texture.NativeImage.read(in);
+                var tex = dev.overvisuals.Compat.texture(img);
+                dev.overvisuals.Compat.linear(tex);
+                MinecraftClient.getInstance().getTextureManager().registerTexture(id, tex);
+            } catch (Exception e) {
+                System.err.println("[Over Visuals] Логотип: " + e);
+            }
+            return id;
+        });
+    }
+
+    /** Логотип Over Visuals: стеклянный шестиугольник с OV, на мелких размерах - упрощённый. r - радиус шестиугольника. */
     static void logo(DrawContext ctx, float cx, float cy, float r, float s, int color) {
-        for (int i = 0; i < 6; i++) {
-            double a1 = Math.PI / 3 * i + Math.PI / 6, a2 = Math.PI / 3 * (i + 1) + Math.PI / 6;
-            Draw.line(ctx, cx + (float) Math.cos(a1) * r, cy + (float) Math.sin(a1) * r,
-                    cx + (float) Math.cos(a2) * r, cy + (float) Math.sin(a2) * r, 2.2f * s, color);
-        }
-        Draw.circle(ctx, cx, cy, r * 0.32f, color);
+        float d = r * 2.12f, x = Math.round(cx - d / 2), y = Math.round(cy - d / 2);
+        Draw.image(ctx, logoTexture(d <= 26 ? 24 : d <= 52 ? 48 : d <= 110 ? 96 : 256), x, y, d, d, 0, (px, py) -> new float[]{(px - x) / d, (py - y) / d}, color);
     }
 
     /** Сдвиг панелей, чтобы они не налезали друг на друга (плавно). */

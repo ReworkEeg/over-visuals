@@ -16,25 +16,22 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Основное меню «Deck» - три панели, как в настольных приложениях.
- * Слева: логотип, поиск, разделы со счётчиками, инструменты и профиль (настройки меню).
- * Справа: функции плитками со скруглёнными углами и галочкой. ЛКМ - вкл/выкл,
- * ПКМ - параметры под плиткой, СКМ - клавиша.
+ * Основное меню «Deck». Слева логотип, разделы, редактор HUD и конфиги; сверху поиск и профиль;
+ * справа карточки функций в две колонки: значок, название, переключатель, описание и стрелка настроек.
+ * ЛКМ - вкл/выкл, ПКМ или стрелка - параметры под карточкой, СКМ - клавиша.
  */
 public class DeckGui extends Screen {
-    private static final float W = 780, H = 470, SIDE = 184, HEAD = 58, ROWH = 40, ROW = 26;
-    private static final String[] CATS = {"Визуалы", "Игрок", "HUD", "Утилиты", "Включённые", "Избранное"};
-    private static final String[] ICONS = {"eye", "player", "hud", "grid", "power", "star"};
-    private static final int[] TABS = {0, 4, 1, 2, -2, -3};
-    private static final String[][] ACTIONS = {{"configs", "Конфиги", "folder"}, {"wardrobe", "Гардероб", "shirt"},
-            {"hudedit", "Редактор HUD", "hud"}, {"restart", "Начать сначала", "back"}};
+    private static final float W = 780, H = 510, SIDE = 156, HEAD = 78, ROW = 34, STEP = 37;
+    private static final String[] CATS = {"HUD", "Визуалы", "Игрок", "Мир", "Движение", "Утилиты", "Избранное"};
+    private static final String[] ICONS = {"monitor", "eye", "person", "cube", "move", "grid", "star"};
+    /** Номер раздела «Избранное». */
+    private static final int FAV = 6;
 
-    private static final int BG_TOP = 0xF6121218, BG_BOT = 0xF60B0B0F, TXT = 0xFFF2F2F5, LINE = 0x12FFFFFF;
+    private static final int BG_TOP = 0xF41B1531, BG_MID = 0xF2171523, BG_BOT = 0xF0141719, TXT = 0xFFF4F2FA, LINE = 0x12FFFFFF;
     /** Фон карточек: в стиле Liquid Glass - полупрозрачное стекло. */
-    private static int CARD = 0xFF15151B;
-    private static int INS = 0xFF121215;
+    private static int CARD = 0x6E0F0E17;
 
-    private static int cat;
+    private static int cat = 1;
     private static String search = "";
     private static final java.util.Set<Module> open = new java.util.HashSet<>();
 
@@ -90,14 +87,9 @@ public class DeckGui extends Screen {
 
     private static int mix(int a, int b, float t) { return Draw.lerpColor(a, b, Math.max(0, Math.min(1, t))); }
 
-    private static int acc() { return Modules.MENU.f("sat") > 8 ? Theme.accent() | 0xFF000000 : 0xFFE9E9EE; }
-
-    /** Второй цвет перелива: акцент со сдвигом оттенка (для серого - холодный голубой). */
-    private static int acc2() {
-        int a = acc();
-        float[] hsb = java.awt.Color.RGBtoHSB(a >> 16 & 255, a >> 8 & 255, a & 255, null);
-        if (hsb[1] < 0.1f) return 0xFF8FA8FF;
-        return 0xFF000000 | java.awt.Color.HSBtoRGB(hsb[0] + 0.1f, hsb[1], hsb[2]);
+    private static int acc() {
+        if (Modules.MENU.i("mcolor") == 0) return 0xFFA585F5;
+        return Modules.MENU.f("sat") > 8 ? Theme.accent() | 0xFF000000 : 0xFFE9E9EE;
     }
 
     /** Цвет текста на заливке акцентом: на светлом акценте - тёмный. */
@@ -192,7 +184,7 @@ public class DeckGui extends Screen {
         for (Module m : allModules()) {
             if (m == Modules.MENU || m.hidden) continue;
             if (q.isEmpty()) {
-                if (!inTab(m, TABS[c])) continue;
+                if (!inTab(m, c)) continue;
             } else if (!matches(m, q)) continue;
             list.add(m);
         }
@@ -206,21 +198,22 @@ public class DeckGui extends Screen {
         return l;
     }
 
-    private int[] counts(int c) {
-        int on = 0, all = 0;
-        for (Module m : allModules()) {
-            if (m == Modules.MENU || m.hidden) continue;
-            if (inTab(m, TABS[c])) {
-                all++;
-                if (m.enabled) on++;
-            }
-        }
-        return new int[]{on, all};
+    private static final java.util.Set<String>
+            WORLD = java.util.Set.of("deathpoint", "items", "weather", "blockoverlay", "skybox", "particles", "fullbright", "itemphysics", "shaders", "groundshader",
+                    "textureminimalizer", "chunkanimator", "timechanger", "trajectories", "blockbreak", "waypoints", "gps", "fakeplayer"),
+            MOVE = java.util.Set.of("sprint", "togglesneak", "freelook", "jumpcircles", "trails", "car", "liveanim"),
+            PLAYER = java.util.Set.of("emotes", "viewmodel", "swing", "pet", "cosmetics", "model", "spin", "selfnametag", "chinahat", "custominv", "handshader", "chams");
+
+    /** Раздел функции: номер в CATS. */
+    private static int section(Module m) {
+        if (m.tab() == 1) return 0;
+        if (WORLD.contains(m.id)) return 3;
+        if (MOVE.contains(m.id)) return 4;
+        if (m.tab() == 4 || PLAYER.contains(m.id)) return 2;
+        return m.tab() == 2 ? 5 : 1;
     }
 
-    private static boolean inTab(Module m, int t) {
-        return t == -2 ? m.enabled : t == -3 ? ModuleInfo.fav(m) : m.tab() == t;
-    }
+    private static boolean inTab(Module m, int c) { return c == FAV ? ModuleInfo.fav(m) : section(m) == c; }
 
     private Module firstMatch() {
         if (search.isBlank()) return null;
@@ -228,15 +221,6 @@ public class DeckGui extends Screen {
         List<Module> list = modules(cat);
         for (Module m : list) if (m.name.toLowerCase(Locale.ROOT).replace(" ", "").startsWith(q)) return m;
         return list.isEmpty() ? null : list.get(0);
-    }
-
-    private static String catName(Module m) {
-        return switch (m.tab()) {
-            case 1 -> "HUD";
-            case 2 -> "Утилиты";
-            case 4 -> "Игрок";
-            default -> m == Modules.MENU ? "Меню" : "Визуалы";
-        };
     }
 
     private static boolean hasSettings(Module m) { return m.settings.stream().anyMatch(Setting::shown); }
@@ -284,8 +268,7 @@ public class DeckGui extends Screen {
         }
         boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
         boolean glass = Theme.glass();
-        CARD = glass ? 0x10FFFFFF : 0xFF141418;
-        INS = glass ? 0x0EFFFFFF : 0xFF131317;
+        CARD = glass ? 0x10FFFFFF : 0x6E0F0E17;
         float k = ease(shown);
         if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
@@ -301,23 +284,21 @@ public class DeckGui extends Screen {
         Draw.fade = base * wk;
         float x = wx, y = wy + (1 - wk) * 12;
         // тень и окно
-        for (int i = 3; i >= 1; i--) rect(x - i * 4, y - i * 4 + 5, W + i * 8, H + i * 8, 12 + i * 4, Draw.alpha(0xFF000000, 0.07f));
+        for (int i = 3; i >= 1; i--) rect(x - i * 4, y - i * 4 + 5, W + i * 8, H + i * 8, 8 + i * 4, Draw.alpha(0xFF000000, 0.05f));
         if (glass) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, W * u, H * u, 14 * u, u); LiquidGlass.plasma = false; }
         else {
-            rect(x, y, W, H, 14, 0xFA0C0C0F);
-            outline(x, y, W, H, 14, 0.5f, 0x16FFFFFF);
+            grad(x, y, W, H, 9, BG_TOP, BG_BOT);
+            grad(x, y, W, H * 0.45f, 9, Draw.alpha(acc(), 0.05f), Draw.alpha(acc(), 0f));
+            outline(x, y, W, H, 9, 0.6f, Draw.alpha(acc(), 0.16f));
         }
-        rect(x + SIDE, y + 14, 0.5f, H - 28, 0, LINE);
         side(x, y);
         float mx0 = x + SIDE;
-        int from = hits.size();
+        header(mx0, y);
+        int from = hits.size(); // шапка не обрезается по краю списка
         if (view == 1) {
-            header(mx0, y);
-            rect(mx0 + 16, y + HEAD, W - SIDE - 32, 0.5f, 0, LINE);
             configs(mx0, y + HEAD);
             clipHits(from, y + HEAD + 1, H - HEAD - 2);
         } else {
-            header(mx0, y);
             listPane(mx0, y);
             clipHits(from, y + HEAD, H - HEAD - 10);
         }
@@ -357,110 +338,134 @@ public class DeckGui extends Screen {
         tip = "";
     }
 
-    // ---------- боковая панель: логотип, разделы, инструменты, профиль ----------
+    // ---------- боковая панель: логотип, разделы, редактор HUD, гардероб, конфиги ----------
     private void side(float x, float y) {
-        float px = x + 8, pw = SIDE - 8;
-        // логотип: значок и название
-        float lx = px + 16, ly = y + 24;
-        Hud.logo(ctx, lx * u, ly * u, 5.5f * u, u * 0.7f, TXT);
-        text(9.5f, "Over Visuals", lx + 13, ly - fH(9.5f) / 2f, TXT);
-        // поиск
-        search(px + 6, y + 42, pw - 12);
-        float ry = y + 82;
-        text(6.3f, "Разделы", px + 14, ry, Draw.alpha(TXT, 0.3f));
-        ry += 12;
-        boolean tabsActive = view == 0 && search.isEmpty();
-        float selTo = -1;
-        for (int i = 0; i < CATS.length; i++) if (tabsActive && cat == i) selTo = ry + i * (ROW + 2);
-        float sa = animate("selA", selTo >= 0, 12);
-        float sy = selTo >= 0 ? approach("selY", selTo, 16) : anim.getOrDefault("selY", ry);
-        if (sa > 0.01f) { // выбранный раздел: еле заметная подложка и тонкая полоска акцента слева
-            rect(px + 6, sy, pw - 12, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.045f * sa));
-            rect(px + 6, sy + 7, 2, ROW - 14, 1, Draw.alpha(acc(), sa));
+        Hud.logo(ctx, (x + SIDE / 2f - 5) * u, (y + 50) * u, 29 * u, u, 0xFFFFFFFF);
+        float ry = y + 101;
+        boolean tabs = view == 0 && search.isEmpty() && !menuOpen;
+        float target = view == 1 ? y + H - 53 : tabs ? ry + cat * STEP : -1;
+        float a = animate("selA", target >= 0, 12);
+        float sy = target >= 0 ? y + approach("selY", target - y, 18) : y + anim.getOrDefault("selY", 101f);
+        if (a > 0.01f) { // выбранный раздел: заливка от левого края окна
+            rect(x + 0.6f, sy, SIDE - 15, ROW, 6, Draw.alpha(acc(), 0.34f * a));
         }
-        for (int i = 0; i < CATS.length; i++) {
-            boolean act = tabsActive && cat == i;
-            sideRow(px, ry, pw, "cat", i, CATS[i], ICONS[i], act, i == CATS.length - 1 ? null : count(i));
-            ry += ROW + 2;
-        }
-        // инструменты
-        ry += 8;
-        text(6.3f, "Инструменты", px + 14, ry, Draw.alpha(TXT, 0.3f));
-        ry += 12;
-        for (int i = 0; i < ACTIONS.length; i++) {
-            boolean act = i == 0 && view == 1;
-            if (act) { rect(px + 6, ry, pw - 12, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.045f)); rect(px + 6, ry + 7, 2, ROW - 14, 1, acc()); }
-            sideRow(px, ry, pw, ACTIONS[i][0], i, ACTIONS[i][1], ACTIONS[i][2], act, null);
-            ry += ROW + 2;
-        }
-        // профиль внизу: лицо, ник, настройки меню
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float cy = y + H - 8 - 8 - 34, cw = pw - 12, cx = px + 6;
-        boolean hv = hit(cx, cy, cw, 34);
-        float hh = animate("prof", hv), ma = animate("profA", menuOpen);
-        rect(cx, cy, cw, 34, 8, Draw.alpha(0xFFFFFFFF, 0.05f * Math.max(ma, hh)));
-        float fx = cx + 17, fy = cy + 17;
-        if (mc.player != null) {
-            Draw.face(ctx, dev.overvisuals.Compat.skin(mc.player), fx * u, fy * u, 9 * u);
-        } else OverUi.icon(ctx, "person", fx * u, fy * u, 7 * u, Draw.alpha(TXT, 0.7f), BG_TOP);
-        String nick = fit(8, mc.getSession().getUsername(), cw - 52);
-        text(8, nick, fx + 15, fy - fH(8) + 1, TXT);
-        text(6.5f, "Настройки меню", fx + 15, fy + 1.5f, Draw.alpha(TXT, 0.4f + 0.3f * hh));
-        OverUi.icon(ctx, "gear", (cx + cw - 13) * u, fy * u, 4.2f * u, mix(Draw.alpha(TXT, 0.35f + 0.4f * hh), TXT, ma), BG_TOP);
-        hits.add(new Object[]{"menuSettings", cx, cy, cw, 34f, null});
+        for (int i = 0; i < CATS.length; i++) sideRow(x, ry + i * STEP, "cat", i, CATS[i], ICONS[i], tabs && cat == i);
+        // редактор HUD - отдельная кнопка
+        float bx = x + 10, by = y + H - 118, bw = SIDE - 35, bh = 20;
+        float hh = animate("edit", hit(bx, by, bw, bh));
+        rect(bx, by, bw, bh, 4, mix(0x66090A0C, 0x66302850, hh));
+        outline(bx, by, bw, bh, 4, 0.5f, Draw.alpha(0xFFFFFFFF, 0.04f + 0.08f * hh));
+        String e = dev.overvisuals.core.Lang.en() ? "EDIT HUD" : "РЕДАКТОР HUD";
+        textMid(7.6f, e, bx + (bw - fW(7.6f, e)) / 2f, by, bh, Draw.alpha(TXT, 0.8f + 0.2f * hh));
+        hits.add(new Object[]{"hudedit", bx, by, bw, bh, null});
+        sideRow(x, y + H - 90, "wardrobe", 0, "Гардероб", "shirt", false);
+        sideRow(x, y + H - 53, "configs", 0, "Конфиги", "sliders", view == 1);
     }
+
+    private void sideRow(float x, float ry, String id, int i, String name, String icon, boolean act) {
+        float w = SIDE - 15;
+        float hh = animate("sr" + id + i, hit(x, ry, w, ROW)), a = animate("sra" + id + i, act, 12);
+        if (hh > 0.01f && !act) rect(x + 0.6f, ry, w, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.04f * hh));
+        int col = mix(Draw.alpha(TXT, 0.68f + 0.25f * hh), mix(acc(), 0xFFFFFFFF, 0.3f), a);
+        icon(icon, x + 17, ry + ROW / 2f, 5.6f, col);
+        textMid(10.4f, name, x + 33, ry, ROW, col);
+        hits.add(new Object[]{id, x, ry, w, ROW, i});
+    }
+
+    /** Контурные значки одной толщины. */
+    private void icon(String k, float x, float y, float r, int c) {
+        float lw = Math.max(1f, r * 0.19f * u);
+        switch (k) {
+            case "monitor" -> {
+                outline(x - r, y - r * 0.85f, r * 2, r * 1.35f, r * 0.28f, r * 0.19f, c);
+                seg(x, y + r * 0.5f, x, y + r * 0.9f, lw, c);
+                seg(x - r * 0.45f, y + r * 0.9f, x + r * 0.45f, y + r * 0.9f, lw, c);
+            }
+            case "eye" -> {
+                int n = 10;
+                for (int s = -1; s <= 1; s += 2) for (int i = 0; i < n; i++) {
+                    float a = -1 + 2f * i / n, b = -1 + 2f * (i + 1) / n;
+                    seg(x + a * r, y + s * (1 - a * a) * r * 0.62f, x + b * r, y + s * (1 - b * b) * r * 0.62f, lw, c);
+                }
+                Draw.arc(ctx, x * u, y * u, r * 0.3f * u, lw, 0, Math.PI * 2, c);
+            }
+            case "person" -> {
+                Draw.arc(ctx, x * u, (y - r * 0.45f) * u, r * 0.42f * u, lw, 0, Math.PI * 2, c);
+                Draw.arc(ctx, x * u, (y + r * 0.95f) * u, r * 0.75f * u, lw, -Math.PI, Math.PI, c);
+                seg(x - r * 0.75f, y + r * 0.95f, x + r * 0.75f, y + r * 0.95f, lw, c);
+            }
+            case "cube" -> {
+                float w = r * 0.88f, h = r * 0.5f;
+                float[][] p = {{0, -r}, {w, -h}, {w, h}, {0, r}, {-w, h}, {-w, -h}};
+                for (int i = 0; i < 6; i++) seg(x + p[i][0], y + p[i][1], x + p[(i + 1) % 6][0], y + p[(i + 1) % 6][1], lw, c);
+                for (int i : new int[]{1, 3, 5}) seg(x, y, x + p[i][0], y + p[i][1], lw, c);
+            }
+            case "move" -> {
+                seg(x - r, y - r * 0.5f, x - r * 0.1f, y - r * 0.5f, lw, c);
+                seg(x - r * 0.6f, y, x + r, y, lw, c);
+                seg(x - r, y + r * 0.5f, x - r * 0.1f, y + r * 0.5f, lw, c);
+                seg(x + r, y, x + r * 0.4f, y - r * 0.6f, lw, c);
+                seg(x + r, y, x + r * 0.4f, y + r * 0.6f, lw, c);
+            }
+            case "grid" -> {
+                for (int i = 0; i < 4; i++)
+                    outline(x + (i % 2 == 0 ? -r * 0.95f : r * 0.15f), y + (i < 2 ? -r * 0.95f : r * 0.15f), r * 0.8f, r * 0.8f, r * 0.2f, r * 0.18f, c);
+            }
+            case "star" -> star(x, y, r * 1.05f, c, false);
+            case "shirt" -> {
+                float[][] p = {{-0.35f, -0.85f}, {-1, -0.45f}, {-0.75f, 0.05f}, {-0.5f, -0.08f}, {-0.5f, 0.9f}, {0.5f, 0.9f}, {0.5f, -0.08f}, {0.75f, 0.05f}, {1, -0.45f}, {0.35f, -0.85f}, {0, -0.6f}};
+                for (int i = 0; i < p.length; i++) {
+                    float[] a = p[i], b = p[(i + 1) % p.length];
+                    seg(x + a[0] * r, y + a[1] * r, x + b[0] * r, y + b[1] * r, lw, c);
+                }
+            }
+            case "gear" -> {
+                Draw.arc(ctx, x * u, y * u, r * 0.68f * u, lw, 0, Math.PI * 2, c);
+                Draw.arc(ctx, x * u, y * u, r * 0.26f * u, lw, 0, Math.PI * 2, c);
+                for (int i = 0; i < 8; i++) {
+                    float dx = (float) Math.cos(i * Math.PI / 4), dy = (float) Math.sin(i * Math.PI / 4);
+                    seg(x + dx * r * 0.74f, y + dy * r * 0.74f, x + dx * r, y + dy * r, lw * 1.3f, c);
+                }
+            }
+            default -> { // ползунки
+                float[] pos = {-0.35f, 0.4f, -0.1f};
+                for (int i = 0; i < 3; i++) {
+                    float ly = y + (i - 1) * r * 0.7f;
+                    seg(x - r, ly, x + r, ly, lw, c);
+                    seg(x + pos[i] * r, ly - r * 0.24f, x + pos[i] * r, ly + r * 0.24f, lw * 1.2f, c);
+                }
+            }
+        }
+    }
+
+    private void seg(float x1, float y1, float x2, float y2, float lw, int c) { Draw.line(ctx, x1 * u, y1 * u, x2 * u, y2 * u, lw, c); }
 
     private void search(float sx, float sy, float sw0) {
         float sf = animate("sfocus", searchFocus, 12);
-        boolean sh = hit(sx, sy, sw0, 24);
+        boolean sh = hit(sx, sy, sw0, 34);
         float shh = animate("sh", sh);
-        rect(sx, sy, sw0, 24, 7, mix(0x09FFFFFF, 0x10FFFFFF, Math.max(sf, shh * 0.6f)));
-        outline(sx, sy, sw0, 24, 7, 0.5f, mix(0x0DFFFFFF, Draw.alpha(TXT, 0.28f), sf));
-        OverUi.icon(ctx, "search", (sx + 12) * u, (sy + 12) * u, 3.8f * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), 0xFF141418);
-        String q = search.isEmpty() ? (searchFocus ? "" : "Поиск") : fit(8, search, sw0 - 44);
-        textMid(8, q, sx + 23, sy, 24, search.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
+        rect(sx, sy, sw0, 34, 7, mix(0x4A0F0E17, 0x5E14121F, Math.max(sf, shh * 0.6f)));
+        outline(sx, sy, sw0, 34, 7, 0.5f, mix(0x16FFFFFF, Draw.alpha(acc(), 0.6f), sf));
+        OverUi.icon(ctx, "search", (sx + 18) * u, (sy + 17) * u, 4.6f * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), 0xFF16132A);
+        String q = search.isEmpty() ? (searchFocus ? "" : "Поиск функций...") : fit(10, search, sw0 - 44);
+        textMid(10, q, sx + 34, sy, 34, search.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
         if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0)
-            rect(sx + 23 + (search.isEmpty() ? 0 : fW(8, q)) + 1, sy + 7, 0.8f, 10, 0.4f, acc());
+            rect(sx + 34 + (search.isEmpty() ? 0 : fW(10, q)) + 1, sy + 11, 0.8f, 12, 0.4f, acc());
         if (!searchFocus && search.isEmpty()) {
             String kb = "Ctrl F";
             float kw = fW(6, kb) + 8;
-            outline(sx + sw0 - 6 - kw, sy + 6, kw, 12, 3.5f, 0.5f, 0x14FFFFFF);
-            textMid(6, kb, sx + sw0 - 2 - kw, sy + 6, 12, Draw.alpha(TXT, 0.3f));
+            outline(sx + sw0 - 10 - kw, sy + 11, kw, 12, 3.5f, 0.5f, 0x14FFFFFF);
+            textMid(6, kb, sx + sw0 - 6 - kw, sy + 11, 12, Draw.alpha(TXT, 0.3f));
         }
         if (!search.isEmpty()) {
-            float cx = sx + sw0 - 12, cy = sy + 12;
+            float cx = sx + sw0 - 16, cy = sy + 17;
             boolean ch = hit(cx - 7, cy - 7, 14, 14);
             int cc = Draw.alpha(TXT, ch ? 0.9f : 0.45f);
             Draw.line(ctx, (cx - 3) * u, (cy - 3) * u, (cx + 3) * u, (cy + 3) * u, Math.max(1, u), cc);
             Draw.line(ctx, (cx + 3) * u, (cy - 3) * u, (cx - 3) * u, (cy + 3) * u, Math.max(1, u), cc);
-            hits.add(new Object[]{"search", sx, sy, sw0 - 22, 24f, null});
+            hits.add(new Object[]{"search", sx, sy, sw0 - 22, 34f, null});
             hits.add(new Object[]{"clear", cx - 8, cy - 8, 16f, 16f, null});
-        } else hits.add(new Object[]{"search", sx, sy, sw0, 24f, null});
-    }
-
-    private void sideRow(float px, float ry, float pw, String id, int i, String name, String icon, boolean act, String badge) {
-        boolean hv = hit(px + 6, ry, pw - 12, ROW);
-        float hh = animate("sr" + id + i, hv), a = animate("sra" + id + i, act, 12);
-        if (hh > 0.01f && !act) rect(px + 6, ry, pw - 12, ROW, 6, Draw.alpha(0xFFFFFFFF, 0.03f * hh));
-        int col = mix(Draw.alpha(TXT, 0.55f + 0.3f * hh), TXT, a);
-        int ic = mix(Draw.alpha(TXT, 0.4f + 0.3f * hh), TXT, a);
-        float icx = px + 22, icy = ry + ROW / 2f;
-        if (icon.equals("star")) star(icx, icy, 4.6f, ic, true);
-        else if (icon.equals("code")) {
-            // значок кода: </>
-            float lw = Math.max(1f, 1.1f * u), r = 4.2f;
-            Draw.line(ctx, (icx - r * 0.35f) * u, (icy - r * 0.75f) * u, (icx - r) * u, icy * u, lw, ic);
-            Draw.line(ctx, (icx - r) * u, icy * u, (icx - r * 0.35f) * u, (icy + r * 0.75f) * u, lw, ic);
-            Draw.line(ctx, (icx + r * 0.35f) * u, (icy - r * 0.75f) * u, (icx + r) * u, icy * u, lw, ic);
-            Draw.line(ctx, (icx + r) * u, icy * u, (icx + r * 0.35f) * u, (icy + r * 0.75f) * u, lw, ic);
-            Draw.line(ctx, (icx + r * 0.18f) * u, (icy - r * 0.9f) * u, (icx - r * 0.18f) * u, (icy + r * 0.9f) * u, lw, ic);
-        }
-        else OverUi.icon(ctx, icon, icx * u, icy * u, 4.4f * u, ic, BG_TOP);
-        textMid(8, name, px + 34, ry, ROW, col);
-        if (badge != null) {
-            textMid(6.5f, badge, px + pw - 16 - fW(6.5f, badge), ry, ROW, Draw.alpha(TXT, 0.3f + 0.25f * a));
-        }
-        hits.add(new Object[]{id, px + 6, ry, pw - 12, ROW, i});
+        } else hits.add(new Object[]{"search", sx, sy, sw0, 34f, null});
     }
 
     /** Звезда: пятиугольник в центре и пять лучей-треугольников (poly умеет только выпуклые фигуры). */
@@ -489,39 +494,36 @@ public class DeckGui extends Screen {
         }
     }
 
-    private static String plural(int n, String one, String few, String many) {
-        int a = n % 100, b = n % 10;
-        if (a >= 11 && a <= 14) return many;
-        return b == 1 ? one : b >= 2 && b <= 4 ? few : many;
-    }
+    // ---------- шапка: поиск, название с версией, лицо и настройки меню ----------
+    private static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("overvisuals").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("")
+            + "+mc" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
 
-    private String count(int c) {
-        int[] k = counts(c);
-        return TABS[c] == -2 ? String.valueOf(k[0]) : k[0] + "/" + k[1];
-    }
-
-    // ---------- шапка списка: заголовок раздела и счётчик ----------
     private void header(float x, float y) {
-        String title, sub;
-        if (view == 1) {
-            title = "Конфиги";
-            sub = "ЛКМ - загрузить  ·  ПКМ - удалить";
-        } else if (!search.isEmpty()) {
-            title = "Поиск";
-            int n = modules(cat).size();
-            sub = n == 0 ? "Ничего не найдено" : n + " " + plural(n, "результат", "результата", "результатов") + "  ·  Enter - вкл/выкл";
-        } else {
-            title = CATS[cat];
-            int[] k = counts(cat);
-            sub = TABS[cat] == -3 ? "Отмеченные звёздочкой" : TABS[cat] == -2 ? k[0] + " " + plural(k[0], "функция", "функции", "функций")
-                    : k[0] + " из " + k[1] + " включено";
-        }
-        text(13, title, x + 18, y + 18, TXT);
-        text(7, fit(7, sub, W - SIDE - 40), x + 18, y + 21 + fH(13), Draw.alpha(TXT, 0.38f));
+        search(x + 12, y + 18, 406);
+        float nx = x + 436;
+        text(12, "OVER VISUALS", nx, y + 20, TXT);
+        text(7.8f, VERSION, nx, y + 22 + fH(12), Draw.alpha(TXT, 0.5f));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float fx = x + 542, fy = y + 20, fs = 30;
+        if (mc.player != null) {
+            var skin = dev.overvisuals.Compat.skin(mc.player);
+            for (int l = 8; l <= 40; l += 32) {
+                float lu = l;
+                Draw.image(ctx, skin, fx * u, fy * u, fs * u, fs * u, 6 * u, (px, py) -> new float[]{(lu + (px / u - fx) / fs * 8) / 64f, (8 + (py / u - fy) / fs * 8) / 64f}, 0xFFFFFFFF);
+            }
+        } else icon("person", fx + fs / 2f, fy + fs / 2f, 9, Draw.alpha(TXT, 0.7f));
+        // настройки меню
+        float gx = fx + fs + 8, gs = 26, gy = fy + 2;
+        float hh = animate("prof", hit(gx, gy, gs, gs)), a = animate("profA", menuOpen);
+        rect(gx, gy, gs, gs, 6, mix(mix(0x4A0F0E17, 0x5E2A2440, hh), Draw.alpha(acc(), 0.34f), a));
+        outline(gx, gy, gs, gs, 6, 0.5f, Draw.alpha(0xFFFFFFFF, 0.09f + 0.08f * hh));
+        icon("gear", gx + gs / 2f, gy + gs / 2f, 6.4f, mix(Draw.alpha(TXT, 0.65f + 0.35f * hh), TXT, a));
+        if (hit(gx, gy, gs, gs)) tip = dev.overvisuals.core.Lang.t("Настройки меню");
+        hits.add(new Object[]{"menuSettings", gx, gy, gs, gs, null});
     }
 
-    // ---------- функции: плитки со скруглёнными углами в две колонки, параметры раскрываются под плиткой ----------
-    private static final float TH = 34, GAP = 8, PADX = 16;
+    // ---------- функции: карточки в две колонки, параметры раскрываются внутри карточки ----------
+    private static final float TH = 73, GAP = 11, PADX = 12;
 
     private List<Module> shownModules() { return menuOpen ? List.of(Modules.MENU) : modules(cat); }
 
@@ -541,9 +543,9 @@ public class DeckGui extends Screen {
     private void listPane(float x, float y) {
         List<Module> list = shownModules();
         float top = y + HEAD, h = H - HEAD - 10, pw = W - SIDE;
-        float colW = (pw - PADX * 2 - GAP) / 2f;
+        float colW = (pw - PADX - 18 - GAP) / 2f;
         int cols = menuOpen ? 1 : 2;
-        if (cols == 1) colW = pw - PADX * 2;
+        if (cols == 1) colW = pw - PADX - 18;
         float[] colY = new float[cols];
         float[][] pos = new float[list.size()][];
         for (int i = 0; i < list.size(); i++) {
@@ -559,9 +561,9 @@ public class DeckGui extends Screen {
         boolean live = hit(x, top, pw, h);
         scissor(x, top - 1, pw, h + 1);
         if (list.isEmpty()) {
-            String e = !search.isEmpty() ? "Ничего не найдено" : TABS[cat] == -3 ? "Здесь пока пусто" : TABS[cat] == -2 ? "Ничего не включено" : "Пусто";
-            String e2 = TABS[cat] == -3 && search.isEmpty() ? "Откройте функцию и нажмите звёздочку" : "";
-            if (TABS[cat] == -3 && search.isEmpty()) star(x + pw / 2f, top + 54, 12, Draw.alpha(TXT, 0.25f), false);
+            String e = !search.isEmpty() ? "Ничего не найдено" : cat == FAV ? "Здесь пока пусто" : "Пусто";
+            String e2 = cat == FAV && search.isEmpty() ? "Откройте функцию и нажмите звёздочку" : "";
+            if (cat == FAV && search.isEmpty()) star(x + pw / 2f, top + 54, 12, Draw.alpha(TXT, 0.25f), false);
             text(9, e, x + pw / 2f - fW(9, e) / 2f, top + 76, Draw.alpha(TXT, 0.55f));
             if (!e2.isEmpty()) text(7, e2, x + pw / 2f - fW(7, e2) / 2f, top + 80 + fH(9), Draw.alpha(TXT, 0.35f));
         }
@@ -583,16 +585,11 @@ public class DeckGui extends Screen {
         }
     }
 
-    /** Галочка вместо переключателя: квадратик со скруглёнными углами. */
-    private void check(float x, float y, float s, float on) {
-        rect(x, y, s, s, s * 0.3f, mix(0x14FFFFFF, acc(), on));
-        if (on < 0.99f) outline(x, y, s, s, s * 0.3f, 0.7f, Draw.alpha(TXT, 0.28f * (1 - on)));
-        if (on > 0.02f) {
-            int c = Draw.alpha(onAcc(), on);
-            float lw = Math.max(1.2f, 1.5f * u);
-            Draw.line(ctx, (x + s * 0.24f) * u, (y + s * 0.52f) * u, (x + s * 0.43f) * u, (y + s * 0.72f) * u, lw, c);
-            Draw.line(ctx, (x + s * 0.43f) * u, (y + s * 0.72f) * u, (x + s * 0.78f) * u, (y + s * 0.3f) * u, lw, c);
-        }
+    /** Переключатель-капсула. */
+    private void knob(float x, float y, float w, float h, float on) {
+        rect(x, y, w, h, h / 2f, mix(0xFF45424F, acc(), on));
+        float r = h / 2f - 2.2f;
+        Draw.circle(ctx, (x + h / 2f + (w - h) * on) * u, (y + h / 2f) * u, r * u, mix(0xFFA9A6B4, 0xFFFFFFFF, on));
     }
 
     private void tile(Module m, float x, float y, float w, float th, boolean live) {
@@ -600,46 +597,57 @@ public class DeckGui extends Screen {
         boolean hv = live && hit(x, y, w, TH);
         float hh = animate("ch" + m.id, hv), on = animate("on" + m.id, m.enabled, 12);
         float exk = anim.getOrDefault("ex" + m.id, 0f);
-        rect(x, y, w, th, 10, mix(CARD, mix(CARD, 0xFF1C1C23, 0.6f), Math.max(hh * 0.7f, exk * 0.5f)));
-        outline(x, y, w, th, 10, 0.5f, Draw.alpha(0xFFFFFFFF, 0.06f + 0.05f * hh + 0.04f * exk));
+        rect(x, y, w, th, 6, mix(CARD, 0x78201B33, Math.max(hh * 0.7f, exk * 0.5f)));
+        outline(x, y, w, th, 6, 0.6f, mix(Draw.alpha(0xFFFFFFFF, 0.075f), Draw.alpha(acc(), 0.45f), Math.max(hh * 0.6f, exk * 0.6f)));
         Long f = flash.get(m);
         if (f != null) {
             float t = (System.currentTimeMillis() - f) / 450f;
             if (t >= 1) flash.remove(m);
-            else rect(x, y, w, TH, 10, Draw.alpha(0xFFFFFFFF, 0.06f * (1 - t)));
+            else rect(x, y, w, TH, 6, Draw.alpha(acc(), 0.1f * (1 - t)));
         }
         hits.add(new Object[]{"card", x, y, w, TH, m});
-        float right = 12;
+        float right = 13, mid = y + 20;
         if (m != Modules.MENU) {
-            float cs = 12, cx = x + w - 12 - cs, cy = y + (TH - cs) / 2f;
-            check(cx, cy, cs, on);
-            hits.add(new Object[]{"sw", cx - 6, y + 4, cs + 12, TH - 8, m});
-            right += cs + 8;
-        }
-        // стрелка раскрытия параметров
-        if (hasSettings(m) || m != Modules.MENU) {
-            float ax = x + w - right - 6, ay = y + TH / 2f, a = 2.6f, rot = exk;
-            int ac = Draw.alpha(TXT, 0.3f + 0.3f * hh);
-            float lw = Math.max(1f, 1.2f * u);
-            float dx1 = -a, dy1 = -a * 0.5f * (1 - 2 * rot), dx2 = a;
-            Draw.line(ctx, (ax + dx1) * u, (ay + dy1) * u, ax * u, (ay - dy1) * u, lw, ac);
-            Draw.line(ctx, ax * u, (ay - dy1) * u, (ax + dx2) * u, (ay + dy1) * u, lw, ac);
-            right += 16;
+            float cw = 28, ch = 15.5f, cx = x + w - right - cw, cy = mid - ch / 2f;
+            knob(cx, cy, cw, ch, on);
+            hits.add(new Object[]{"sw", cx - 6, cy - 6, cw + 12, ch + 12, m});
+            right += cw + 8;
         }
         if (m.key != -1) {
             String kn = keyName(m.key);
-            float kw = fW(6.3f, kn) + 8;
-            rect(x + w - right - kw, y + (TH - 13) / 2f, kw, 13, 4, 0x0DFFFFFF);
-            textMid(6.3f, kn, x + w - right - kw + 4, y + (TH - 13) / 2f, 13, Draw.alpha(TXT, 0.5f));
+            float kw = fW(7, kn) + 9;
+            rect(x + w - right - kw, mid - 7, kw, 14, 4, 0x14FFFFFF);
+            textMid(7, kn, x + w - right - kw + 4.5f, mid - 7, 14, Draw.alpha(TXT, 0.6f));
             right += kw + 6;
         }
         if (ModuleInfo.fav(m)) {
-            star(x + w - right - 4, y + TH / 2f, 3.6f, 0xFFE8C15A, true);
+            star(x + w - right - 4, mid, 3.8f, 0xFFE8C15A, true);
             right += 13;
         }
+        int ink = Draw.alpha(TXT, 0.72f + 0.2f * hh);
+        icon(m == Modules.MENU ? "gear" : ICONS[section(m)], x + 18, mid, 5.6f, ink);
         String name = bindModule == m ? "Нажмите клавишу..." : m.name;
-        int nc = bindModule == m ? acc() : mix(Draw.alpha(TXT, 0.7f + 0.2f * hh), TXT, Math.max(on, ex ? 1 : 0));
-        textMid(8.6f, fit(8.6f, name, w - right - 16), x + 14, y, TH, nc);
+        textMid(11.2f, fit(11.2f, name, w - right - 40), x + 35, mid - 10, 20, bindModule == m ? acc() : TXT);
+        // описание в одну-две строки
+        String d = m == Modules.MENU ? dev.overvisuals.core.Lang.t("Язык, стиль, цвет и размер меню и HUD") : ModuleInfo.desc(m);
+        float dy = y + 38;
+        for (String l : wrap(8.4f, d, w - 46, 2)) {
+            text(8.4f, l, x + 12, dy, Draw.alpha(TXT, 0.55f + 0.1f * hh));
+            dy += 12.5f;
+        }
+        // стрелка настроек: вправо - закрыты, вниз - открыты
+        if (hasSettings(m) || m != Modules.MENU) {
+            float ax = x + w - 17, ay = y + 57, a = 2.7f;
+            double rot = exk * Math.PI / 2;
+            boolean ah = live && hit(ax - 12, ay - 12, 24, 24);
+            int ac = ah ? TXT : Draw.alpha(TXT, 0.55f + 0.25f * hh);
+            float cs = (float) Math.cos(rot), sn = (float) Math.sin(rot), lw = Math.max(1f, 1.25f * u);
+            for (int i = -1; i <= 1; i += 2) {
+                float px = -a * 0.5f, py = i * a, tx = a * 0.6f;
+                Draw.line(ctx, (ax + px * cs - py * sn) * u, (ay + px * sn + py * cs) * u, (ax + tx * cs) * u, (ay + tx * sn) * u, lw, ac);
+            }
+            hits.add(new Object[]{"exp", ax - 13, ay - 12, 28f, 26f, m});
+        }
         if (th <= TH + 0.5f) return;
         // параметры под плиткой
         float in = ease(exk);
@@ -691,8 +699,8 @@ public class DeckGui extends Screen {
 
     // ---------- конфиги ----------
     private void configs(float x, float y) {
-        float fx = x + 16, fwid = W - SIDE - 32;
-        float ry = y + 12;
+        float fx = x + PADX, fwid = W - SIDE - PADX - 18;
+        float ry = y + 5;
         boolean nh = hit(fx, ry, fwid, 30);
         float nk = animate("cfgNew", nh);
         rect(fx, ry, fwid, 30, 8, Draw.alpha(0xFFFFFFFF, 0.03f + 0.03f * nk));
@@ -848,7 +856,7 @@ public class DeckGui extends Screen {
             case TOGGLE -> {
                 textMid(8, fit(8, st.name, w - 26), x + lp, y, 21, name);
                 float on = animate("t" + m.id + st.id, st.on(), 12);
-                check(x + pw - lp - 10, y + 5.5f, 10, on);
+                knob(x + pw - lp - 21, y + 4.5f, 21, 12, on);
                 hits.add(new Object[]{"set", x, y, pw, h, st});
             }
             case SLIDER -> {
@@ -938,7 +946,7 @@ public class DeckGui extends Screen {
     private void bindOverlay(float x, float y) {
         float t = animate("bindov", bindModule != null, 12);
         if (t <= 0.01f) return;
-        rect(x, y, W, H, 14, Draw.alpha(0xFF000000, 0.55f * t));
+        rect(x, y, W, H, 9, Draw.alpha(0xFF000000, 0.55f * t));
         String a = bindModule != null ? "Клавиша для «" + bindModule.name + "»" : "";
         String b = "Нажмите клавишу или кнопку мыши  ·  Esc - убрать";
         float fade = Draw.fade;
@@ -1049,6 +1057,12 @@ public class DeckGui extends Screen {
                     OverUi.sound(1.5f, 0.3f);
                 }
             }
+            case "exp" -> {
+                Module m = (Module) h[5];
+                if (m == Modules.MENU) menuOpen = !menuOpen;
+                else if (!open.remove(m)) open.add(m);
+                OverUi.sound(1.25f, 0.22f);
+            }
             case "sw" -> {
                 Module m = (Module) h[5];
                 if (m != Modules.MENU) toggle(m);
@@ -1139,10 +1153,6 @@ public class DeckGui extends Screen {
             case "hudedit" -> {
                 Config.save();
                 MinecraftClient.getInstance().setScreen(new HudEditor());
-            }
-            case "restart" -> {
-                Config.save();
-                MinecraftClient.getInstance().setScreen(new SetupScreen());
             }
             case "menuSettings" -> {
                 menuOpen = !menuOpen;

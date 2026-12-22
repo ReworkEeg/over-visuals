@@ -108,6 +108,7 @@ public final class Modules {
             Setting.slider("hudScale", "Размер всего HUD, %", 100, 50, 200, 5),
             Setting.mode("hud", "Стиль HUD", "Quick", "Over"),
             Setting.mode("hudpanel", "Вид панелей HUD", "Обычный", "Liquid Glass", "Неон", "Минимал"),
+            Setting.mode("mcolor", "Цвет меню", "Фиолетовый", "Цвет акцента"),
             Setting.hue("hue", "Цвет акцента", 0), sat(0),
             Setting.button("editor", "Открыть редактор HUD", () -> net.minecraft.client.MinecraftClient.getInstance()
                     .setScreen(new dev.overvisuals.ui.HudEditor())),
@@ -325,7 +326,7 @@ public final class Modules {
             Setting.slider("bgfps", "FPS в фоне", 15, 5, 60, 5).when(() -> Modules.FPS_BOOST.on("background"))).asMisc();
 
     public static final Module EMOTES = new Module("emotes", "Emotes", false,
-            Setting.slider("last", "Последняя эмоция", 0, 0, 15, 1).hide(),
+            Setting.slider("last", "Последняя эмоция", 0, 0, 18, 1).hide(),
             Setting.toggle("camera", "Вид от 3-го лица", true),
             Setting.slider("dist", "Отдаление камеры, блоков", 5, 2, 12, 0.5),
             Setting.toggle("kill", "Эмоция после убийства", false),

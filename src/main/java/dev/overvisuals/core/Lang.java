@@ -226,6 +226,9 @@ public final class Lang {
     }
 
     private static final Map<String, String> DESC = Map.ofEntries(
+            Map.entry("glowaura", "Soft colored glow and smoke around your character"),
+            Map.entry("car", "A car you can drive"),
+            Map.entry("browser", "A web browser inside the game: /browser"),
             Map.entry("nametags", "Clean nametags over players: health, armor, ping"),
             Map.entry("shaders", "Real sunlight and shadows, water reflections, haze, glow, sun rays"),
             Map.entry("betternear", "Nearby players: face, name, distance and direction"),

@@ -192,6 +192,9 @@ public class EmoteWheel extends Screen {
             case 13 -> { line(c, x, y - 4, x - 8, y - 4, lw, col); line(c, x, y - 4, x + 8, y - 4, lw, col); }
             case 14 -> { line(c, x, y - 4, x + 5, y - 7, lw, col); line(c, x + 5, y - 7, x + 1, y - 10, lw, col); line(c, x, y - 4, x - 4, y + 3, lw, col); }
             case 15 -> { line(c, x, y - 4, x - 7, y + 1, lw, col); line(c, x, y - 4, x + 7, y + 1, lw, col); line(c, x - 8, y + 6, x + 8, y + 6, lw, col); }
+            case 16 -> { line(c, x, y - 4, x - 7, y - 7, lw, col); line(c, x - 7, y - 7, x - 3, y - 13, lw, col); line(c, x, y - 4, x + 7, y - 7, lw, col); line(c, x + 7, y - 7, x + 3, y - 13, lw, col); }
+            case 17 -> { line(c, x, y - 4, x + 8, y - 4, lw, col); line(c, x + 8, y - 4, x + 2, y, lw, col); line(c, x, y - 4, x - 4, y + 3, lw, col); }
+            case 18 -> { line(c, x, y - 4, x - 7, y - 5, lw, col); line(c, x - 7, y - 5, x - 3, y - 9, lw, col); line(c, x, y - 4, x + 7, y + 1, lw, col); line(c, x, y + 4, x + 9, y + 5, lw, col); }
             default -> { line(c, x, y - 4, x - 5, y + 2, lw, col); line(c, x, y - 4, x + 5, y + 1, lw, col); }
         }
     }

@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Over Visuals",
   "description": "Client-side visuals: HUD, target ESP, kill effects, trails, particles, skybox.",
+  "icon": "assets/overvisuals/icon.png",
   "environment": "*",
   "entrypoints": { "main": ["dev.overvisuals.net.OvNetwork"], "client": ["dev.overvisuals.OverVisuals"] },
   "mixins": ["overvisuals.mixins.json"],

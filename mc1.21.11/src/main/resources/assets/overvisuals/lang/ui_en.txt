@@ -1,3 +1,16 @@
+Поиск функций...|Search modules...
+Мир|World
+Движение|Movement
+Гардероб|Wardrobe
+Цвет меню|Menu color
+Фиолетовый|Purple
+Язык, стиль, цвет и размер меню и HUD|Language, style, color and size of the menu and HUD
+Раскачка|Swing
+Перешаги|Side steps
+Подскоки|Kick hops
+Руки за голову, мах вниз и назад с приседом|Hands behind the head, then a swing down and back
+Шаг в сторону, рука к груди - то влево, то вправо|A step aside with a hand to the chest, left and right
+Прыжки с махом ногой, ладонь у лица|Hops with a leg kick, palm by the face
 Не опускать предмет после удара|Keep the item up after attacking
 Полоска отката удара|Attack cooldown bar
 Цвет при наведении|On-target color
@@ -346,7 +359,6 @@ Raindrops: капли падают на землю|Raindrops falling on the grou
 Снизу|Below
 Сверху|Above
 Издалека|Far away
-Движение|Motion
 С перелётом|Overshoot
 С отскоком|Bounce
 Расстояние, блоков|Distance, blocks

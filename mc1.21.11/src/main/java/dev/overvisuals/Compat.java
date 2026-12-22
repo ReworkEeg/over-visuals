@@ -112,4 +112,11 @@ public final class Compat {
     public static String name(net.minecraft.client.network.PlayerListEntry e) {
         return e.getProfile().name();
     }
+
+    /** Сдвиг части модели (в пикселях модели). */
+    public static void move(net.minecraft.client.model.ModelPart p, float x, float y, float z) {
+        p.originX += x;
+        p.originY += y;
+        p.originZ += z;
+    }
 }

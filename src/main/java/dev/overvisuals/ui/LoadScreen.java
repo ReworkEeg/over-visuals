@@ -101,9 +101,8 @@ public final class LoadScreen {
             C[0] = C[1] = C[2] = C[3] = Draw.alpha(bg, alpha);
             Draw.quads(ctx, V, C, 1);
             if (front > 0.01f) {
-                ring(ctx, cx, cy - (1 - in) * 6 * s, 27 * s, 3.2f * s, Draw.alpha(ink, front));
                 Draw.fade = front;
-                Draw.circle(ctx, cx, cy - (1 - in) * 6 * s, 27 * s * (0.32f + 0.03f * (float) Math.sin(t * 2.4)), ink);
+                Hud.logo(ctx, cx, cy - (13 + (1 - in) * 6) * s, 46 * s, s, 0xFFFFFFFF);
                 Fonts.Atlas big = Fonts.get(Math.round(21 * s)), small = Fonts.get(Math.max(9, Math.round(11 * s)));
                 String head = fit(big, Lang.t(name), w * 0.8f);
                 Draw.fade = front * tk;
@@ -136,28 +135,6 @@ public final class LoadScreen {
 
     private static final float[] V = new float[8 * 160];
     private static final int[] C = new int[4 * 160];
-
-    /** Знак: шестиугольник одной сеткой, без наложений на углах, с гладкими краями. */
-    private static void ring(DrawContext ctx, float cx, float cy, float r, float half, int c) {
-        int n = 0, none = c & 0xFFFFFF, k = 6;
-        float[][] prev = null;
-        for (int i = 0; i <= 6; i++) for (int j = 0; j <= k; j++) {
-            double a = Math.PI / 3 * i - Math.PI / 2, g = a - Math.PI / 6 + Math.PI / 3 * j / k, m = half / Math.cos(Math.PI / 6);
-            float px = cx + (float) Math.cos(a) * r, py = cy + (float) Math.sin(a) * r, gx = (float) Math.cos(g), gy = (float) Math.sin(g), ax = (float) Math.cos(a), ay = (float) Math.sin(a);
-            float[][] p = {{px + gx * (half + 1), py + gy * (half + 1)}, {px + gx * half, py + gy * half}, {px - ax * (float) m, py - ay * (float) m}, {px - ax * (float) (m + 1.15), py - ay * (float) (m + 1.15)}};
-            if (prev != null) for (int b = 0; b < 3; b++) {
-                int o = n * 8, q = n * 4;
-                V[o] = prev[b][0]; V[o + 1] = prev[b][1]; V[o + 2] = p[b][0]; V[o + 3] = p[b][1];
-                V[o + 4] = p[b + 1][0]; V[o + 5] = p[b + 1][1]; V[o + 6] = prev[b + 1][0]; V[o + 7] = prev[b + 1][1];
-                C[q] = C[q + 1] = b == 0 ? none : c;
-                C[q + 2] = C[q + 3] = b == 2 ? none : c;
-                n++;
-            }
-            prev = p;
-            if (i == 6) break;
-        }
-        Draw.quads(ctx, V, C, n);
-    }
 
     private static String fit(Fonts.Atlas f, String s, float max) {
         if (f.width(s) <= max) return s;

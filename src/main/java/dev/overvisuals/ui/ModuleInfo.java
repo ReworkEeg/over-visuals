@@ -14,6 +14,9 @@ public final class ModuleInfo {
     public enum Group { OVERLAY, WORLD, PLAYER }
 
     private static final Map<String, String> DESC = Map.ofEntries(
+            Map.entry("glowaura", "Мягкое цветное свечение и дым вокруг персонажа"),
+            Map.entry("car", "Машина, на которой можно ездить"),
+            Map.entry("browser", "Браузер прямо в игре: /browser"),
             Map.entry("nametags", "Красивые ники над игроками: здоровье, броня, пинг"),
             Map.entry("shaders", "Солнечный свет и тени, отражения в воде, дымка, свечение, лучи солнца"),
             Map.entry("betternear", "Игроки рядом: лицо, ник, расстояние и направление"),

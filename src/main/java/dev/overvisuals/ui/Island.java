@@ -384,7 +384,7 @@ public final class Island {
                     cx += 21 * s;
                 }
                 if (p.icon == 1) {
-                    Hud.logo(ctx, cx + 10 * s, cy, 7.5f * s, s, WHITE);
+                    Hud.logo(ctx, cx + 10 * s, cy, 9.5f * s, s, WHITE);
                     cx += 20 * s;
                     continue;
                 }

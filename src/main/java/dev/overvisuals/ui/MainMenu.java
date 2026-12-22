@@ -200,7 +200,7 @@ public class MainMenu extends Screen {
         Fonts.Atlas title = font(16);
         String name = "Over Visuals";
         float lw = 18 * s + 6 * s + title.width(name), lx = pw / 2f - lw / 2f, ly = top + 8 * s;
-        OverUi.icon(ctx, "logo", lx + 9 * s, ly, 9 * s, accent(), OverUi.BG);
+        OverUi.icon(ctx, "logo", lx + 9 * s, ly, 11 * s, accent(), OverUi.BG);
         Draw.text(ctx, title, name, lx + 24 * s, ly - title.lineHeight / 2f, OverUi.TEXT);
         for (int i = 0; i < 9; i++) {
             float delay = i * 0.06f;
