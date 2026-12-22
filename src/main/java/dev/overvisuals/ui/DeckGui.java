@@ -16,13 +16,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Основное меню «Deck».
- * Слева - панель: логотип, разделы со счётчиками, инструменты и профиль (настройки меню).
- * Справа - заголовок раздела, поиск и карточки функций в две колонки:
- * ЛКМ включает, ПКМ раскрывает настройки прямо в карточке, СКМ - клавиша, звёздочка - в избранное.
+ * Основное меню «Deck» - три панели, как в настольных приложениях.
+ * Слева: логотип, поиск, разделы со счётчиками, инструменты и профиль (настройки меню).
+ * В центре: список функций раздела с переключателями. ЛКМ - выбрать, ПКМ - вкл/выкл, СКМ - клавиша.
+ * Справа: свойства выбранной функции - описание, клавиша, избранное и все параметры.
  */
 public class DeckGui extends Screen {
-    private static final float W = 690, H = 432, SIDE = 168, HEAD = 56, CARD_H = 42, GAP = 8, ROW = 26;
+    private static final float W = 780, H = 470, SIDE = 184, HEAD = 58, LISTW = 270, ROWH = 40, ROW = 26;
     private static final String[] CATS = {"Визуалы", "Игрок", "HUD", "Утилиты", "Включённые", "Избранное"};
     private static final String[] ICONS = {"eye", "player", "hud", "grid", "power", "star"};
     private static final int[] TABS = {0, 4, 1, 2, -2, -3};
@@ -32,6 +32,9 @@ public class DeckGui extends Screen {
     private static final int BG_TOP = 0xF6121218, BG_BOT = 0xF60B0B0F, TXT = 0xFFF2F2F5, LINE = 0x12FFFFFF;
     /** Фон карточек: в стиле Liquid Glass - полупрозрачное стекло. */
     private static int CARD = 0xFF15151B;
+    private static int INS = 0xFF121215;
+    private static Module sel;
+    private float insScroll, insTo;
 
     private static int cat;
     private static String search = "";
@@ -278,6 +281,7 @@ public class DeckGui extends Screen {
         boolean fxOn = fx > 0 && (shown < 0.999f || closing || DEBUG_FX >= 0);
         boolean glass = Theme.glass();
         CARD = glass ? 0x10FFFFFF : 0xFF141418;
+        INS = glass ? 0x0EFFFFFF : 0xFF131317;
         float k = ease(shown);
         if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
@@ -294,20 +298,26 @@ public class DeckGui extends Screen {
         float x = wx, y = wy + (1 - wk) * 12;
         // тень и окно
         for (int i = 3; i >= 1; i--) rect(x - i * 4, y - i * 4 + 5, W + i * 8, H + i * 8, 12 + i * 4, Draw.alpha(0xFF000000, 0.07f));
-        if (glass) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, W * u, H * u, 12 * u, u); LiquidGlass.plasma = false; }
+        if (glass) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, W * u, H * u, 14 * u, u); LiquidGlass.plasma = false; }
         else {
-            rect(x, y, W, H, 12, 0xF70D0D10);
-            outline(x, y, W, H, 12, 0.5f, 0x14FFFFFF);
+            rect(x, y, W, H, 14, 0xFA0C0C0F);
+            outline(x, y, W, H, 14, 0.5f, 0x16FFFFFF);
         }
         rect(x + SIDE, y + 14, 0.5f, H - 28, 0, LINE);
         side(x, y);
         float mx0 = x + SIDE;
-        header(mx0, y);
-        rect(mx0 + 16, y + HEAD, W - SIDE - 32, 0.5f, 0, LINE);
         int from = hits.size();
-        if (view == 1) configs(mx0, y + HEAD);
-        else list(mx0, y + HEAD);
-        clipHits(from, y + HEAD + 1, H - HEAD - 2);
+        if (view == 1) {
+            header(mx0, y);
+            rect(mx0 + 16, y + HEAD, W - SIDE - 32, 0.5f, 0, LINE);
+            configs(mx0, y + HEAD);
+            clipHits(from, y + HEAD + 1, H - HEAD - 2);
+        } else {
+            header(mx0, y);
+            listPane(mx0, y);
+            clipHits(from, y + HEAD, H - HEAD - 10);
+            inspector(mx0 + LISTW, y, current(shownModules()));
+        }
         bindOverlay(x, y);
         tooltip(x, y);
         Draw.fade = base;
@@ -347,19 +357,16 @@ public class DeckGui extends Screen {
     // ---------- боковая панель: логотип, разделы, инструменты, профиль ----------
     private void side(float x, float y) {
         float px = x + 8, pw = SIDE - 8;
-        // логотип: значок и название, без подложек
-        float lx = px + 16, ly = y + 30;
+        // логотип: значок и название
+        float lx = px + 16, ly = y + 24;
         Hud.logo(ctx, lx * u, ly * u, 5.5f * u, u * 0.7f, TXT);
-        text(10, "Over Visuals", lx + 14, ly - fH(10) + 1, TXT);
-        int on = 0;
-        for (Module m : Modules.ALL) if (m != Modules.MENU && !m.hidden && m.enabled) on++;
-        text(6.8f, on + " " + plural(on, "функция", "функции", "функций") + " активно", lx + 14, ly + 2, Draw.alpha(TXT, 0.36f));
-
-        // разделы
-        float ry = y + 62;
-        text(6.2f, "Разделы", px + 12, ry, Draw.alpha(TXT, 0.28f));
+        text(9.5f, "Over Visuals", lx + 13, ly - fH(9.5f) / 2f, TXT);
+        // поиск
+        search(px + 6, y + 42, pw - 12);
+        float ry = y + 82;
+        text(6.3f, "Разделы", px + 14, ry, Draw.alpha(TXT, 0.3f));
         ry += 12;
-        boolean tabsActive = view == 0 && search.isEmpty() && !menuOpen;
+        boolean tabsActive = view == 0 && search.isEmpty();
         float selTo = -1;
         for (int i = 0; i < CATS.length; i++) if (tabsActive && cat == i) selTo = ry + i * (ROW + 2);
         float sa = animate("selA", selTo >= 0, 12);
@@ -375,7 +382,7 @@ public class DeckGui extends Screen {
         }
         // инструменты
         ry += 8;
-        text(6.2f, "Инструменты", px + 12, ry, Draw.alpha(TXT, 0.28f));
+        text(6.3f, "Инструменты", px + 14, ry, Draw.alpha(TXT, 0.3f));
         ry += 12;
         for (int i = 0; i < ACTIONS.length; i++) {
             boolean act = i == 0 && view == 1;
@@ -398,6 +405,34 @@ public class DeckGui extends Screen {
         text(6.5f, "Настройки меню", fx + 15, fy + 1.5f, Draw.alpha(TXT, 0.4f + 0.3f * hh));
         OverUi.icon(ctx, "gear", (cx + cw - 13) * u, fy * u, 4.2f * u, mix(Draw.alpha(TXT, 0.35f + 0.4f * hh), TXT, ma), BG_TOP);
         hits.add(new Object[]{"menuSettings", cx, cy, cw, 34f, null});
+    }
+
+    private void search(float sx, float sy, float sw0) {
+        float sf = animate("sfocus", searchFocus, 12);
+        boolean sh = hit(sx, sy, sw0, 24);
+        float shh = animate("sh", sh);
+        rect(sx, sy, sw0, 24, 7, mix(0x09FFFFFF, 0x10FFFFFF, Math.max(sf, shh * 0.6f)));
+        outline(sx, sy, sw0, 24, 7, 0.5f, mix(0x0DFFFFFF, Draw.alpha(TXT, 0.28f), sf));
+        OverUi.icon(ctx, "search", (sx + 12) * u, (sy + 12) * u, 3.8f * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), 0xFF141418);
+        String q = search.isEmpty() ? (searchFocus ? "" : "Поиск") : fit(8, search, sw0 - 44);
+        textMid(8, q, sx + 23, sy, 24, search.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
+        if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0)
+            rect(sx + 23 + (search.isEmpty() ? 0 : fW(8, q)) + 1, sy + 7, 0.8f, 10, 0.4f, acc());
+        if (!searchFocus && search.isEmpty()) {
+            String kb = "Ctrl F";
+            float kw = fW(6, kb) + 8;
+            outline(sx + sw0 - 6 - kw, sy + 6, kw, 12, 3.5f, 0.5f, 0x14FFFFFF);
+            textMid(6, kb, sx + sw0 - 2 - kw, sy + 6, 12, Draw.alpha(TXT, 0.3f));
+        }
+        if (!search.isEmpty()) {
+            float cx = sx + sw0 - 12, cy = sy + 12;
+            boolean ch = hit(cx - 7, cy - 7, 14, 14);
+            int cc = Draw.alpha(TXT, ch ? 0.9f : 0.45f);
+            Draw.line(ctx, (cx - 3) * u, (cy - 3) * u, (cx + 3) * u, (cy + 3) * u, Math.max(1, u), cc);
+            Draw.line(ctx, (cx + 3) * u, (cy - 3) * u, (cx - 3) * u, (cy + 3) * u, Math.max(1, u), cc);
+            hits.add(new Object[]{"search", sx, sy, sw0 - 22, 24f, null});
+            hits.add(new Object[]{"clear", cx - 8, cy - 8, 16f, 16f, null});
+        } else hits.add(new Object[]{"search", sx, sy, sw0, 24f, null});
     }
 
     private void sideRow(float px, float ry, float pw, String id, int i, String name, String icon, boolean act, String badge) {
@@ -462,212 +497,216 @@ public class DeckGui extends Screen {
         return TABS[c] == -2 ? String.valueOf(k[0]) : k[0] + "/" + k[1];
     }
 
-    // ---------- шапка основной части: заголовок и поиск ----------
+    // ---------- шапка списка: заголовок раздела и счётчик ----------
     private void header(float x, float y) {
         String title, sub;
         if (view == 1) {
             title = "Конфиги";
             sub = "ЛКМ - загрузить  ·  ПКМ - удалить";
-        } else if (menuOpen) {
-            title = "Настройки меню";
-            sub = "Вид, цвет и поведение меню";
         } else if (!search.isEmpty()) {
             title = "Поиск";
             int n = modules(cat).size();
-            sub = n == 0 ? "Ничего не найдено" : n + " " + plural(n, "результат", "результата", "результатов") + "  ·  Enter - включить первый";
+            sub = n == 0 ? "Ничего не найдено" : n + " " + plural(n, "результат", "результата", "результатов") + "  ·  Enter - вкл/выкл";
         } else {
             title = CATS[cat];
             int[] k = counts(cat);
-            sub = TABS[cat] == -3 ? "Звёздочка на карточке добавляет функцию сюда"
-                    : (TABS[cat] == -2 ? k[0] + " " + plural(k[0], "функция", "функции", "функций") : k[0] + " из " + k[1] + " включено")
-                    + "  ·  ПКМ - настройки  ·  СКМ - клавиша";
+            sub = TABS[cat] == -3 ? "Отмеченные звёздочкой" : TABS[cat] == -2 ? k[0] + " " + plural(k[0], "функция", "функции", "функций")
+                    : k[0] + " из " + k[1] + " включено";
         }
-        float tx = x + 18;
-        text(12, title, tx, y + 15, TXT);
-        text(7, fit(7, sub, W - SIDE - 230), tx, y + 18 + fH(12), Draw.alpha(TXT, 0.36f));
-        // поиск
-        float sw0 = 170, sx = x + W - SIDE - 16 - sw0, sy = y + 16;
-        float sf = animate("sfocus", searchFocus, 12);
-        boolean sh = hit(sx, sy, sw0, 24);
-        float shh = animate("sh", sh);
-        rect(sx, sy, sw0, 24, 7, mix(0x0AFFFFFF, 0x12FFFFFF, Math.max(sf, shh * 0.6f)));
-        outline(sx, sy, sw0, 24, 7, 0.5f, mix(0x0EFFFFFF, Draw.alpha(TXT, 0.3f), sf));
-        OverUi.icon(ctx, "search", (sx + 13) * u, (sy + 12) * u, 4 * u, Draw.alpha(TXT, 0.35f + 0.4f * sf), 0xFF17171D);
-        String q = search.isEmpty() ? (searchFocus ? "" : "Поиск функций") : fit(8, search, sw0 - 46);
-        textMid(8, q, sx + 24, sy, 24, search.isEmpty() ? Draw.alpha(TXT, 0.32f) : TXT);
-        if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0)
-            rect(sx + 24 + (search.isEmpty() ? 0 : fW(8, q)) + 1, sy + 7, 0.8f, 10, 0.4f, acc());
-        if (!searchFocus && search.isEmpty()) {
-            String kb = "Ctrl F";
-            textMid(6, kb, sx + sw0 - 10 - fW(6, kb), sy, 24, Draw.alpha(TXT, 0.22f));
-        }
-        if (!search.isEmpty()) {
-            float cx = sx + sw0 - 13, cy = sy + 12;
-            boolean ch = hit(cx - 7, cy - 7, 14, 14);
-            int cc = Draw.alpha(TXT, ch ? 0.9f : 0.45f);
-            Draw.line(ctx, (cx - 3) * u, (cy - 3) * u, (cx + 3) * u, (cy + 3) * u, Math.max(1, u), cc);
-            Draw.line(ctx, (cx + 3) * u, (cy - 3) * u, (cx - 3) * u, (cy + 3) * u, Math.max(1, u), cc);
-            hits.add(new Object[]{"search", sx, sy, sw0 - 22, 24f, null});
-            hits.add(new Object[]{"clear", cx - 8, cy - 8, 16f, 16f, null});
-        } else hits.add(new Object[]{"search", sx, sy, sw0, 24f, null});
+        text(13, title, x + 18, y + 18, TXT);
+        text(7, fit(7, sub, LISTW - 30), x + 18, y + 21 + fH(13), Draw.alpha(TXT, 0.38f));
     }
 
-    // ---------- список функций: две колонки карточек ----------
-    private List<Module> shownModules() {
-        if (menuOpen) return List.of(Modules.MENU);
-        return modules(cat);
+    // ---------- список функций: строки с переключателем ----------
+    private List<Module> shownModules() { return modules(cat); }
+
+    /** Функция в панели свойств: выбранная, а если её нет в списке - первая. */
+    private Module current(List<Module> list) {
+        if (menuOpen) return Modules.MENU;
+        if (sel != null && (list.contains(sel) || !search.isEmpty() && list.isEmpty())) return sel;
+        if (sel != null && list.contains(sel)) return sel;
+        return list.isEmpty() ? null : list.get(0);
     }
 
-    private float cardH(Module m) {
-        float k = anim.getOrDefault("open" + m.id, 0f);
-        if (k <= 0.001f) return CARD_H;
-        return CARD_H + k * innerH(m);
-    }
-
-    private float innerH(Module m) {
-        float h = 4;
-        int dl = descLines(m);
-        if (dl > 1) h += dl * (fH(7) + 1.5f) + 6;
-        for (Setting st : m.settings) if (st.shown()) h += rowH(st);
-        return h + 8;
-    }
-
-    private int descLines(Module m) { return Math.min(3, wrap(7, ModuleInfo.desc(m), colW() - 24, 3).size()); }
-
-    private float colW() { return menuOpen ? W - SIDE - 32 : (W - SIDE - 32 - GAP) / 2f; }
-
-    private void list(float x, float y) {
+    private void listPane(float x, float y) {
         List<Module> list = shownModules();
-        for (Module m : list) {
-            animate("open" + m.id, open.contains(m) || menuOpen, 12);
-            for (Setting st : m.settings) if (st.type == Setting.Type.MODE) animate("mo" + System.identityHashCode(st), Boolean.TRUE.equals(modeOpen.get(st)), 12);
-        }
-        float top = y + 12, h = H - HEAD - 12 - 12, cw = colW();
-        int cols = menuOpen ? 1 : 2;
-        float[] colY = {0, 0};
-        float[][] pos = new float[list.size()][];
-        for (int i = 0; i < list.size(); i++) {
-            int col = i % cols;
-            pos[i] = new float[]{col, colY[col]};
-            colY[col] += cardH(list.get(i)) + GAP;
-        }
-        float content = Math.max(colY[0], colY[1]) - GAP;
+        Module cur = current(list);
+        float top = y + HEAD, h = H - HEAD - 10, rw = LISTW - 20;
+        float content = list.size() * (ROWH + 2) - 2;
         scrollTo = Math.max(0, Math.min(Math.max(0, content - h), scrollTo));
         scroll += (scrollTo - scroll) * Math.min(1, dt * 14);
-        boolean live = hit(x, top, W - SIDE, h);
-        scissor(x, top - 1, W - SIDE, h + 2);
+        boolean live = hit(x, top, LISTW, h);
+        scissor(x, top - 1, LISTW, h + 1);
         if (list.isEmpty()) {
-            String e = !search.isEmpty() ? "Ничего не найдено" : TABS[cat] == -3 ? "Здесь пока пусто" : TABS[cat] == -2 ? "Ни одна функция не включена" : "Пусто";
-            String e2 = TABS[cat] == -3 && search.isEmpty() ? "Наведите на карточку функции и нажмите на звёздочку" : "";
-            if (TABS[cat] == -3 && search.isEmpty()) star(x + (W - SIDE) / 2f, top + 64, 14, Draw.alpha(acc(), 0.5f), false);
-            text(10, e, x + (W - SIDE) / 2f - fW(10, e) / 2f, top + 90, Draw.alpha(TXT, 0.55f));
-            if (!e2.isEmpty()) text(7.5f, e2, x + (W - SIDE) / 2f - fW(7.5f, e2) / 2f, top + 92 + fH(10), Draw.alpha(TXT, 0.35f));
+            String e = !search.isEmpty() ? "Ничего не найдено" : TABS[cat] == -3 ? "Здесь пока пусто" : TABS[cat] == -2 ? "Ничего не включено" : "Пусто";
+            String e2 = TABS[cat] == -3 && search.isEmpty() ? "Добавьте функцию звёздочкой в её свойствах" : "";
+            if (TABS[cat] == -3 && search.isEmpty()) star(x + LISTW / 2f, top + 54, 12, Draw.alpha(TXT, 0.25f), false);
+            text(9, e, x + LISTW / 2f - fW(9, e) / 2f, top + 76, Draw.alpha(TXT, 0.55f));
+            if (!e2.isEmpty()) for (String s : wrap(7, e2, LISTW - 50, 2)) {
+                text(7, s, x + LISTW / 2f - fW(7, s) / 2f, top + 80 + fH(9) + (s == e2 ? 0 : 0), Draw.alpha(TXT, 0.35f));
+                top += fH(7) + 2;
+            }
         }
         float swap = approach("in", 1, 9);
+        float selTo = -1;
+        for (int i = 0; i < list.size(); i++) if (list.get(i) == cur && !menuOpen) selTo = top + i * (ROWH + 2) - scroll;
+        float sa = animate("rowSelA", selTo >= 0, 14);
+        float sy = selTo >= 0 ? approach("rowSelY", selTo, 18) : anim.getOrDefault("rowSelY", top);
+        if (Math.abs(sy - selTo) > 120) { anim.put("rowSelY", selTo); sy = selTo; }
+        if (sa > 0.01f) rect(x + 10, sy, rw, ROWH, 8, Draw.alpha(0xFFFFFFFF, 0.055f * sa));
         for (int i = 0; i < list.size(); i++) {
             Module m = list.get(i);
-            float cx = x + 16 + pos[i][0] * (cw + GAP), cy = top + pos[i][1] - scroll;
-            float ch = cardH(m);
-            if (cy + ch < top || cy > top + h) continue;
-            float k = ease(swap * 1.5f - i * 0.03f);
+            float ry = top + i * (ROWH + 2) - scroll;
+            if (ry + ROWH < top - 1 || ry > top + h) continue;
+            float k = ease(swap * 1.6f - i * 0.025f);
             float fade = Draw.fade;
             Draw.fade = fade * k;
-            card(m, cx, cy + (1 - k) * 6, cw, ch, live);
+            row(m, x + 10, ry + (1 - k) * 4, rw, live, m == cur && !menuOpen);
             Draw.fade = fade;
         }
         ctx.disableScissor();
         if (content > h) {
             float bh = Math.max(24, h * h / content), by = top + (h - bh) * (scroll / Math.max(1, content - h));
-            rect(x + W - SIDE - 6, by, 2, bh, 1, 0x22FFFFFF);
+            rect(x + LISTW - 5, by, 1.5f, bh, 0.75f, 0x1EFFFFFF);
         }
     }
 
-    private void card(Module m, float x, float y, float w, float h, boolean live) {
-        boolean hv = live && hit(x, y, w, CARD_H);
-        float hh = animate("ch" + m.id, hv), on = animate("on" + m.id, m.enabled || m == Modules.MENU, 12);
-        float ok = anim.getOrDefault("open" + m.id, 0f);
-        int a = acc();
-        // круглая карточка без полос и рамок: включённую выдаёт только переключатель и яркий текст
-        float rr = 8;
-        int base = CARD;
-        rect(x, y, w, h, rr, mix(base, (CARD >>> 24) == 0xFF ? 0xFF19191E : 0x1AFFFFFF, Math.max(hh, ok * 0.4f)));
-        if (m != Modules.MENU) {
-            Long f = flash.get(m);
-            if (f != null) {
-                float t = (System.currentTimeMillis() - f) / 450f;
-                if (t >= 1) flash.remove(m);
-                else rect(x, y, w, CARD_H, rr, Draw.alpha(0xFFFFFFFF, 0.06f * (1 - t)));
-            }
+    private void sw(float x, float y, float w, float hgt, float on) {
+        rect(x, y, w, hgt, hgt / 2f, mix(0xFF26262C, acc(), on));
+        float r = hgt / 2f - 1.6f;
+        Draw.circle(ctx, (x + hgt / 2f + (w - hgt) * on) * u, (y + hgt / 2f) * u, r * u, mix(0xFF8C8C95, onAcc(), on));
+    }
+
+    private void row(Module m, float x, float y, float w, boolean live, boolean selected) {
+        boolean hv = live && hit(x, y, w, ROWH);
+        float hh = animate("ch" + m.id, hv && !selected), on = animate("on" + m.id, m.enabled, 12);
+        if (hh > 0.01f) rect(x, y, w, ROWH, 8, Draw.alpha(0xFFFFFFFF, 0.03f * hh));
+        Long f = flash.get(m);
+        if (f != null) {
+            float t = (System.currentTimeMillis() - f) / 450f;
+            if (t >= 1) flash.remove(m);
+            else rect(x, y, w, ROWH, 8, Draw.alpha(0xFFFFFFFF, 0.05f * (1 - t)));
+        }
+        hits.add(new Object[]{"card", x, y, w, ROWH, m});
+        float sx = x + w - 10 - 20, sy = y + (ROWH - 11) / 2f;
+        sw(sx, sy, 20, 11, on);
+        hits.add(new Object[]{"sw", sx - 4, y + 6, 28f, ROWH - 12, m});
+        float right = 10 + 20 + 8;
+        if (m.key != -1) {
+            String kn = keyName(m.key);
+            float kw = fW(6.3f, kn) + 8;
+            rect(x + w - right - kw, y + (ROWH - 13) / 2f, kw, 13, 4, 0x0DFFFFFF);
+            textMid(6.3f, kn, x + w - right - kw + 4, y + (ROWH - 13) / 2f, 13, Draw.alpha(TXT, 0.5f));
+            right += kw + 6;
+        }
+        if (ModuleInfo.fav(m)) {
+            star(x + w - right - 4, y + ROWH / 2f, 3.6f, 0xFFE8C15A, true);
+            right += 13;
         }
         boolean binding = bindModule == m;
         String name = binding ? "Нажмите клавишу..." : m.name;
-        float right = 12;
-        hits.add(new Object[]{"card", x, y, w, CARD_H, m});
+        String desc = ModuleInfo.desc(m);
+        int nc = binding ? acc() : mix(Draw.alpha(TXT, 0.66f + 0.2f * hh), TXT, Math.max(on, selected ? 1 : 0));
+        if (desc.isBlank()) textMid(8.5f, fit(8.5f, name, w - right - 12), x + 12, y, ROWH, nc);
+        else {
+            float ny = y + (ROWH - fH(8.5f) - fH(6.8f) - 2) / 2f;
+            text(8.5f, fit(8.5f, name, w - right - 12), x + 12, ny, nc);
+            text(6.8f, fit(6.8f, desc, w - right - 12), x + 12, ny + fH(8.5f) + 2, Draw.alpha(TXT, selected ? 0.48f : 0.34f));
+        }
+    }
+
+    // ---------- панель свойств выбранной функции ----------
+    private void inspector(float x, float y, Module m) {
+        float ix = x, iy = y + 10, iw = W - SIDE - LISTW - 10, ih = H - 20;
+        rect(ix, iy, iw, ih, 10, INS);
+        outline(ix, iy, iw, ih, 10, 0.5f, 0x0CFFFFFF);
+        if (m == null) {
+            String e = "Выберите функцию";
+            text(9, e, ix + iw / 2f - fW(9, e) / 2f, iy + ih / 2f - 6, Draw.alpha(TXT, 0.35f));
+            return;
+        }
+        if (anim.get("insFor") == null || anim.get("insFor") != System.identityHashCode(m)) {
+            anim.put("insFor", (float) System.identityHashCode(m));
+            anim.put("insIn", 0f);
+            insScroll = insTo = 0;
+        }
+        float in = ease(approach("insIn", 1, 10));
+        float fade = Draw.fade;
+        Draw.fade = fade * in;
+        float pad = 18, cx = ix + pad, cw = iw - pad * 2;
+        // высота содержимого для прокрутки
+        String desc = m == Modules.MENU ? "Внешний вид и поведение этого меню." : ModuleInfo.desc(m);
+        List<String> dl = wrap(7.6f, desc, cw, 5);
+        float setH = 0;
+        for (Setting st : m.settings) if (st.shown()) setH += rowH(st);
+        float headH = 16 + fH(14) + 8 + dl.size() * (fH(7.6f) + 2) + (m == Modules.MENU ? 6 : 34) + 18 + fH(6.5f) + 6;
+        float content = headH + Math.max(setH, 30) + 14;
+        insTo = Math.max(0, Math.min(Math.max(0, content - ih), insTo));
+        insScroll += (insTo - insScroll) * Math.min(1, dt * 14);
+        scissor(ix, iy + 1, iw, ih - 2);
+        float cy = iy + pad - insScroll + (1 - in) * 5;
+        text(6.5f, catName(m), cx, cy, Draw.alpha(TXT, 0.36f));
+        cy += 12;
+        boolean binding = bindModule == m;
+        text(14, fit(14, m.name, cw - 40), cx, cy, TXT);
         if (m != Modules.MENU) {
-            // переключатель
-            float sx = x + w - 14 - 20, sy = y + (CARD_H - 11) / 2f;
-            rect(sx, sy, 20, 11, 5.5f, mix(0xFF2A2A30, a, on));
-            Draw.circle(ctx, (sx + 5.5f + 9 * on) * u, (sy + 5.5f) * u, 3.9f * u, mix(0xFF707078, onAcc(), on));
-            right = 14 + 20 + 8;
-            // звезда избранного: видна при наведении или если функция уже в избранном
+            float on = animate("on" + m.id, m.enabled, 12);
+            float sx = cx + cw - 26, sy = cy + (fH(14) - 14) / 2f;
+            sw(sx, sy, 26, 14, on);
+            hits.add(new Object[]{"sw", sx - 4, sy - 4, 34f, 22f, m});
+        }
+        cy += fH(14) + 8;
+        for (String s : dl) {
+            text(7.6f, s, cx, cy, Draw.alpha(TXT, 0.52f));
+            cy += fH(7.6f) + 2;
+        }
+        if (m != Modules.MENU) {
+            cy += 10;
+            // клавиша и избранное - аккуратные кнопки-чипы
+            String kn = binding ? "Нажмите клавишу..." : m.key == -1 ? "Назначить клавишу" : "Клавиша: " + keyName(m.key);
+            float kw = fW(7, kn) + 22;
+            chip(cx, cy, kw, kn, "key", binding, m);
             boolean fav = ModuleInfo.fav(m);
-            float fa = animate("fav" + m.id, fav, 12), sv = Math.max(fa, hh);
-            if (sv > 0.01f) {
-                float stx = x + w - right - 6, sty = y + CARD_H / 2f;
-                boolean fh = hv && hit(stx - 7, sty - 7, 14, 14);
-                int sc = fav ? Draw.alpha(0xFFFFC94D, Math.max(0.7f, sv)) : Draw.alpha(TXT, (fh ? 0.7f : 0.3f) * sv);
-                star(stx, sty, 4.6f, sc, fav);
-                if (hv) hits.add(new Object[]{"fav", stx - 8, sty - 8, 16f, 16f, m});
-                if (fh) tip = fav ? "Убрать из избранного" : "В избранное";
-                right += 16;
-            }
+            String fv = fav ? "В избранном" : "В избранное";
+            float fw = fW(7, fv) + 26;
+            chip(cx + kw + 6, cy, fw, fv, "favc", fav, m);
+            star(cx + kw + 6 + 11, cy + 9, 3.6f, fav ? 0xFFE8C15A : Draw.alpha(TXT, 0.45f), fav);
+            outline(cx + 6.5f, cy + 5.5f, 8, 7, 1.8f, 0.6f, Draw.alpha(TXT, 0.5f));
+            rect(cx + 8.5f, cy + 10f, 4, 0.7f, 0, Draw.alpha(TXT, 0.5f));
+            cy += 24;
         }
-        if (m.key != -1 && !binding) {
-            String kn = keyName(m.key);
-            float kw = fW(6.5f, kn) + 9;
-            outline(x + w - right - kw, y + (CARD_H - 14) / 2f, kw, 14, 4, 0.5f, 0x1AFFFFFF);
-            textMid(6.5f, kn, x + w - right - kw + 4.5f, y + (CARD_H - 14) / 2f, 14, Draw.alpha(TXT, 0.5f));
-            right += kw + 6;
+        cy += 10;
+        rect(cx, cy, cw, 0.5f, 0, LINE);
+        cy += 10;
+        text(6.5f, "Параметры", cx, cy, Draw.alpha(TXT, 0.36f));
+        cy += fH(6.5f) + 6;
+        boolean inner = hit(ix, iy, iw, ih) && in > 0.9f;
+        int from = hits.size();
+        boolean any = false;
+        for (Setting st : m.settings) {
+            if (!st.shown()) continue;
+            any = true;
+            float rh = rowH(st);
+            setting(m, st, cx - 4, cy, cw + 8, rh, inner);
+            cy += rh;
         }
-        String desc = m == Modules.MENU ? "Внешний вид этого меню" : ModuleInfo.desc(m);
-        boolean hasDesc = !desc.isBlank();
-        float ny = hasDesc ? y + 8 : y + (CARD_H - fH(8.5f)) / 2f;
-        text(8.5f, fit(8.5f, name, w - right - 24), x + 14, ny, binding ? a : mix(Draw.alpha(TXT, 0.62f + 0.2f * hh), TXT, on));
-        if (hasDesc) {
-            int dl = descLines(m);
-            float dk = dl > 1 ? 1 - ok : 1;
-            if (dk > 0.01f) text(6.8f, fit(6.8f, desc, w - right - 24), x + 14, y + 10 + fH(8.5f), Draw.alpha(TXT, 0.32f * dk));
+        if (!any) text(7.5f, "Дополнительных параметров нет", cx, cy + 4, Draw.alpha(TXT, 0.3f));
+        clipHits(from, iy, ih);
+        ctx.disableScissor();
+        Draw.fade = fade;
+        if (content > ih) {
+            float bh = Math.max(24, ih * ih / content), by = iy + (ih - bh) * (insScroll / Math.max(1, content - ih));
+            rect(ix + iw - 5, by + 2, 1.5f, bh - 4, 0.75f, 0x1EFFFFFF);
         }
-        if (ok > 0.01f) {
-            float iy = y + CARD_H;
-            float ih = h - CARD_H;
-            scissor(x, iy, w, ih);
-            float fade = Draw.fade;
-            Draw.fade = fade * ok;
-            rect(x + 12, iy, w - 24, 0.6f, 0, LINE);
-            float ty = iy + 4;
-            if (descLines(m) > 1) {
-                ty += 2;
-                for (String s : wrap(7, desc, w - 24, 3)) {
-                    text(7, s, x + 13, ty, Draw.alpha(TXT, 0.42f));
-                    ty += fH(7) + 1.5f;
-                }
-                ty += 4;
-            }
-            boolean inner = live && ok > 0.9f && hit(x, iy, w, ih);
-            int from = hits.size();
-            for (Setting st : m.settings) {
-                if (!st.shown()) continue;
-                float rh = rowH(st);
-                setting(m, st, x + 8, ty, w - 16, rh, inner);
-                ty += rh;
-            }
-            // настройки, ещё не выехавшие из-под края карточки, не должны ловить клики соседей
-            if (ok < 0.9f) while (hits.size() > from) hits.remove(hits.size() - 1);
-            else clipHits(from, iy, ih);
-            Draw.fade = fade;
-            ctx.disableScissor();
-        }
+    }
+
+    private void chip(float x, float y, float w, String label, String id, boolean act, Module m) {
+        boolean hv = hit(x, y, w, 18);
+        float hh = animate("chip" + id, hv);
+        rect(x, y, w, 18, 6, act ? Draw.alpha(acc(), 0.16f) : Draw.alpha(0xFFFFFFFF, 0.04f + 0.04f * hh));
+        outline(x, y, w, 18, 6, 0.5f, act ? Draw.alpha(acc(), 0.35f) : Draw.alpha(0xFFFFFFFF, 0.07f + 0.06f * hh));
+        textMid(7, label, x + (id.equals("favc") ? 19 : 18), y, 18, mix(Draw.alpha(TXT, 0.75f), TXT, Math.max(hh, act ? 1 : 0)));
+        hits.add(new Object[]{id, x, y, w, 18f, m});
     }
 
     // ---------- конфиги ----------
@@ -901,15 +940,28 @@ public class DeckGui extends Screen {
             }
             case "card" -> {
                 Module m = (Module) h[5];
-                if (m == Modules.MENU) break;
-                if (button == 0) toggle(m);
-                else if (button == 1) {
-                    if (!open.remove(m)) open.add(m);
-                    OverUi.sound(1.25f, 0.3f);
-                } else if (button == 2) {
+                if (button == 0) {
+                    if (sel != m || menuOpen) OverUi.sound(1.25f, 0.22f);
+                    sel = m;
+                    menuOpen = false;
+                } else if (button == 1) toggle(m);
+                else if (button == 2) {
                     bindModule = m;
                     OverUi.sound(1.5f, 0.3f);
                 }
+            }
+            case "sw" -> {
+                Module m = (Module) h[5];
+                if (m != Modules.MENU) toggle(m);
+            }
+            case "key" -> {
+                bindModule = (Module) h[5];
+                OverUi.sound(1.5f, 0.3f);
+            }
+            case "favc" -> {
+                ModuleInfo.toggleFav((Module) h[5]);
+                OverUi.sound(1.7f, 0.25f);
+                Config.save();
             }
             case "set" -> {
                 Setting st = (Setting) h[5];
@@ -1009,6 +1061,7 @@ public class DeckGui extends Screen {
     private boolean onScroll(double mouseX, double mouseY, double v) {
         mouse(mouseX, mouseY);
         if (view == 1) cfgScroll -= (float) v * 22;
+        else if (mx > wx + SIDE + LISTW) insTo -= (float) v * 28;
         else scrollTo -= (float) v * 28;
         return true;
     }
@@ -1117,10 +1170,7 @@ public class DeckGui extends Screen {
         view = cfg ? 1 : 0;
         menuOpen = "menu".equals(openId);
         open.clear();
-        if (openId != null) for (Module m : Modules.ALL) if (m.id.equals(openId)) {
-            open.add(m);
-            anim.put("open" + m.id, 1f);
-        }
+        if (openId != null) for (Module m : Modules.ALL) if (m.id.equals(openId)) sel = m;
         anim.put("in", 1f);
     }
 
