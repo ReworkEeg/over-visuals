@@ -26,7 +26,7 @@ public final class Emotes {
             "Быстрые шаги шаффла с пружинкой", "Буква L у лба и прыжки с ноги на ногу", "Механические движения робота",
             "Волна руками через всё тело", "Прыжки звёздочкой", "Вежливый поклон", "Хлопки над головой",
             "Приседания с руками вперёд", "Воинское приветствие", "Парит в позе лотоса", "Руки за голову, мах вниз и назад с приседом",
-            "Шаг в сторону, рука к груди - то влево, то вправо", "Прыжки с махом ногой, ладонь у лица"};
+            "Шаг в сторону, рука к груди - то влево, то вправо", "Пружинка на одной ноге с махом другой, рука то у лица, то у пояса"};
     /** Длительность эмоции в секундах (0 - пока не прервёте). */
     private static final double[] LENGTH = {0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0};
 
@@ -178,13 +178,11 @@ public final class Emotes {
             case 13 -> bounce(ms, -0.45 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.4)) * w);
             case 16 -> bounce(ms, -0.075 * back(t) * w);
             case 17 -> {
-                bounce(ms, -0.03 * step(t) * w);
+                bounce(ms, -0.03 * smooth(Math.max(0, step(t) * 1.7 - 0.7)) * w);
+                ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) ((side(t) > 0 ? 6 : -26) * step(t) * w)));
                 ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) (-3 * side(t) * step(t) * w)));
             }
-            case 18 -> {
-                bounce(ms, 0.16 * Math.sin(t / HOP % 1 * Math.PI) * w);
-                ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) (-7 * lean(t) * w)));
-            }
+            case 18 -> bounce(ms, -0.065 * dip(t) * w);
             case 15 -> bounce(ms, (-0.32 + 0.1 * Math.sin(t * Math.PI)) * w);
             default -> { }
         }
@@ -328,44 +326,67 @@ public final class Emotes {
     }
 
     /** Перешаги: насколько выполнен текущий шаг и в какую сторону он (1 - левая, -1 - правая). */
-    private static double step(double t) { return smooth(1.25 * Math.sin(t % 1 * Math.PI)); }
+    private static double step(double t) { return 0.5 - 0.5 * Math.cos(t % 1 * Math.PI * 2); }
 
     private static double side(double t) { return (int) Math.floor(t) % 2 == 0 ? 1 : -1; }
 
     private static void steps(double t, float w, ModelPart head, ModelPart body, ModelPart ra, ModelPart la,
                               ModelPart rl, ModelPart ll) {
-        double k = step(t), s = side(t), up = smooth(k * 1.4), in = smooth(k * 1.6 - 0.6); // сначала рука в сторону, потом предплечье к груди
-        ModelPart arm = s > 0 ? la : ra, rest = s > 0 ? ra : la, leg = s > 0 ? ll : rl, stand = s > 0 ? rl : ll;
-        aim(arm, s, 0.05 + 0.85 * up - 0.5 * in, 1 - 0.7 * up, 0.5 * up + 0.3 * in, 0.05 + 0.75 * up - 1.75 * in, 1 - 0.6 * up - 0.4 * in, 0.06 + 0.5 * up, w);
+        // сначала рука уходит в сторону, потом предплечье - к груди
+        double k = step(t), s = side(t), up = smooth(Math.min(1, k * 1.9)), in = smooth(Math.max(0, k * 1.7 - 0.7));
+        ModelPart arm = s > 0 ? la : ra, rest = s > 0 ? ra : la;
+        if (s < 0) aim(arm, s, 0.05 + 0.6 * up + 0.05 * in, 1 - 0.55 * up - 0.3 * in, 0.15 * up + 0.35 * in,
+                0.05 - 0.75 * up - 0.3 * in, 1 - 0.5 * up - 0.42 * in, 0.06 + 0.7 * up - 0.3 * in, w); // правая - сразу перед собой
+        else aim(arm, s, 0.05 + 0.85 * up - 0.4 * in, 1 - 0.55 * up - 0.15 * in, 0.3 * up + 0.5 * in,
+                0.05 + 0.8 * up - 1.7 * in, 1 - 0.7 * up - 0.3 * in, 0.06 + 0.5 * up, w);
         limb(rest, 0.05 * k, 0, s * (0.05 + 0.17 * k), -0.1 * k, w);
-        limb(leg, -0.5 * k, -s * 0.25 * k, -s * 0.16 * k, 0.6 * k, w);
-        limb(stand, -0.12 * k, 0, 0, 0.24 * k, w);
-        set(head, 0.04 * k, -s * 0.12 * k, s * 0.05 * k, w);
+        if (s > 0) { // левая нога - в сторону, почти прямая
+            limb(ll, -0.32 * up, -0.4 * up, -0.12 * up, 0.12 * up + 0.35 * in, w);
+            limb(rl, -0.22 * in, 0, 0.03 * up, 0.44 * in, w);
+        } else { // правая - согнута и заходит перед левой
+            limb(rl, -0.75 * up, 0.6 * up, -0.26 * up, 1.1 * up, w);
+            limb(ll, -0.25 * in, 0, 0, 0.5 * in, w);
+        }
+        set(head, 0.04 * k, s > 0 ? -0.1 * k : 0.4 * k, s * 0.05 * k, w);
         set(body, 0, 0, 0, w);
     }
 
-    private static final double HOP = 0.46;
+    /** Подскоки: круг танца в 170 кадров по 0.02 с, восемь пружинок на круг. */
+    private static final double KICK = 3.4;
 
-    /** Подскоки: сторона плавно меняется каждые два прыжка, от -1 до 1. */
-    private static double lean(double t) { return Math.max(-1, Math.min(1, 3.2 * Math.sin((t / HOP / 2 + 0.12) * Math.PI))); }
+    /** 1 - присел и нога вперёд, 0 - выпрямился. */
+    private static double dip(double t) {
+        double f = t / KICK % 1 * 170;
+        for (int i = 1; i < DIPS.length; i++) if (f < DIPS[i])
+            return 0.5 + 0.5 * Math.cos((f - DIPS[i - 1]) / (DIPS[i] - DIPS[i - 1]) * Math.PI * 2);
+        return 1;
+    }
+
+    /** Кадры, в которых присед самый низкий. */
+    private static final double[] DIPS = {0, 20, 40, 65, 89, 109.5, 130, 150, 170};
+
+    private static double ramp(double f, double from, double to) { return smooth(Math.max(0, Math.min(1, (f - from) / (to - from)))); }
+
+    private static double bump(double f, double at, double width) { return Math.exp(-(f - at) * (f - at) / (width * width)); }
 
     private static void hops(double t, float w, ModelPart head, ModelPart body, ModelPart ra, ModelPart la,
                              ModelPart rl, ModelPart ll) {
-        double b = t / HOP % 1, kick = Math.sin(b * Math.PI), s = lean(t), r = Math.max(0, s), l = Math.max(0, -s);
-        // r: правая ладонь у лица и мах правой ногой, левая рука в стороне; l - зеркально
-        hand(ra, -1, r, l, kick, w);
-        hand(la, 1, l, r, kick, w);
-        limb(rl, -(0.5 + 0.8 * kick) * r - 0.12 * l, 0, -0.22 * r, (0.9 - 0.6 * kick) * r + 0.25 * (1 - kick) * l, w);
-        limb(ll, -(0.5 + 0.8 * kick) * l - 0.12 * r, 0, 0.22 * l, (0.9 - 0.6 * kick) * l + 0.25 * (1 - kick) * r, w);
-        set(head, 0.18, 0.2 * s, 0.14 * s, w);
+        double f = t / KICK % 1 * 170 + 1, c = dip(t), n = 1 - c;
+        double face = 1 - ramp(f, 38, 51) + ramp(f, 124, 138);  // правая рука: 1 - у лица, 0 - у пояса
+        double lift = 1 - ramp(f, 43, 52) + ramp(f, 123, 131);  // локоть поднят дольше, чем ладонь у лица
+        double near = 1 - ramp(f, 22, 36) + ramp(f, 138, 152);  // ладонь прижата к лицу
+        double out = 1 - ramp(f, 20, 47) + ramp(f, 124, 162);   // левая рука: 1 - в стороне, 0 - у пояса
+        double nod = bump(f, 55, 4), back = bump(f, 63.5, 3.5); // резкий наклон головы в середине круга
+        double fist = Math.max(c, 0.75 * nod), low = 1 - face, side = 1 - out, turn = 4 * face * low;
+        aim(ra, -1, 0.85 * lift + 0.18 * (1 - lift), 0.08 * lift + 1 - lift + 0.5 * lift * low, 0.45 * face - 0.3 * fist * (1 - lift),
+                -(0.45 * c + 0.4 * n) * near * face - 0.3 * fist * low + 0.6 * turn,
+                -(0.2 * c + 0.9 * n) * face + (1 - 0.65 * fist) * low, (0.95 * c + 0.4 * n) * face + (0.25 + 0.75 * fist) * low, w);
+        aim(la, 1, (0.5 + 0.1 * n) * out + 0.08 * side, 0.85 * out + side, 0.05 * out - 0.3 * fist * side,
+                0.65 * out, 0.75 * out + (1 - 0.7 * fist) * side, 0.35 * out + (0.05 + 0.95 * fist) * side, w);
+        limb(rl, -0.88 - 0.4 * c, -0.26, -0.16, 0.98 - 0.58 * c, w);
+        limb(ll, -0.4 * c, 0, 0, 0.8 * c, w);
+        set(head, 0.05 + 0.13 * c, 0.3, -0.12 + 0.24 * c - 0.25 * nod + 0.16 * back, w);
         set(body, 0, 0, 0, w);
-    }
-
-    /** face - ладонь у лица, out - рука в стороне. */
-    private static void hand(ModelPart p, double s, double face, double out, double kick, float w) {
-        double rest = Math.max(0, 1 - face - out);
-        aim(p, s, 0.75 * face + (0.6 + 0.2 * kick) * out + 0.2 * rest, 0.1 * face + 0.7 * out + rest, 0.65 * face + 0.1 * out,
-                -0.75 * face + 0.6 * out + 0.1 * rest, -0.5 * face + (0.6 - 0.3 * kick) * out + rest, 0.4 * face + 0.45 * out + 0.3 * rest, w);
     }
 
     /** Рука по двум направлениям: плечо (u) и предплечье (f), оси - наружу, вниз, вперёд. s: 1 левая, -1 правая. */
