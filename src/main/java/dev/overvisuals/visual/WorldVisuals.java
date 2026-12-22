@@ -281,10 +281,9 @@ public final class WorldVisuals {
             case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
             case 9 -> GlowAura.target(t, delta, color, size);
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
-            case 11 -> { // Кристаллы 2.0: тело светится по контуру, вокруг белые кристаллы
-                GlowAura.target(t, delta, Fx.white(color, 0.25f), 1.5f * size);
+            case 11 -> { // Кристаллы 2.0: светятся сами и освещают цель, ауры на теле нет
                 Mesh.soft = true;
-                EspModes.crystals2(base, h, r, time, size, color, t.hurtTime);
+                EspModes.crystals2(base, h, r, time, size, color, t.hurtTime, ModelCapture.capture(t, delta), t.isOnGround());
                 Mesh.soft = false;
             }
             case 12 -> Dove.flock(base, h, r, time, size, color, t.hurtTime); // птицы
@@ -297,7 +296,7 @@ public final class WorldVisuals {
         }
     }
 
-    /** Один цельный кристалл: насыщенные грани и собственный свет, без ореола вокруг. */
+    /** Один цельный кристалл: насыщенные грани, за ним мягкий ореол и светлая полоса вдоль оси. */
     static void crystal(Vec3d c, double spin, double len, double wid, int color) {
         Vec3d[] mid = new Vec3d[4];
         for (int i = 0; i < 4; i++) {
@@ -305,15 +304,23 @@ public final class WorldVisuals {
             mid[i] = c.add(Math.cos(a) * wid, 0, Math.sin(a) * wid);
         }
         Vec3d top = c.add(0, len, 0), bottom = c.add(0, -len, 0);
+        Vec3d g = c.subtract(Mesh.camera().subtract(c).normalize().multiply(wid * 1.6));
+        float breath = 0.88f + 0.12f * (float) Math.sin(spin * 1.6);
+        int pale = Fx.white(color, 0.45f);
+        Mesh.soft = true;
+        Mesh.halo(g, len * 2.7, color, 0.5f * breath);
+        Mesh.softLine(g.add(0, -len * 1.45, 0), g, 0, wid * 4.6, Mesh.alpha(pale, 0), Mesh.alpha(pale, 0.5f * breath));
+        Mesh.softLine(g, g.add(0, len * 1.45, 0), wid * 4.6, 0, Mesh.alpha(pale, 0.5f * breath), Mesh.alpha(pale, 0));
+        Mesh.soft = false;
         for (int i = 0; i < 4; i++) {
             Vec3d a = mid[i], b = mid[(i + 1) % 4];
-            int upper = shade(color, i % 2 == 0 ? 1f : 0.82f);
-            int lower = shade(color, i % 2 == 0 ? 0.8f : 0.65f);
-            Mesh.solid(top, a, b, top, upper);
-            Mesh.solid(bottom, b, a, bottom, lower);
-            int light = Mesh.alpha(color, 0.5f), tip = Mesh.alpha(color, 0.9f);
-            Mesh.glow(top, a, b, top, tip, light, light, tip);
-            Mesh.glow(bottom, b, a, bottom, tip, light, light, tip);
+            // к остриям грани светлее, соседние отличаются тоном; невидимый слой глубины прячет ореол за кристаллом
+            float tone = i % 2 == 0 ? 1f : 0.78f;
+            int upper = shade(Fx.white(color, 0.12f), tone), lower = shade(color, tone * 0.82f), tip = shade(Fx.white(color, 0.55f), 0.9f + tone * 0.1f);
+            Mesh.solid(top, a, b, top, tip, upper, upper, tip);
+            Mesh.solid(bottom, b, a, bottom, tip, lower, lower, tip);
+            Mesh.depth(top, a, b, top);
+            Mesh.depth(bottom, b, a, bottom);
         }
     }
 

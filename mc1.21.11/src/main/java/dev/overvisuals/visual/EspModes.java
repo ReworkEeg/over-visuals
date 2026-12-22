@@ -42,9 +42,10 @@ public final class EspModes {
     // ---------------- Кристаллы 2.0 ----------------
     /**
      * Белые гранёные кристаллы вокруг цели: у плеч по паре крупных, как крылья, у тела кольцо мелких.
-     * Все лежат почти горизонтально, остриём наружу, кружат ровно и вместе; у каждого сильный свет выбранного цвета. Ауру тела рисует GlowAura.
+     * Все лежат почти горизонтально, остриём наружу, кружат ровно и вместе; каждый светится выбранным цветом и освещает цель и землю рядом с собой.
      */
-    public static void crystals2(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
+    public static void crystals2(Vec3d base, double h, double r, float time, float size, int color, int hurt, List<ModelCapture.Part> body, boolean ground) {
+        LAMPS.clear();
         int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 14.0) : color;
         double kick = Math.pow(hurt / 10.0, 2), turn = time * 0.55;
         for (int i = 0; i < 4; i++) { // четыре «крыла»: верхний кристалл больше, нижний меньше и ближе
@@ -58,6 +59,56 @@ public final class EspModes {
             Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
             crystal2(base.add(out.multiply(r * (0.86 + kick * 0.5) + 0.04)).add(0, y, 0), out, 1.38, 0.105 * size, 0.062 * size, time * 1.2 + i * 0.7, tint);
         }
+        shine(base, body, tint, ground);
+    }
+
+    /** Источник света: точка и сила. */
+    private record Lamp(Vec3d p, double power) { }
+    private static final List<Lamp> LAMPS = new java.util.ArrayList<>();
+
+    /** Свет кристаллов на теле цели и на земле: ярче рядом с кристаллом, на дальней стороне его нет. */
+    private static void shine(Vec3d base, List<ModelCapture.Part> body, int color, boolean ground) {
+        double lift = 0.035;
+        for (ModelCapture.Part p : body) if (p.layer().toString().contains("armor")) lift = 0.08;
+        int light = Fx.white(color, 0.12f);
+        Echo.Shape shape = Echo.build(body);
+        for (Echo.Face f : shape.faces()) {
+            Vec3d o = base.add(f.n().multiply(lift)), a = o.add(f.a()), b = o.add(f.b()), c = o.add(f.c()), d = o.add(f.d());
+            if (f.n().dotProduct(Mesh.camera().subtract(a)) <= 0) continue;
+            int nu = shape.fine() ? 1 : cells(a.distanceTo(b)), nv = shape.fine() ? 1 : cells(b.distanceTo(c));
+            for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) {
+                Vec3d p0 = at(a, b, c, d, i / (double) nu, j / (double) nv), p1 = at(a, b, c, d, (i + 1.0) / nu, j / (double) nv),
+                        p2 = at(a, b, c, d, (i + 1.0) / nu, (j + 1.0) / nv), p3 = at(a, b, c, d, i / (double) nu, (j + 1.0) / nv);
+                Mesh.glow(p0, p1, p2, p3, lit(p0, f.n(), light), lit(p1, f.n(), light), lit(p2, f.n(), light), lit(p3, f.n(), light));
+            }
+        }
+        if (!ground) return;
+        for (Lamp l : LAMPS) { // мягкие пятна света на земле под кристаллами
+            double up = l.p.y - base.y, r = 0.35 + up * 0.35;
+            float k = (float) (0.16 * l.power / (0.6 + up));
+            Vec3d c = new Vec3d(l.p.x, base.y + 0.02, l.p.z);
+            for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 12; i++) {
+                double a1 = Math.PI * i / 6, a2 = Math.PI * (i + 1) / 6, r1 = r * ring / 3, r2 = r * (ring + 1) / 3;
+                int in = Mesh.alpha(color, k * (float) Math.pow(1 - ring / 3.0, 1.8)), out = Mesh.alpha(color, k * (float) Math.pow(1 - (ring + 1) / 3.0, 1.8));
+                Mesh.glow(c.add(Math.cos(a1) * r1, 0, Math.sin(a1) * r1), c.add(Math.cos(a2) * r1, 0, Math.sin(a2) * r1),
+                        c.add(Math.cos(a2) * r2, 0, Math.sin(a2) * r2), c.add(Math.cos(a1) * r2, 0, Math.sin(a1) * r2), in, in, out, out);
+            }
+        }
+    }
+
+    private static int cells(double len) { return Math.max(1, Math.min(4, (int) Math.round(len / 0.16))); }
+
+    private static Vec3d at(Vec3d a, Vec3d b, Vec3d c, Vec3d d, double u, double v) { return a.lerp(b, u).lerp(d.lerp(c, u), v); }
+
+    private static int lit(Vec3d p, Vec3d n, int color) {
+        double sum = 0;
+        for (Lamp l : LAMPS) {
+            double x = l.p.x - p.x, y = l.p.y - p.y, z = l.p.z - p.z, d2 = x * x + y * y + z * z;
+            if (d2 > 0.8) continue;
+            double dot = (x * n.x + y * n.y + z * n.z) / Math.sqrt(d2 + 1e-6);
+            if (dot > 0) sum += l.power * dot * Math.pow(1 - d2 / 0.8, 2) / (1 + d2 * 14);
+        }
+        return Mesh.alpha(color, (float) Math.min(0.55, sum));
     }
 
     /** Гранёный кристалл с двумя остриями (силуэт - ромб), чуть отклонённый наружу. Белый, грани отличаются оттенком. */
@@ -74,8 +125,10 @@ public final class EspModes {
         Vec3d view = Mesh.camera().subtract(c).normalize(), light = new Vec3d(0.45, 0.75, 0.48);
         // свет стоит за кристаллом, поэтому не засвечивает грани: широкое сияние, ядро и блеск вдоль оси
         Vec3d g = c.subtract(view.multiply(len * 1.05));
-        Mesh.orb(g, len * 3.1, color, 0.3f);
-        Mesh.orb(g, len * 1.6, edge, 0.42f);
+        float breath = 0.88f + 0.12f * (float) Math.sin(spin * 2.1);
+        Mesh.halo(g, len * 2.2 + 0.24, color, 0.5f * breath);
+        Mesh.halo(g, len * 1.55, edge, 0.6f * breath);
+        LAMPS.add(new Lamp(c, (0.32 + len * 1.1) * breath));
         Mesh.softLine(g.subtract(up.multiply(len * 1.5)), g, 0, wid * 3.4, Mesh.alpha(edge, 0), Mesh.alpha(edge, 0.45f));
         Mesh.softLine(g, g.add(up.multiply(len * 1.5)), wid * 3.4, 0, Mesh.alpha(edge, 0.45f), Mesh.alpha(edge, 0));
         for (int i = 0; i < 4; i++) {

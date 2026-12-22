@@ -252,6 +252,23 @@ public final class Mesh {
         disc(p, r * 0.22, alpha(0xFFFFFF, a * 0.9f), alpha(color, 0));
     }
 
+    /** Широкий мягкий ореол без белой точки: яркость плавно сходит в ноль, край не виден. */
+    static void halo(Vec3d p, double r, int color, float a) {
+        if (a <= 0.003f) return;
+        int n = 14, rings = 6;
+        Vec3d[] dir = new Vec3d[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double t = Math.PI * 2 * i / n;
+            dir[i] = right.multiply(Math.cos(t)).add(up.multiply(Math.sin(t)));
+        }
+        for (int k = 0; k < rings; k++) {
+            double x = k / (double) rings, y = (k + 1) / (double) rings;
+            int in = alpha(color, a * (float) Math.pow(1 - x, 2.4)), out = alpha(color, a * (float) Math.pow(1 - y, 2.4));
+            for (int i = 0; i < n; i++) glow(p.add(dir[i].multiply(r * x)), p.add(dir[i + 1].multiply(r * x)),
+                    p.add(dir[i + 1].multiply(r * y)), p.add(dir[i].multiply(r * y)), in, in, out, out);
+        }
+    }
+
     /** Искра-звёздочка: мягкое ядро и четыре тонких луча (для мерцаний). */
     public static void spark(Vec3d p, double r, int color, float a, double angle) {
         if (a <= 0.003f) return;
