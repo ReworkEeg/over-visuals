@@ -207,6 +207,7 @@ public final class WorldVisuals {
     public static void flushLate(WorldRenderContext context) {
         VertexConsumerProvider.Immediate imm = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
         MatrixStack matrices = new MatrixStack();
+        GlowAura.body(dev.overvisuals.Compat.tickDelta()); // тело под эффектами, а не поверх них
         Mesh.flush(matrices, imm);
         WorldText.flush(matrices, imm);
         imm.draw();
@@ -280,7 +281,12 @@ public final class WorldVisuals {
             case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
             case 9 -> GlowAura.target(t, delta, color, size);
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
-            case 11 -> EspModes.helix(base, ModelCapture.capture(t, delta), h, r, time, size, color, t.hurtTime);
+            case 11 -> { // Кристаллы 2.0: тело светится по контуру, вокруг белые кристаллы
+                GlowAura.target(t, delta, Fx.white(color, 0.25f), 1.5f * size);
+                Mesh.soft = true;
+                EspModes.crystals2(base, h, r, time, size, color, t.hurtTime);
+                Mesh.soft = false;
+            }
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;
@@ -514,7 +520,7 @@ public final class WorldVisuals {
         float k = Math.min(1, p.age / 0.12f);
         double pop = k < 1 ? k * 1.4 : 1 + 0.4 * Math.exp(-(p.age - 0.12) * 9) * Math.cos((p.age - 0.12) * 20);
         double h = 0.3 * size * pop;
-        int c = p.amount >= 8 ? 0xFFFF4A3A : p.amount >= 4 ? 0xFFFFC23A : Fx.white(color, 0.15f);
+        int c = p.amount >= 8 ? color : Fx.white(color, p.amount >= 4 ? 0.15f : 0.35f); // выбранный цвет, сильный удар насыщеннее
         Vec3d toCam = Mesh.camera().subtract(p.pos).normalize();
         WorldText.billboard(p.text, p.pos.add(toCam.multiply(0.004)), h, Mesh.alpha(c, Math.max(0.1f, fade)));
     }
@@ -530,19 +536,11 @@ public final class WorldVisuals {
         Vec3d me = mc.player.getLerpedPos(delta);
 
         if (m.i("mode") == 0) {
-            Step prev = null;
-            for (Step s : RIBBON) {
-                // последний отрезок заменяем на текущую позицию, чтобы лента не убегала вперёд
-                if (prev != null && s.pos.distanceTo(prev.pos) < 6 && s.time < now - 50
-                        && (!firstPerson || s.pos.distanceTo(me) > 0.8)) {
-                    float fa = alpha * Math.max(0, 1 - (now - prev.time) / life), fb = alpha * Math.max(0, 1 - (now - s.time) / life);
-                    fa *= fa > 0 ? 1 : 0;
-                    ribbon(prev, s, color, fa, fb, now);
-                }
-                prev = s;
-            }
+            Mesh.soft = true;
+            silkTrail(mc, color, alpha, life, now, firstPerson, me);
+            Mesh.soft = false;
         } else if (m.i("mode") == 3) {
-            glowTrail(color, alpha, life, now, firstPerson, me);
+            glowTrail(mc, color, alpha, life, now, firstPerson, me);
         } else if (m.i("mode") == 4) {
             liquidTrail(color, alpha, life, now, firstPerson, me);
         } else if (m.i("mode") == 5) {
@@ -554,36 +552,30 @@ public final class WorldVisuals {
                 float f = alpha * Math.max(0, 1 - (now - s.time) / (life * 3));
                 float yaw = (float) Math.toRadians(s.yaw);
                 double side = s.left ? 0.14 : -0.14;
-                // подошва и пятка: мягкие светящиеся пятна
                 Vec3d fw = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw)), rt = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
-                Vec3d foot = s.pos.add(0, 0.015, 0).add(rt.multiply(side));
-                Fx.groundGlow(foot.add(fw.multiply(0.09)), fw, 0.13, 0.075, color, f);
-                Fx.groundGlow(foot.add(fw.multiply(-0.13)), fw, 0.075, 0.065, color, f);
+                float show = Math.min(1, (now - s.time) / 140f); // проявляется, когда нога уже ушла
+                sole(s.pos.add(0, 0.015, 0).add(rt.multiply(side)), fw, rt, s.left, color, Math.min(1, f * 1.5f) * show);
             }
         }
     }
 
-    /** Светлая изогнутая лента (как полоса света за игроком) и всплывающие символы. */
-    private static void glowTrail(int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
-        int white = Fx.white(color, 0.75f);
-        // точки ленты; разрыв при телепорте
-        java.util.List<Vec3d> pts = new java.util.ArrayList<>();
-        java.util.List<Float> fades = new java.util.ArrayList<>();
-        Runnable flush = () -> {
-            glowRibbon(pts, fades, color, white);
-            pts.clear();
-            fades.clear();
-        };
-        Vec3d last = null;
-        for (Step s : RIBBON) {
-            if (last != null && s.pos.distanceTo(last) >= 6) flush.run();
-            last = s.pos;
-            if (firstPerson && s.pos.distanceTo(me) <= 0.8) continue;
-            double h = s.height * (0.48 + 0.06 * Math.sin(s.time / 180.0)); // лента слегка волнится по высоте
-            pts.add(s.pos.add(0, h, 0));
-            fades.add(alpha * Math.max(0, 1 - (now - s.time) / life));
+    /** Светлая лента: изогнутая полоса света за игроком, у него широкая и белая, к хвосту - тонкая цветная нить. */
+    private static void glowTrail(MinecraftClient mc, int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
+        for (Path q : paths(mc, life, now, me)) {
+            java.util.List<Vec3d> pts = new java.util.ArrayList<>();
+            java.util.List<Float> fades = new java.util.ArrayList<>(), k = new java.util.ArrayList<>();
+            for (int i = 0; i < q.size(); i++) {
+                double h = q.h.get(i) * (0.5 + 0.05 * Math.sin(q.age.get(i) * 4.0) * (1 - q.k.get(i)));
+                Vec3d p = q.p.get(i);
+                float f = q.k.get(i), in = (float) smoothstep(firstPerson ? 1.0 : 0.05, firstPerson ? 2.6 : 0.5, p.distanceTo(me));
+                pts.add(p.add(0, h, 0));
+                fades.add(alpha * f * f * (3 - 2 * f) * in);
+                k.add(f);
+            }
+            Mesh.soft = true;
+            glowRibbon(pts, fades, k, color);
+            Mesh.soft = false;
         }
-        flush.run();
     }
 
     /**
@@ -925,28 +917,11 @@ public final class WorldVisuals {
         }
     }
 
-    /**
-     * Плавная кривая (Catmull-Rom) через точки, по 4 отрезка на шаг, одной сплошной полосой, повёрнутой к камере:
-     * мягкое свечение, светлая полоса и белая середина. Края прозрачные, середина яркая.
-     */
-    private static void glowRibbon(java.util.List<Vec3d> pts, java.util.List<Float> fades, int color, int white) {
-        int n = pts.size();
-        if (n < 2) return;
-        java.util.List<Vec3d> q = new java.util.ArrayList<>();
-        java.util.List<Float> f = new java.util.ArrayList<>();
-        for (int i = 0; i + 1 < n; i++) {
-            Vec3d p0 = pts.get(Math.max(0, i - 1)), p1 = pts.get(i), p2 = pts.get(i + 1), p3 = pts.get(Math.min(n - 1, i + 2));
-            for (int k = i == 0 ? 0 : 1; k <= 4; k++) {
-                double t = k / 4.0, t2 = t * t, t3 = t2 * t;
-                Vec3d v = p0.multiply(-0.5 * t3 + t2 - 0.5 * t).add(p1.multiply(1.5 * t3 - 2.5 * t2 + 1))
-                        .add(p2.multiply(-1.5 * t3 + 2 * t2 + 0.5 * t)).add(p3.multiply(0.5 * t3 - 0.5 * t2));
-                if (!q.isEmpty() && q.get(q.size() - 1).squaredDistanceTo(v) < 1e-5) continue;
-                q.add(v);
-                f.add((float) (fades.get(i) + (fades.get(i + 1) - fades.get(i)) * t));
-            }
-        }
+    /** Полоса света по готовой кривой, повёрнутая к камере: ореол, цветная полоса и белая середина, всё сужается к хвосту. */
+    private static void glowRibbon(java.util.List<Vec3d> q, java.util.List<Float> f, java.util.List<Float> life, int color) {
         int m = q.size();
         if (m < 2) return;
+        int tail = shifted(color, 0.09f);
         Vec3d cam = Mesh.camera();
         Vec3d[] side = new Vec3d[m];
         Vec3d last = new Vec3d(0, 1, 0);
@@ -957,17 +932,29 @@ public final class WorldVisuals {
             if (side[k].dotProduct(last) < 0 && k > 0) side[k] = side[k].multiply(-1); // без перекручивания
             last = side[k];
         }
-        double[] widths = {0.30, 0.10, 0.035};
-        int[] colors = {color, white, 0xFFFFFFFF};
-        float[] mul = {0.35f, 1f, 1f};
+        double[] widths = {0.36, 0.13, 0.045};
+        float[] mul = {0.3f, 0.9f, 1f};
         for (int l = 0; l < 3; l++) {
             for (int k = 0; k + 1 < m; k++) {
+                if (f.get(k) < 0.004f && f.get(k + 1) < 0.004f) continue;
                 Vec3d a = q.get(k), b = q.get(k + 1);
-                int ca = Mesh.alpha(colors[l], f.get(k) * mul[l]), cb = Mesh.alpha(colors[l], f.get(k + 1) * mul[l]);
-                int ea = Mesh.alpha(colors[l], 0), eb = Mesh.alpha(colors[l], 0);
+                int c0 = OverColor.mix(tail, color, life.get(k)), c1 = OverColor.mix(tail, color, life.get(k + 1));
+                if (l > 0) {
+                    c0 = Fx.white(c0, l == 1 ? 0.45f * life.get(k) : 0.5f + 0.5f * life.get(k));
+                    c1 = Fx.white(c1, l == 1 ? 0.45f * life.get(k + 1) : 0.5f + 0.5f * life.get(k + 1));
+                }
+                double wa = widths[l] * (0.15 + 0.85 * life.get(k)), wb = widths[l] * (0.15 + 0.85 * life.get(k + 1));
+                int ca = Mesh.alpha(c0, f.get(k) * mul[l]), cb = Mesh.alpha(c1, f.get(k + 1) * mul[l]);
+                int ea = Mesh.alpha(c0, 0), eb = Mesh.alpha(c1, 0);
                 for (int sgn = -1; sgn <= 1; sgn += 2) {
-                    Vec3d oa = a.add(side[k].multiply(sgn * widths[l])), ob = b.add(side[k + 1].multiply(sgn * widths[l]));
+                    Vec3d oa = a.add(side[k].multiply(sgn * wa)), ob = b.add(side[k + 1].multiply(sgn * wb));
                     Mesh.glow(a, b, ob, oa, ca, cb, eb, ea);
+                    if (l == 1) { // плотная основа - чтобы ленту было видно и днём
+                        int da = Mesh.alpha(c0, f.get(k) * 0.45f), db = Mesh.alpha(c1, f.get(k + 1) * 0.45f);
+                        Vec3d ba = back(a), bb = back(b), boa = back(oa), bob = back(ob);
+                        Mesh.solid(ba, bb, bob, boa, da, db, eb, ea);
+                        Mesh.solid(boa, bob, bb, ba, ea, eb, db, da);
+                    }
                 }
             }
         }
@@ -1007,19 +994,144 @@ public final class WorldVisuals {
         }
     }
 
-    /** Отрезок ленты: снизу прозрачная, кверху ярче, по верху светящаяся кромка и редкие искорки. */
-    private static void ribbon(Step a, Step b, int color, float fa, float fb, long now) {
-        Vec3d a0 = a.pos, b0 = b.pos, a1 = a0.add(0, a.height * 0.55, 0), b1 = b0.add(0, b.height * 0.55, 0);
-        Vec3d a2 = a0.add(0, a.height, 0), b2 = b0.add(0, b.height, 0);
-        Mesh.glow(a0, b0, b1, a1, Mesh.alpha(color, 0), Mesh.alpha(color, 0), Mesh.alpha(color, fb * 0.35f), Mesh.alpha(color, fa * 0.35f));
-        Mesh.glow(a1, b1, b2, a2, Mesh.alpha(color, fa * 0.35f), Mesh.alpha(color, fb * 0.35f),
-                Mesh.alpha(color, fb * 0.75f), Mesh.alpha(color, fa * 0.75f));
-        Mesh.softLine(a2, b2, 0.07, 0.07, Mesh.alpha(Fx.white(color, 0.4f), fa), Mesh.alpha(Fx.white(color, 0.4f), fb));
-        double seed = (a.time % 100000) * 0.013;
-        if (Fx.hash(seed) < 0.18) {
-            double age = (now - a.time) / 1000.0;
-            Vec3d p = a0.add(0, a.height * (0.35 + 0.6 * Fx.hash(seed + 1)) + age * 0.25, 0);
-            Mesh.spark(p, 0.09, Fx.white(color, 0.5f), fa * (float) Math.abs(Math.sin(age * 6 + seed)), seed);
+    // ---------- плавная кривая для трейлов ----------
+    /** Точки кривой, свежесть каждой (1 - у игрока, 0 - хвост) и её возраст в секундах. */
+    private record Path(java.util.List<Vec3d> p, java.util.List<Float> k, java.util.List<Double> age, java.util.List<Float> h) {
+        int size() { return p.size(); }
+    }
+
+    /** След игрока как гладкие кривые (Catmull-Rom); телепорт начинает новую. Голова - текущая позиция, без рывков по тикам. */
+    private static java.util.List<Path> paths(MinecraftClient mc, float life, long now, Vec3d me) {
+        java.util.List<Path> out = new java.util.ArrayList<>();
+        java.util.List<Step> run = new java.util.ArrayList<>();
+        for (Step s : RIBBON) {
+            if (!run.isEmpty() && s.pos.distanceTo(run.get(run.size() - 1).pos) >= 6) {
+                spline(run, life, now, out);
+                run.clear();
+            }
+            if (now - s.time > 45) run.add(s);
+        }
+        if (!run.isEmpty() && run.get(run.size() - 1).pos.distanceTo(me) < 6) run.add(new Step(me, mc.player.getHeight(), 0, 0, now, false));
+        spline(run, life, now, out);
+        return out;
+    }
+
+    private static void spline(java.util.List<Step> run, float life, long now, java.util.List<Path> out) {
+        // стоячие точки убираем: иначе кривая мнётся в одном месте
+        java.util.List<Step> s = new java.util.ArrayList<>();
+        for (int i = 0; i < run.size(); i++)
+            if (s.isEmpty() || run.get(i).pos.squaredDistanceTo(s.get(s.size() - 1).pos) > 0.0016) s.add(run.get(i));
+        int n = s.size();
+        if (n < 2) return;
+        Path q = new Path(new java.util.ArrayList<>(), new java.util.ArrayList<>(), new java.util.ArrayList<>(), new java.util.ArrayList<>());
+        for (int i = 0; i + 1 < n; i++) {
+            Step a = s.get(i), b = s.get(i + 1);
+            Vec3d p0 = s.get(Math.max(0, i - 1)).pos, p1 = a.pos, p2 = b.pos, p3 = s.get(Math.min(n - 1, i + 2)).pos;
+            for (int j = i == 0 ? 0 : 1; j <= 3; j++) {
+                double t = j / 3.0, t2 = t * t, t3 = t2 * t;
+                q.p.add(p0.multiply(-0.5 * t3 + t2 - 0.5 * t).add(p1.multiply(1.5 * t3 - 2.5 * t2 + 1))
+                        .add(p2.multiply(-1.5 * t3 + 2 * t2 + 0.5 * t)).add(p3.multiply(0.5 * t3 - 0.5 * t2)));
+                double age = (now - (a.time + (b.time - a.time) * t)) / 1000.0;
+                q.k.add((float) Math.max(0, 1 - age * 1000 / life));
+                q.age.add(age);
+                q.h.add((float) (a.height + (b.height - a.height) * t));
+            }
+        }
+        out.add(q);
+    }
+
+    /** Соседний тон: хвост ленты плавно уходит в него. */
+    private static int shifted(int color, float turn) {
+        float[] c = java.awt.Color.RGBtoHSB(color >> 16 & 255, color >> 8 & 255, color & 255, null);
+        return java.awt.Color.HSBtoRGB(c[0] + turn, Math.min(1, c[1] * 1.1f), c[2]) | 0xFF000000;
+    }
+
+    private static final double[] ROW = {-1, -0.8, -0.4, 0, 0.4, 0.8, 1};
+    private static final float[] ROW_A = {0.62f, 0.3f, 0.15f, 0.1f, 0.15f, 0.3f, 0.62f};
+
+    /**
+     * «Простой»: полупрозрачное полотно с ровными светлыми кромками. У игрока оно в рост, к хвосту мягко сходится в нить,
+     * по нему бежит еле заметная волна, а цвет плавно уходит в соседний тон.
+     */
+    private static void silkTrail(MinecraftClient mc, int color, float alpha, float life, long now, boolean firstPerson, Vec3d me) {
+        int tail = shifted(color, 0.09f);
+        for (Path q : paths(mc, life, now, me)) {
+            int m = q.size(), rows = ROW.length;
+            Vec3d[][] v = new Vec3d[m][rows];
+            float[] a = new float[m];
+            int[] col = new int[m];
+            for (int i = 0; i < m; i++) {
+                float k = q.k.get(i), h = q.h.get(i), soft = k * k * (3 - 2 * k);
+                double half = h * 0.4 * Math.pow(k, 0.8), mid = h * (0.5 + 0.03 * Math.sin(q.age.get(i) * 5.0) * (1 - k));
+                Vec3d p = q.p.get(i);
+                double near = p.distanceTo(me);
+                // у самого игрока полотно проявляется постепенно, а не обрывается ступенькой
+                float in = (float) smoothstep(firstPerson ? 1.0 : 0.12, firstPerson ? 2.6 : 0.7, near);
+                a[i] = alpha * soft * in;
+                col[i] = OverColor.mix(tail, color, soft);
+                for (int r = 0; r < rows; r++) v[i][r] = p.add(0, mid + half * ROW[r], 0);
+            }
+            for (int i = 0; i + 1 < m; i++) {
+                if (a[i] < 0.004f && a[i + 1] < 0.004f) continue;
+                for (int r = 0; r + 1 < rows; r++) {
+                    int c0 = Mesh.alpha(col[i], a[i] * ROW_A[r]), c1 = Mesh.alpha(col[i + 1], a[i + 1] * ROW_A[r]);
+                    int c2 = Mesh.alpha(col[i + 1], a[i + 1] * ROW_A[r + 1]), c3 = Mesh.alpha(col[i], a[i] * ROW_A[r + 1]);
+                    Vec3d s0 = back(v[i][r]), s1 = back(v[i + 1][r]), s2 = back(v[i + 1][r + 1]), s3 = back(v[i][r + 1]);
+                    Mesh.solid(s0, s1, s2, s3, c0, c1, c2, c3); // видно и днём
+                    Mesh.solid(s3, s2, s1, s0, c3, c2, c1, c0); // и с обратной стороны
+                    Mesh.glow(v[i][r], v[i + 1][r], v[i + 1][r + 1], v[i][r + 1], dim(c0), dim(c1), dim(c2), dim(c3));
+                }
+                // кромки: тонкая светлая линия и мягкий свет вокруг неё
+                for (int r = 0; r < rows; r += rows - 1) {
+                    float ka = q.k.get(i), kb = q.k.get(i + 1);
+                    Mesh.softLine(v[i][r], v[i + 1][r], 0.05 + 0.13 * ka, 0.05 + 0.13 * kb, Mesh.alpha(col[i], a[i] * 0.55f), Mesh.alpha(col[i + 1], a[i + 1] * 0.55f));
+                    Mesh.softLine(v[i][r], v[i + 1][r], 0.012 + 0.024 * ka, 0.012 + 0.024 * kb, Mesh.alpha(Fx.white(col[i], 0.65f), Math.min(1, a[i] * 1.8f)),
+                            Mesh.alpha(Fx.white(col[i + 1], 0.65f), Math.min(1, a[i + 1] * 1.8f)));
+                }
+            }
+        }
+    }
+
+    /** Точка чуть дальше от камеры. */
+    private static Vec3d back(Vec3d p) {
+        Vec3d d = p.subtract(Mesh.camera());
+        double l = d.length();
+        return l < 1e-4 ? p : p.add(d.multiply((0.012 + l * 0.003) / l));
+    }
+
+    private static int dim(int c) { return (c >>> 24) / 2 << 24 | c & 0xFFFFFF; }
+
+    private static final class OverColor {
+        static int mix(int a, int b, float t) {
+            int r = (int) ((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t), g = (int) ((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
+            return 0xFF000000 | r << 16 | g << 8 | (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
+        }
+    }
+
+    /** След подошвы: носок, перемычка и каблук одним мягким контуром, внутри - рисунок протектора. */
+    private static void sole(Vec3d o, Vec3d fw, Vec3d rt, boolean left, int color, float a) {
+        double[] z = {-0.155, -0.14, -0.1, -0.055, -0.03, 0.0, 0.05, 0.1, 0.14, 0.165};
+        double[] w = {0.018, 0.042, 0.05, 0.044, 0.034, 0.036, 0.053, 0.058, 0.044, 0.014};
+        double bend = left ? -1 : 1;
+        for (int i = 0; i + 1 < z.length; i++) {
+            Vec3d c0 = o.add(fw.multiply(z[i])).add(rt.multiply(bend * 0.012 * Math.sin((z[i] + 0.16) * 9))), c1 = o.add(fw.multiply(z[i + 1])).add(rt.multiply(bend * 0.012 * Math.sin((z[i + 1] + 0.16) * 9)));
+            float in = a * (i == 3 || i == 4 ? 0.28f : 0.62f);
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3d e0 = c0.add(rt.multiply(s * w[i])), e1 = c1.add(rt.multiply(s * w[i + 1]));
+                Vec3d g0 = c0.add(rt.multiply(s * (w[i] + 0.022))), g1 = c1.add(rt.multiply(s * (w[i + 1] + 0.022)));
+                int f = Mesh.alpha(color, in), f2 = Mesh.alpha(Fx.white(color, 0.35f), Math.min(1, in * 1.5f)), none = Mesh.alpha(color, 0);
+                Mesh.glow(c0, c1, e1, e0, f, f, f2, f2);
+                Mesh.glow(e0, e1, g1, g0, f2, f2, none, none);
+                Mesh.solid(c0, c1, e1, e0, f, f, f, f);
+                Mesh.solid(e0, e1, c1, c0, f, f, f, f);
+            }
+            if (i == 1 || i == 2 || i == 6 || i == 7) { // протектор: поперечные полоски
+                Vec3d m = c0.add(c1).multiply(0.5).add(0, 0.002, 0);
+                int c = Mesh.alpha(0xFF000000, a * 0.3f);
+                Vec3d x = rt.multiply(w[i] * 0.8), y = fw.multiply(0.006);
+                Mesh.solid(m.subtract(x).subtract(y), m.add(x).subtract(y), m.add(x).add(y), m.subtract(x).add(y), c);
+                Mesh.solid(m.subtract(x).add(y), m.add(x).add(y), m.add(x).subtract(y), m.subtract(x).subtract(y), c);
+            }
         }
     }
 

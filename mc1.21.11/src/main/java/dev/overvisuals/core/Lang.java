@@ -48,7 +48,8 @@ public final class Lang {
         p("Свой цвет", "Custom color");
         p("Потоки воды", "Water streams");
         p("Жидкое стекло", "Liquid glass");
-        p("Спираль", "Helix");
+        p("Кристаллы 2.0", "Crystals 2.0");
+        p("На месте", "Arrived");
         p("Сбросить", "Reset");
         p("Ходьба, бег, прыжки", "Walking, running, jumping");
         p("Удар с замахом", "Attack with wind-up");
@@ -57,6 +58,24 @@ public final class Lang {
         p("Удар от первого лица", "First-person attack");
         p("Размах, %", "Range of motion, %");
         p("Ресурсы игры", "Game resources");
+        p("Начать сначала: первая настройка", "Start over: first setup");
+        p("Начать сначала", "Start over");
+        p("Свои экраны загрузки", "Custom loading screens");
+        p("Качество отражений", "Reflection quality");
+        p("Подключение", "Connecting");
+        p("Верхний мир", "Overworld");
+        p("Нижний мир", "The Nether");
+        p("Край", "The End");
+        p("Загрузка мира", "Loading world");
+        p("Загрузка местности", "Loading terrain");
+        p("Проходим через портал", "Passing through the portal");
+        p("ПКМ по функции открывает её настройки", "Right-click a feature to open its settings");
+        p("В чате HUD можно двигать мышью, а колесом менять размер", "In chat you can drag the HUD and resize it with the wheel");
+        p("Цвет цифр урона настраивается в Damage Numbers", "Damage number colours are set in Damage Numbers");
+        p("Готовые наборы функций лежат в настройках меню", "Ready-made presets are in the menu settings");
+        p("Конфиги сохраняются в меню, раздел Инструменты", "Configs are saved in the menu, Tools section");
+        p("Если нужно больше кадров, включите FPS Boost", "Need more frames? Turn on FPS Boost");
+        p("Всю первую настройку можно пройти заново: Начать сначала", "You can redo the first setup: Start over");
         p("Модули", "Modules");
         p("Готово", "Done");
         p("ЛКМ двигать  ·  колесо размер  ·  ПКМ убрать", "LMB move  ·  wheel size  ·  RMB remove");
@@ -156,6 +175,9 @@ public final class Lang {
             Map.entry("nametags", "Clean nametags over players: health, armor, ping"),
             Map.entry("shaders", "Real sunlight and shadows, water reflections, haze, glow, sun rays"),
             Map.entry("betternear", "Nearby players: face, name, distance and direction"),
+            Map.entry("gps", "Type coordinates: an arrow above the crosshair shows the way"),
+            Map.entry("chams", "Your hand and whole body in one colour, neon, metal or hologram"),
+            Map.entry("chunkanimator", "New chunks smoothly slide into place"),
             Map.entry("handshader", "Hands and held item with sky styles: aurora, waves, stars"),
             Map.entry("liveanim", "Lifelike motion for players and mobs: walk, run, jump, strikes, bending elbows and knees"),
             Map.entry("timechanger", "Your own time of day, only for you"),

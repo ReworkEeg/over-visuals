@@ -330,7 +330,7 @@ public final class WorldPlus {
             float amt = Math.abs(d);
             n.text = (d > 0 ? "+" : "") + (amt >= 10 || Math.abs(amt - Math.round(amt)) < 0.05f
                     ? String.valueOf(Math.round(amt)) : String.format(Locale.ROOT, "%.1f", amt)) + (crit ? "!" : "");
-            n.color = d > 0 ? 0xFF5BE37D : crit ? 0xFFFFC93A : amt >= 8 ? 0xFFFF4A3A : 0xFFFFFFFF;
+            n.color = m.color(d > 0 ? "cheal" : crit ? "ccrit" : amt >= 8 && m.on("strong") ? "cstrong" : "cdmg");
             if (NUMBERS.size() < 200) NUMBERS.add(n);
         }
         HEALTH.clear();

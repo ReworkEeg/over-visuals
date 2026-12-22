@@ -78,7 +78,14 @@
     "SplashOverlayMixin",
     "BipedEntityModelArmMixin",
     "PlayerEntityModelArmMixin",
-    "AmbientTickMixin"
+    "AmbientTickMixin",
+    "ChunkAnimMixin",
+    "LabelCaptureMixin",
+    "LoadScreensMixin",
+    "ConnectScreenAccessor",
+    "ProgressScreenAccessor",
+    "LevelLoadingAccessor",
+    "DownloadingTerrainAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

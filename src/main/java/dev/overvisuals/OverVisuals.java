@@ -109,6 +109,8 @@ public class OverVisuals implements ClientModInitializer {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new dev.overvisuals.net.OvNetwork.Hello());
             }
         });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(
+                (world, chunk) -> dev.overvisuals.visual.ChunkAnim.forget(chunk.getPos().x, chunk.getPos().z));
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
                 (handler, client) -> dev.overvisuals.net.OvUsers.clear());
 
@@ -121,7 +123,9 @@ public class OverVisuals implements ClientModInitializer {
             // под чатом и списком игроков: чат и таб всегда читаются поверх панелей мода
             context.getMatrices().push();
             try {
+                dev.overvisuals.ui.Gps.render(context);
                 Hud.render(context);
+                dev.overvisuals.ui.LoadScreen.outro(context);
             } finally {
                 context.getMatrices().pop();
             }
@@ -146,6 +150,10 @@ public class OverVisuals implements ClientModInitializer {
                     net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal;
             var name = (java.util.function.Supplier<com.mojang.brigadier.builder.RequiredArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource, String>>)
                     () -> net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument("name", com.mojang.brigadier.arguments.StringArgumentType.greedyString());
+            dispatcher.register(L.apply("gps").then(name.get().executes(c -> {
+                c.getSource().sendFeedback(net.minecraft.text.Text.literal(dev.overvisuals.ui.Gps.set(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"))));
+                return 1;
+            })).executes(c -> { c.getSource().sendFeedback(net.minecraft.text.Text.literal("/gps <x> <z> или /gps off")); return 1; }));
             dispatcher.register(L.apply("wp")
                     .then(L.apply("add").executes(c -> { c.getSource().sendFeedback(net.minecraft.text.Text.literal(dev.overvisuals.visual.WorldPlus.addWaypoint(null))); return 1; })
                             .then(name.get().executes(c -> { c.getSource().sendFeedback(net.minecraft.text.Text.literal(

@@ -82,12 +82,13 @@ vec3 skyColor() { return vec3(floor(G3.w / 65536.0), mod(floor(G3.w / 256.0), 25
 vec3 sunTint() { return mix(vec3(1.0, 0.93, 0.80), vec3(1.0, 0.58, 0.30), S2.x); }
 
 // небо для отражений: облака плывут, солнце даёт блик
-vec3 reflectedSky(vec3 r, vec3 wp) {
+vec3 reflectedSky(vec3 r, vec3 wp, float clouds, int q) {
     vec3 c = mix(skyColor(), vec3(luma(skyColor())), 0.3) * 1.12;
     c = mix(c, sunTint() * 0.75, S2.x * 0.45 * smoothstep(0.9, 0.1, r.y));
-    if (G5.w > 0.5 && r.y > 0.04) {
-        vec2 q = wp.xz * 0.02 + r.xz / r.y * 1.6 + vec2(P3.w * 0.02, 0.0);
-        float n = gnoise(q) * 0.55 + gnoise(q * 2.1 + 5.0) * 0.3 + gnoise(q * 4.3 + 9.0) * 0.15;
+    if (clouds > 0.5 && r.y > 0.04) {
+        vec2 o = wp.xz * 0.02 + r.xz / r.y * 1.6 + vec2(P3.w * 0.02, 0.0);
+        float n = gnoise(o) * 0.6 + gnoise(o * 2.3 + 5.0) * 0.4;
+        if (q > 0) n = n * 0.85 + gnoise(o * 4.6 + 9.0) * 0.15;
         c = mix(c, vec3(luma(c) * 1.25 + 0.06), smoothstep(0.48, 0.75, n) * 0.75 * smoothstep(0.04, 0.3, r.y));
     }
     float s = max(dot(r, S1.xyz), 0.0);
@@ -95,9 +96,10 @@ vec3 reflectedSky(vec3 r, vec3 wp) {
 }
 
 // рябь: слои капель, каждый круг появляется в новом месте
-vec2 ripples(vec2 p, float t) {
+vec2 ripples(vec2 p, float t, int layers) {
     vec2 g = vec2(0.0);
     for (int layer = 0; layer < 3; layer++) {
+        if (layer >= layers) break;
         float fl = float(layer);
         vec2 q = p * (1.7 + fl * 0.9) / max(G5.z, 0.3) + fl * 7.3;
         vec2 cell = floor(q), f = fract(q) - 0.5;
@@ -122,6 +124,9 @@ vec3 ground(vec2 uv, vec3 raw, vec3 light, float d, vec2 px) {
     vec3 vp = viewPos(uv, d);
     float dist = -vp.z;
     if (dist > 90.0) return col;
+    // качество: 0 - быстро, 1 - обычно, 2 - красиво; лишнюю работу не делаем там, где её всё равно не видно
+    int q = int(G5.w * 0.5);
+    float clouds = mod(G5.w, 2.0);
     // нормаль по глубине нужна только чтобы понять, что поверхность горизонтальная
     vec3 n = normalize(cross(dFdx(vp), dFdy(vp)) + vec3(0.0, 0.0, 1e-6));
     if (dot(n, -vp) < 0.0) n = -n;
@@ -151,8 +156,8 @@ vec3 ground(vec2 uv, vec3 raw, vec3 light, float d, vec2 px) {
         g += vec2(sin(wp.x * 2.2 + a) + sin(wp.z * 3.1 - a * 1.3), cos(wp.z * 2.5 + a * 0.9) + sin(wp.x * 3.7 + a * 1.6)) * 0.011 * waterK;
         nn = normalize(nn + toView(vec3(g.x, 0.0, g.y)));
     }
-    if (G2.z > 0.001 && dist < 32.0) {
-        g += ripples(wp.xz, G2.w) * 0.05 * G2.z * (0.35 + puddle * 0.65) * smoothstep(32.0, 18.0, dist);
+    if (G2.z > 0.001 && dist < 32.0 && (q > 1 || puddle > 0.02)) {
+        g += ripples(wp.xz, G2.w, q > 0 ? 3 : 2) * 0.05 * G2.z * (0.35 + puddle * 0.65) * smoothstep(32.0, 18.0, dist);
         nn = normalize(upv + toView(vec3(g.x, 0.0, g.y)));
         ring = clamp(length(g) * 12.0, 0.0, 1.0) * mix(0.35, 1.0, puddle) * (1.0 - waterK * 0.6);
     }
@@ -160,48 +165,51 @@ vec3 ground(vec2 uv, vec3 raw, vec3 light, float d, vec2 px) {
     float rimK = smoothstep(edge - 0.16, edge - 0.05, nz) * (1.0 - puddle) * flatK;
     vec3 v = normalize(vp);
     vec3 r = reflect(v, nn);
-    // марш луча по экрану: шаг растёт с расстоянием, потом уточнение пополам
-    vec3 p = vp + upv * 0.04;
-    float stepLen = 0.2 + dist * 0.015;
+    // марш луча по экрану: только там, где отражение заметно (лужи и вода), шаг растёт, потом уточнение пополам
     vec2 hitUv = vec2(-1.0);
     float travel = 0.0;
-    int steps = 20 + int(G4.w) * 14;
-    for (int i = 0; i < 48; i++) {
-        if (i >= steps) break;
-        p += r * stepLen;
-        travel += stepLen;
-        stepLen *= 1.1;
-        if (p.z > -0.05) break;
-        vec2 s = toScreen(p);
-        if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0) break;
-        float dz = -p.z - lin(texture(Sampler1, s).r);
-        if (dz > 0.0 && dz < stepLen * 2.0 + 0.3) {
-            vec3 a = p - r * stepLen, b = p;
-            for (int k = 0; k < 5; k++) {
-                vec3 m = (a + b) * 0.5;
-                if (-m.z > lin(texture(Sampler1, toScreen(m)).r)) b = m; else a = m;
+    if ((puddle > 0.05 || q > 1) && dist < 34.0 + float(q) * 22.0) {
+        vec3 p = vp + upv * 0.04;
+        float grow = q == 0 ? 1.3 : q == 1 ? 1.16 : 1.1;
+        float stepLen = 0.22 + dist * 0.02;
+        int steps = 11 + q * 9;
+        for (int i = 0; i < 30; i++) {
+            if (i >= steps) break;
+            p += r * stepLen;
+            travel += stepLen;
+            if (p.z > -0.05) break;
+            vec2 s = toScreen(p);
+            if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0) break;
+            float dz = -p.z - lin(texture(Sampler1, s).r);
+            if (dz > 0.0 && dz < stepLen * 2.0 + 0.3) {
+                vec3 a = p - r * stepLen, b = p;
+                for (int k = 0; k < 4 + q; k++) {
+                    vec3 m = (a + b) * 0.5;
+                    if (-m.z > lin(texture(Sampler1, toScreen(m)).r)) b = m; else a = m;
+                }
+                hitUv = toScreen(b);
+                break;
             }
-            hitUv = toScreen(b);
-            break;
+            stepLen *= grow;
         }
     }
-    // лучи, ушедшие вверх, видят небо: цвет приходит из игры, работает и когда смотришь под ноги
-    vec3 skyc = reflectedSky(toWorld(r), wp);
-    vec3 refl = skyc;
-    float conf = 0.6;
+    vec3 h = vec3(0.0);
+    float f = 0.0;
     if (hitUv.x >= 0.0) {
         // мягкое отражение: на сырой земле сильнее размыто, в лужах почти чёткое
-        float bl = mix(3.5, 1.0, puddle);
-        vec2 o = px * bl;
-        vec3 h = texture(Sampler0, hitUv).rgb * 0.4
+        vec2 o = px * mix(3.5, 1.0, puddle);
+        if (q == 0) h = (texture(Sampler0, hitUv + o * 0.6).rgb + texture(Sampler0, hitUv - o * 0.6).rgb) * 0.5;
+        else h = texture(Sampler0, hitUv).rgb * 0.4
                + (texture(Sampler0, hitUv + vec2(o.x, o.y)).rgb + texture(Sampler0, hitUv + vec2(-o.x, o.y)).rgb
                +  texture(Sampler0, hitUv + vec2(o.x, -o.y)).rgb + texture(Sampler0, hitUv + vec2(-o.x, -o.y)).rgb) * 0.15;
         // у краёв экрана и на дальних попаданиях плавно уходим в небо - без резких обрывов
         vec2 e = abs(hitUv - 0.5) * 2.0;
-        float f = (1.0 - smoothstep(0.75, 1.0, max(e.x, e.y))) * (1.0 - smoothstep(25.0, 60.0, travel));
-        refl = mix(skyc, h, f);
-        conf = mix(0.6, 1.0, f);
+        f = (1.0 - smoothstep(0.75, 1.0, max(e.x, e.y))) * (1.0 - smoothstep(18.0 + float(q) * 6.0, 40.0 + float(q) * 12.0, travel));
     }
+    // лучи, ушедшие вверх, видят небо: цвет приходит из игры, работает и когда смотришь под ноги
+    vec3 refl = h;
+    if (f < 0.99) refl = mix(reflectedSky(toWorld(r), wp, puddle > 0.05 ? clouds : 0.0, q), h, f);
+    float conf = mix(0.6, 1.0, f);
     // Френель воды
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-v, nn), 0.0), 5.0);
     float k = wet * strength * mix(0.55, 1.0, puddle) * (0.25 + 0.75 * fres) * conf * smoothstep(90.0, 55.0, dist) * 1.35;
@@ -212,9 +220,12 @@ vec3 ground(vec2 uv, vec3 raw, vec3 light, float d, vec2 px) {
         float same = 1.0 - smoothstep(0.12, 0.3, abs(wp.y - G4.x));
         if (same > 0.001) {
             vec2 muv = uv + vec2(g.x, g.y) * 1.6 / max(dist, 1.0);
-            vec2 o = px * mix(3.0, 0.8, puddle);
-            vec4 m = texture(Sampler2, muv) * 0.4 + (texture(Sampler2, muv + o) + texture(Sampler2, muv - o)
+            vec4 m = texture(Sampler2, muv);
+            if (q > 0) {
+                vec2 o = px * mix(3.0, 1.0, puddle);
+                m = m * 0.4 + (texture(Sampler2, muv + o) + texture(Sampler2, muv - o)
                    + texture(Sampler2, muv + vec2(o.x, -o.y)) + texture(Sampler2, muv + vec2(-o.x, o.y))) * 0.15;
+            }
             float a = clamp(m.a, 0.0, 1.0) * same;
             refl = mix(refl, m.rgb / max(m.a, 0.001), a);
             k = max(k, a * flatK * G4.y * mix(0.55, 0.88, puddle));
@@ -280,7 +291,7 @@ void main() {
     float d = texture(Sampler1, uv).r;
     bool sky = d >= 0.99999;
     float ld = lin(d);
-    vec3 raw = texture(Sampler0, uv).rgb;
+    vec3 raw = chroma > 0.001 ? texture(Sampler0, uv).rgb : col;
     col = ground(uv, col, S1.w > 0.001 && !sky ? sunlight(uv, d, px) : vec3(1.0), d, px);
 
     // резкость (до остальных эффектов)

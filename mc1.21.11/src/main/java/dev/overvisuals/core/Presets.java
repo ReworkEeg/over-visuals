@@ -23,7 +23,7 @@ public final class Presets {
             }
             default -> { // Максимум FPS
                 on = List.of(Modules.FPS_BOOST);
-                off = List.of(Modules.SHADERS, Modules.GROUND_SHADER, Modules.MOTION_BLUR, Modules.GLOW_AURA, Modules.HAND_SHADER, Modules.SKYBOX, Modules.PARTICLES,
+                off = List.of(Modules.SHADERS, Modules.GROUND_SHADER, Modules.MOTION_BLUR, Modules.GLOW_AURA, Modules.HAND_SHADER, Modules.CHAMS, Modules.CHUNK_ANIMATOR, Modules.SKYBOX, Modules.PARTICLES,
                         Modules.TRAILS, Modules.WEATHER, Modules.KILL_EFFECT, Modules.BLOCK_BREAK);
             }
         }

@@ -76,7 +76,12 @@
     "SplashOverlayMixin",
     "BipedEntityModelArmMixin",
     "PlayerEntityModelArmMixin",
-    "AmbientTickMixin"
+    "AmbientTickMixin",
+    "ChunkAnimMixin",
+    "LoadScreensMixin",
+    "ConnectScreenAccessor",
+    "ProgressScreenAccessor",
+    "LevelLoadingAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

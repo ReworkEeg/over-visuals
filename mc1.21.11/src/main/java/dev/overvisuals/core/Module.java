@@ -69,6 +69,14 @@ public class Module {
         return java.awt.Color.HSBtoRGB(f("hue") / 360f, sat, 1f) | 0xFF000000;
     }
 
+    /** Цвет конкретной настройки: основной «hue» или один из дополнительных. */
+    public int color(Setting s) {
+        if (s == null || s == hueSetting) return color();
+        return s.rgb >= 0 ? s.rgb | 0xFF000000 : java.awt.Color.HSBtoRGB(s.f() / 360f, 0.8f, 1f) | 0xFF000000;
+    }
+
+    public int color(String id) { return color(byId.get(id)); }
+
     /** Яркость выбранного цвета (чёрный - 0), 1 если цвет задан только оттенком. */
     public float bright() {
         for (Setting s : settings)

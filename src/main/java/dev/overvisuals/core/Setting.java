@@ -13,6 +13,8 @@ public class Setting {
     public String text = "";
     /** Точный цвет RGB для настройки оттенка (выбран в окне цветов), -1 - не задан. */
     public int rgb = -1;
+    /** Цвет по умолчанию (-1 - задан только оттенком). */
+    public int rgbDef = -1;
     /** Действие кнопки (тип BUTTON). */
     public Runnable action;
     /** Скрыта из меню (выбирается в своём экране, например в гардеробе), но сохраняется в конфиге. */
@@ -60,6 +62,13 @@ public class Setting {
 
     public static Setting hue(String id, String name, double def) {
         return slider(id, name, def, 0, 360, 1).as(Type.HUE);
+    }
+
+    /** Отдельный цвет с готовым значением RGB (для функций, где цветов несколько). */
+    public static Setting color(String id, String name, int rgb) {
+        Setting s = hue(id, name, java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null)[0] * 360);
+        s.rgb = s.rgbDef = rgb & 0xFFFFFF;
+        return s;
     }
 
     public static Setting text(String id, String name, String def) {

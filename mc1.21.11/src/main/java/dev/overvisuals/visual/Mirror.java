@@ -72,7 +72,15 @@ public final class Mirror {
         List<LivingEntity> near = mc.world.getEntitiesByClass(LivingEntity.class, mc.player.getBoundingBox().expand(14, 5, 14),
                 e -> e != mc.player && !e.isInvisible() && !KillEffects.isHidden(e));
         near.sort(Comparator.comparingDouble(e -> e.squaredDistanceTo(mc.player)));
-        for (int i = 0; i < Math.min(6, near.size()); i++) out.addAll(ServerModels.withParts(near.get(i)));
+        // тех, кто за спиной, в кадре всё равно нет
+        Vec3d eye = dev.overvisuals.Compat.camPos(mc.gameRenderer.getCamera()), look = Vec3d.fromPolar(0, mc.gameRenderer.getCamera().getYaw());
+        int left = PostParams.quality() == 0 ? 3 : 6;
+        for (LivingEntity e : near) {
+            if (left == 0) break;
+            if ((e.getX() - eye.x) * look.x + (e.getZ() - eye.z) * look.z < -1.5) continue;
+            left--;
+            out.addAll(ServerModels.withParts(e));
+        }
         return out;
     }
 
@@ -85,14 +93,16 @@ public final class Mirror {
         ready = false;
         if (!wanted(mc) || GlowAura.capturing) return;
         float y = plane(mc, delta);
-        if (Float.isNaN(y)) return;
+        // камера ниже земли или смотрит в небо - отражения не видно
+        if (Float.isNaN(y) || dev.overvisuals.Compat.camPos(mc.gameRenderer.getCamera()).y < y || mc.gameRenderer.getCamera().getPitch() < -55) return;
         planeY = y;
         var imm = mc.getBufferBuilders().getEntityVertexConsumers();
         var dispatcher = mc.gameRenderer.getEntityRenderDispatcher();
         try {
             dispatcher.render();
             imm.draw();
-            ensure(mc.getFramebuffer().textureWidth, mc.getFramebuffer().textureHeight);
+            int half = PostParams.quality() < 2 ? 2 : 1; // отражение размыто - половины разрешения хватает
+            ensure(Math.max(1, mc.getFramebuffer().textureWidth / half), Math.max(1, mc.getFramebuffer().textureHeight / half));
             RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(color, 0, depth, 1.0);
             GlowAura.capturing = true;
             RenderSystem.outputColorTextureOverride = colorView;

@@ -39,22 +39,58 @@ public final class EspModes {
         }
     }
 
-    // ---------------- Спираль ----------------
-    /** Двойная спираль из крупных кристаллов, бегущая вверх вокруг цели. */
-    public static void helix(Vec3d base, List<ModelCapture.Part> parts, double h, double r, float time, float size, int color, int hurt) {
-        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
-        double rad = r * 0.95 * size;
-        int n = 7;
-        for (int s = 0; s < 2; s++) {
-            for (int i = 0; i < n; i++) {
-                double k = i / (double) n;
-                double y = ((time * 0.22 + k) % 1.0) * (h + 0.5) - 0.15;
-                double a = time * 1.4 + k * Math.PI * 3 + s * Math.PI;
-                double edge = Math.min(1, Math.min(y + 0.15, h + 0.35 - y) / 0.35);
-                if (edge <= 0.05) continue;
-                double rr = rad * (0.95 + 0.12 * Math.sin(time * 2 + i * 1.7 + s));
-                Vec3d p = base.add(Math.cos(a) * rr, y, Math.sin(a) * rr);
-                gem(p, time * 1.3 + i * 2.1 + s * 4, 0.17 * size * edge, tint);
+    // ---------------- Кристаллы 2.0 ----------------
+    /**
+     * Белые гранёные кристаллы вокруг цели: у плеч по паре крупных, как крылья, у тела кольцо мелких.
+     * Все лежат почти горизонтально, остриём наружу, кружат ровно и вместе; у каждого сильный свет выбранного цвета. Ауру тела рисует GlowAura.
+     */
+    public static void crystals2(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
+        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 14.0) : color;
+        double kick = Math.pow(hurt / 10.0, 2), turn = time * 0.55;
+        for (int i = 0; i < 4; i++) { // четыре «крыла»: верхний кристалл больше, нижний меньше и ближе
+            double a = turn + i * Math.PI / 2, bob = Math.sin(time * 1.5 + i * 1.57) * 0.05;
+            Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
+            crystal2(base.add(out.multiply(r * (1.2 + kick * 0.5) + 0.08)).add(0, h * 0.86 + bob, 0), out, 1.3, 0.25 * size, 0.105 * size, time * 0.9 + i, tint);
+            crystal2(base.add(out.multiply(r * (1.02 + kick * 0.4) + 0.05)).add(0, h * 0.64 + bob * 0.6, 0), out, 1.34, 0.17 * size, 0.078 * size, -time * 0.9 + i, tint);
+        }
+        for (int i = 0; i < 8; i++) { // кольцо у тела: два ряда со сдвигом
+            double a = -turn * 1.25 + i * Math.PI / 4, y = h * (i % 2 == 0 ? 0.5 : 0.27) + Math.sin(time * 1.8 + i * 0.785) * 0.045;
+            Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
+            crystal2(base.add(out.multiply(r * (0.86 + kick * 0.5) + 0.04)).add(0, y, 0), out, 1.38, 0.105 * size, 0.062 * size, time * 1.2 + i * 0.7, tint);
+        }
+    }
+
+    /** Гранёный кристалл с двумя остриями (силуэт - ромб), чуть отклонённый наружу. Белый, грани отличаются оттенком. */
+    private static void crystal2(Vec3d c, Vec3d out, double lean, double len, double wid, double spin, int color) {
+        Vec3d up = new Vec3d(0, Math.cos(lean), 0).add(out.multiply(Math.sin(lean)));
+        Vec3d side = new Vec3d(-out.z, 0, out.x), front = up.crossProduct(side).normalize();
+        Vec3d top = c.add(up.multiply(len)), bot = c.subtract(up.multiply(len));
+        Vec3d[] m = new Vec3d[4];
+        for (int i = 0; i < 4; i++) {
+            double a = spin + i * Math.PI / 2;
+            m[i] = c.add(side.multiply(Math.cos(a) * wid)).add(front.multiply(Math.sin(a) * wid));
+        }
+        int white = Fx.white(color, 0.94f), shade = Fx.white(color, 0.38f), edge = Fx.white(color, 0.8f);
+        Vec3d view = Mesh.camera().subtract(c).normalize(), light = new Vec3d(0.45, 0.75, 0.48);
+        // свет стоит за кристаллом, поэтому не засвечивает грани: широкое сияние, ядро и блеск вдоль оси
+        Vec3d g = c.subtract(view.multiply(len * 1.05));
+        Mesh.orb(g, len * 3.1, color, 0.3f);
+        Mesh.orb(g, len * 1.6, edge, 0.42f);
+        Mesh.softLine(g.subtract(up.multiply(len * 1.5)), g, 0, wid * 3.4, Mesh.alpha(edge, 0), Mesh.alpha(edge, 0.45f));
+        Mesh.softLine(g, g.add(up.multiply(len * 1.5)), wid * 3.4, 0, Mesh.alpha(edge, 0.45f), Mesh.alpha(edge, 0));
+        for (int i = 0; i < 4; i++) {
+            Vec3d a = m[i], b = m[(i + 1) % 4];
+            for (int half = 0; half < 2; half++) {
+                Vec3d tip = half == 0 ? top : bot, n = a.subtract(tip).crossProduct(b.subtract(tip)).normalize();
+                if (n.dotProduct(a.add(b).multiply(0.5).subtract(c)) < 0) n = n.multiply(-1);
+                if (n.dotProduct(view) <= 0) continue;
+                int f = Shapes.blend(shade, white, Math.max(0, Math.min(1, 0.12 + 0.5 * Math.max(0, n.dotProduct(light)) + ((i + half) % 2) * 0.42))) | 0xFF000000;
+                Mesh.solid(tip, a, b, tip, f, f, f, f);
+                Mesh.solid(tip, b, a, tip, f, f, f, f);
+                Mesh.depth(tip, a, b, tip);
+                // тонкие светлые рёбра держат форму
+                Mesh.softLine(tip, a, wid * 0.1, wid * 0.16, Mesh.alpha(white, 0.9f), Mesh.alpha(white, 0.9f));
+                Mesh.softLine(tip, b, wid * 0.1, wid * 0.16, Mesh.alpha(white, 0.9f), Mesh.alpha(white, 0.9f));
             }
         }
     }

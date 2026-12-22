@@ -214,6 +214,19 @@ public final class Draw {
         convex(ctx, xs, ys, color);
     }
 
+    /** Много четырёхугольников одной пачкой: по 8 координат и 4 цвета на каждый. */
+    public static void quads(DrawContext ctx, float[] v, int[] c, int n) {
+        if (n == 0) return;
+        ctx.draw(provider -> {
+            VertexConsumer vc = provider.getBuffer(RenderLayer.getGui());
+            Matrix4f m = ctx.getMatrices().peek().getPositionMatrix();
+            for (int i = 0; i < n; i++) {
+                int a = i * 8, b = i * 4;
+                quad4(vc, m, v[a], v[a + 1], v[a + 2], v[a + 3], v[a + 4], v[a + 5], v[a + 6], v[a + 7], c[b], c[b + 1], c[b + 2], c[b + 3]);
+            }
+        });
+    }
+
     /** Скруглённый прямоугольник с вертикальным градиентом сверху вниз. */
     public static void gradient(DrawContext ctx, float x, float y, float w, float h, float r, int top, int bottom) {
         if (w <= 0 || h <= 0) return;

@@ -66,6 +66,11 @@ public final class PostParams {
         return Modules.GROUND_SHADER.i("when") == 1 ? rain : 1f;
     }
 
+    /** Качество отражений: 0 - быстро, 1 - обычно, 2 - красиво. */
+    public static int quality() {
+        return Math.max(Modules.GROUND_SHADER.enabled ? Modules.GROUND_SHADER.i("gq") : 0, Modules.SHADERS.enabled ? Modules.SHADERS.i("quality") : 0);
+    }
+
     private static float outdoor = 1;
 
     /**
@@ -84,7 +89,8 @@ public final class PostParams {
         e[4] = drops ? 0.25f + 0.75f * g.f("dropcount") / 100f : 0.7f;
         e[5] = drops ? g.f("dropspeed") / 100f : 1;
         e[6] = drops ? g.f("dropsize") / 100f : 1;
-        e[7] = g.enabled && g.on("clouds") || s.enabled ? 1 : 0;
+        // облака + качество отражений * 2
+        e[7] = (g.enabled && g.on("clouds") || s.enabled ? 1 : 0) + 2 * quality();
         if (!mc.world.getDimension().hasSkyLight()) return e;
         double tod = (mc.world.getTimeOfDay() % 24000 + delta) / 24000.0 - 0.25;
         tod -= Math.floor(tod);

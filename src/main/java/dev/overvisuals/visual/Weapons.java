@@ -110,6 +110,16 @@ public final class Weapons {
         return Cos.skin(stack) != null;
     }
 
+    /** Меч заменён ножом. */
+    public static boolean knife(ItemStack s) { return s.isIn(ItemTags.SWORDS) && knife() != null; }
+
+    /** Парный (тычковый) нож: у него удары двумя руками из своего набора анимаций. */
+    public static boolean twin(ItemStack s) {
+        if (!knife(s)) return false;
+        KnifeModel z = knifeModel(knife());
+        return z != null && z.byName.containsKey("knife_and_left");
+    }
+
     // ================= анимации ножа =================
     private static String clip = "";
     private static long clipStart;
@@ -185,9 +195,22 @@ public final class Weapons {
         boolean sw = mc.player.handSwinging;
         if (sword && sw && !swinging && mc.player.handSwingTicks <= 1) {
             attackCount++;
-            play(attackCount % 3 == 0 ? "melee_1" : attackCount % 2 == 0 ? "melee_3" : "melee_2");
+            String hit = attackCount % 3 == 0 ? "melee_1" : attackCount % 2 == 0 ? "melee_3" : "melee_2";
+            if (LiveHands.strike(mc.player.getMainHandStack())) { // свой плавный удар: из набора берём только звук
+                if (!"static_idle".equals(clip)) play("static_idle", 0.14);
+                swish(hit);
+            } else play(hit);
         }
         swinging = sw;
+    }
+
+    /** Звук удара из клипа без самого клипа. */
+    private static void swish(String name) {
+        KnifeModel z = knifeModel(knife());
+        KnifeModel.Clip c = z == null ? null : z.clip(z.has(name) ? name : "melee_1");
+        if (c == null || c.sounds.isEmpty()) return;
+        MinecraftClient.getInstance().getSoundManager().play(
+                PositionedSoundInstance.master(SoundEvent.of(Identifier.of("overvisuals", "knife." + c.sounds.get(0)[1])), 1f, 0.7f));
     }
 
     /** Нужно ли сейчас проигрывать звук клипа (по времени) - проигрывает. */
@@ -278,6 +301,7 @@ public final class Weapons {
             if (left) m.scale(-1, 1, 1);
             // базовая поза: нож чуть выше и ближе к центру экрана, чем в исходном наборе
             m.translate(-0.05f, 0.09f, 0.02f);
+            if (mc.player != null) LiveHands.knife(m, mc.player, dev.overvisuals.Compat.tickDelta(), main);
             viewModel(m);
             // камера стоит в точке idle_view модели (оси модели совпадают с осями вида: Y вверх, -Z вперёд)
             KnifeModel.Bone eye = z.byName.getOrDefault("idle_view", z.byName.get("camera"));

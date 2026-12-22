@@ -16,6 +16,25 @@ public final class Mesh {
 
     private static final List<Quad> SOLID = new ArrayList<>();
     private static final List<Quad> GLOW = new ArrayList<>();
+    /** Свечение без записи глубины: слои одной ленты не перекрывают друг друга и не рябят. */
+    private static final List<Quad> SOFT = new ArrayList<>();
+    static boolean soft;
+
+    /** Грань только в глубину (прозрачная, но свет SOFT за ней не виден). */
+    static void depth(Vec3d a, Vec3d b, Vec3d c, Vec3d d) {
+        GLOW.add(new Quad(a, b, c, d, 0, 0, 0, 0));
+    }
+    private static net.minecraft.client.util.BufferAllocator softAlloc;
+    private static net.minecraft.client.render.BufferBuilder softBuf;
+    private static RenderLayer softLayer;
+
+    private static void drawSoft() {
+        net.minecraft.client.render.BufferBuilder b = softBuf;
+        softBuf = null;
+        if (b == null) return;
+        net.minecraft.client.render.BuiltBuffer built = b.endNullable();
+        if (built != null) softLayer.draw(built);
+    }
     private record Sprite(net.minecraft.util.Identifier tex, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color) {}
     private static final List<Sprite> SPRITES = new ArrayList<>();
 
@@ -203,7 +222,7 @@ public final class Mesh {
 
     public static void glow(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int ca, int cb, int cc, int cd) {
         if (dropGlow) return;
-        GLOW.add(new Quad(a, b, c, d, ca, cb, cc, cd));
+        (soft ? SOFT : GLOW).add(new Quad(a, b, c, d, ca, cb, cc, cd));
     }
 
     public static int alpha(int color, float a) {
@@ -455,9 +474,9 @@ public final class Mesh {
     public static void drawGlow() {
         net.minecraft.client.render.BufferBuilder b = glowBuf;
         glowBuf = null;
-        if (b == null) return;
-        net.minecraft.client.render.BuiltBuffer built = b.endNullable();
+        net.minecraft.client.render.BuiltBuffer built = b == null ? null : b.endNullable();
         if (built != null) glowLayer.draw(built);
+        drawSoft();
     }
 
     public static void flush(MatrixStack matrices, VertexConsumerProvider consumers) {
@@ -471,6 +490,17 @@ public final class Mesh {
                 put(vc, m, q.d, q.cd);
             }
             SOLID.clear();
+        }
+        if (!SOFT.isEmpty()) {
+            if (softAlloc == null) softAlloc = new net.minecraft.client.util.BufferAllocator(1 << 18);
+            if (softBuf != null) drawSoft();
+            softLayer = net.minecraft.client.render.RenderLayers.dragonRays();
+            softBuf = new net.minecraft.client.render.BufferBuilder(softAlloc, softLayer.getDrawMode(), softLayer.getVertexFormat());
+            for (Quad q : SOFT) {
+                tri(softBuf, m, q.a, q.b, q.c, q.ca, q.cb, q.cc);
+                tri(softBuf, m, q.a, q.c, q.d, q.ca, q.cc, q.cd);
+            }
+            SOFT.clear();
         }
         if (!GLOW.isEmpty()) {
             // своя очередь без сортировки: свечение складывается со светом, порядок не важен,
@@ -507,6 +537,16 @@ public final class Mesh {
                 }
         }
         SPRITES.clear();
+    }
+
+    /** Треугольник с обеих сторон. */
+    private static void tri(VertexConsumer vc, Matrix4f m, Vec3d a, Vec3d b, Vec3d c, int ca, int cb, int cc) {
+        put(vc, m, a, ca);
+        put(vc, m, b, cb);
+        put(vc, m, c, cc);
+        put(vc, m, c, cc);
+        put(vc, m, b, cb);
+        put(vc, m, a, ca);
     }
 
     private static void put(VertexConsumer vc, Matrix4f m, Vec3d p, int color) {

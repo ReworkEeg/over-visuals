@@ -48,9 +48,11 @@ public final class GlowAura {
     private static boolean broken, writing;
     private static float smokeSpeed = 1f;
 
+    private static boolean chamsHand() { return Modules.CHAMS.enabled && Modules.CHAMS.on("hand"); }
+
     public static boolean handOn() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        return (Modules.GLOW_AURA.enabled || Modules.HAND_SHADER.enabled) && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
+        return (Modules.GLOW_AURA.enabled || Modules.HAND_SHADER.enabled || chamsHand()) && !broken && mc.player != null && mc.options.getPerspective().isFirstPerson();
     }
 
     /** Буфер, в который сейчас должны рисовать слои игры (null - обычный экран). */
@@ -231,11 +233,59 @@ public final class GlowAura {
         }
     }
 
+    private static final ShaderProgramKey CHAMS = key("ov_chams");
+
+    /** Chams: силуэт из маски закрашивается; world - сравнивать с глубиной мира (тело за блоком не видно). */
+    private static void chams(boolean world) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        try {
+            Module m = Modules.CHAMS;
+            int a = m.color(), b = m.color("second");
+            dev.overvisuals.ui.Proj.begin(mc);
+            float[] v = {(a >> 16 & 255) / 255f, (a >> 8 & 255) / 255f, (a & 255) / 255f, dev.overvisuals.ui.Proj.m00(),
+                    (b >> 16 & 255) / 255f, (b >> 8 & 255) / 255f, (b & 255) / 255f, dev.overvisuals.ui.Proj.m11(),
+                    m.i("mode"), m.f("power") / 100f, m.f("rim") / 100f, (System.nanoTime() - START) / 1e9f % 3600f * m.f("speed") / 100f,
+                    mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight(), PostParams.far(mc), world ? 1 : 0};
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            mc.getFramebuffer().beginWrite(true);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            ShaderProgram p = RenderSystem.setShader(CHAMS);
+            if (p == null) throw new IllegalStateException("нет шейдера ov_chams");
+            RenderSystem.setShaderTexture(0, mask.getColorAttachment());
+            RenderSystem.setShaderTexture(1, mask.getDepthAttachment());
+            RenderSystem.setShaderTexture(2, world ? mc.getFramebuffer().getDepthAttachment() : mask.getDepthAttachment());
+            String[] names = {"First", "Second", "Params", "Screen"};
+            for (int i = 0; i < 4; i++) set(p, names[i], v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]);
+            quad();
+        } catch (Throwable t) {
+            System.err.println("[Over Visuals] Chams: " + t);
+            Modules.CHAMS.enabled = false;
+        } finally {
+            for (int i = 0; i < 3; i++) RenderSystem.setShaderTexture(i, 0);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
+    /** Chams: своё тело от третьего лица. */
+    public static void body(float delta) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!Modules.CHAMS.enabled || !Modules.CHAMS.on("body") || broken || capturing || mc.player == null || mc.player.isSpectator()
+                || mc.options.getPerspective().isFirstPerson() || dev.overvisuals.car.Cars.hidePlayer()) return;
+        if (capture(java.util.List.of(mc.player), delta)) chams(true);
+    }
+
     /** После того как руки нарисованы - накладываем ауру. */
     public static void afterHand() {
         if (!handReady) return;
         handReady = false;
         if (Modules.HAND_SHADER.enabled && mask != null) handShader();
+        if (chamsHand() && mask != null) chams(false);
         if (!Modules.GLOW_AURA.enabled) return;
         Module m = Modules.GLOW_AURA;
         smokeSpeed = m.f("smokespeed") / 100f;
@@ -245,7 +295,15 @@ public final class GlowAura {
 
     /** Target ESP «Аура»: свечение вокруг всей модели цели. */
     public static void target(net.minecraft.entity.LivingEntity t, float delta, int color, float size) {
-        if (broken || capturing) return;
+        if (!capture(ServerModels.withParts(t), delta)) return;
+        Module g = Modules.GLOW_AURA; // дым настраивается в GlowAura и работает и здесь
+        smokeSpeed = g.f("smokespeed") / 100f;
+        composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
+    }
+
+    /** Рисует существ в маску: цвет и глубина. */
+    private static boolean capture(java.util.Collection<? extends net.minecraft.entity.Entity> who, float delta) {
+        if (broken || capturing) return false;
         MinecraftClient mc = MinecraftClient.getInstance();
         var imm = mc.getBufferBuilders().getEntityVertexConsumers();
         try {
@@ -255,7 +313,7 @@ public final class GlowAura {
             var cam = mc.gameRenderer.getCamera().getPos();
             var disp = mc.getEntityRenderDispatcher();
             disp.setRenderShadows(false); // тень под ногами не должна попадать в силуэт ауры
-            for (var e : ServerModels.withParts(t)) {
+            for (var e : who) {
                 var pos = e.getLerpedPos(delta);
                 disp.render(e, pos.x - cam.x, pos.y - cam.y, pos.z - cam.z, delta,
                         new net.minecraft.client.util.math.MatrixStack(), imm, disp.getLight(e, delta));
@@ -269,8 +327,6 @@ public final class GlowAura {
             capturing = false;
             end();
         }
-        Module g = Modules.GLOW_AURA; // дым настраивается в GlowAura и работает и здесь
-        smokeSpeed = g.f("smokespeed") / 100f;
-        composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
+        return !broken;
     }
 }

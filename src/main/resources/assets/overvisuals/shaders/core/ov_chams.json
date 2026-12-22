@@ -1,0 +1,11 @@
+{
+    "vertex": "overvisuals:core/ov_glow",
+    "fragment": "overvisuals:core/ov_chams",
+    "samplers": [ { "name": "Sampler0" }, { "name": "Sampler1" }, { "name": "Sampler2" } ],
+    "uniforms": [
+        { "name": "First", "type": "float", "count": 4, "values": [ 1.0, 1.0, 1.0, 1.0 ] },
+        { "name": "Second", "type": "float", "count": 4, "values": [ 1.0, 1.0, 1.0, 1.0 ] },
+        { "name": "Params", "type": "float", "count": 4, "values": [ 0.0, 1.0, 1.0, 0.0 ] },
+        { "name": "Screen", "type": "float", "count": 4, "values": [ 1.0, 1.0, 256.0, 0.0 ] }
+    ]
+}

@@ -27,7 +27,7 @@ public class DeckGui extends Screen {
     private static final String[] ICONS = {"eye", "player", "hud", "grid", "power", "star"};
     private static final int[] TABS = {0, 4, 1, 2, -2, -3};
     private static final String[][] ACTIONS = {{"configs", "Конфиги", "folder"}, {"wardrobe", "Гардероб", "shirt"},
-            {"hudedit", "Редактор HUD", "hud"}};
+            {"hudedit", "Редактор HUD", "hud"}, {"restart", "Начать сначала", "back"}};
 
     private static final int BG_TOP = 0xF6121218, BG_BOT = 0xF60B0B0F, TXT = 0xFFF2F2F5, LINE = 0x12FFFFFF;
     /** Фон карточек: в стиле Liquid Glass - полупрозрачное стекло. */
@@ -757,7 +757,7 @@ public class DeckGui extends Screen {
 
     /** Оттенок, насыщенность, яркость. Помнит оттенок, даже когда цвет стал серым или чёрным. */
     private float[] hsv(Module m, Setting st) {
-        int c = m.color() & 0xFFFFFF;
+        int c = m.color(st) & 0xFFFFFF;
         float[] v = hsv.get(st);
         if (v != null && (java.awt.Color.HSBtoRGB(v[0], v[1], v[2]) & 0xFFFFFF) == c) return v;
         float[] n = java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
@@ -770,13 +770,13 @@ public class DeckGui extends Screen {
         st.rgb = rgb & 0xFFFFFF;
         float[] c = java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
         if (c[1] > 0.02f && c[2] > 0.02f) st.set(c[0] * 360);
-        for (Setting o : m.settings) if (o.id.equals("sat")) o.set(c[1] * 100);
+        if (st.rgbDef < 0) for (Setting o : m.settings) if (o.id.equals("sat")) o.set(c[1] * 100);
     }
 
     /** Палитра под строкой цвета: квадрат, полоса оттенка, готовые цвета, код и сброс. */
     private void palette(Module m, Setting st, float x, float y, float w, boolean live) {
         float[] c = hsv(m, st);
-        int cur = m.color() | 0xFF000000;
+        int cur = m.color(st) | 0xFF000000;
         float sqh = 78;
         int n = 32;
         for (int i = 0; i < n; i++)
@@ -861,7 +861,7 @@ public class DeckGui extends Screen {
                 hits.add(new Object[]{"slider", x, y, pw, h, st, x + lp, w});
             }
             case HUE -> {
-                int col = m.color() | 0xFF000000;
+                int col = m.color(st) | 0xFF000000;
                 float k = unfold(st);
                 textMid(8, fit(8, st.name, w - 90), x + lp, y, 21, name);
                 chevron(x + lp + w - 4, y + 10.5f, k, Draw.alpha(TXT, 0.45f + 0.4f * hh));
@@ -1108,9 +1108,9 @@ public class DeckGui extends Screen {
             }
             case "colreset" -> {
                 Setting st = (Setting) h[5];
-                ((Module) h[6]).settings.forEach(o -> { if (o.id.equals("sat")) o.value = o.def; });
+                if (st.rgbDef < 0) ((Module) h[6]).settings.forEach(o -> { if (o.id.equals("sat")) o.value = o.def; });
                 st.value = st.def;
-                st.rgb = -1;
+                st.rgb = st.rgbDef;
                 OverUi.sound(1.35f, 0.25f);
                 Config.save();
             }
@@ -1134,6 +1134,10 @@ public class DeckGui extends Screen {
             case "hudedit" -> {
                 Config.save();
                 MinecraftClient.getInstance().setScreen(new HudEditor());
+            }
+            case "restart" -> {
+                Config.save();
+                MinecraftClient.getInstance().setScreen(new SetupScreen());
             }
             case "menuSettings" -> {
                 menuOpen = !menuOpen;

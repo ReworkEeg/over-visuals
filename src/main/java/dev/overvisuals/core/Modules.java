@@ -94,6 +94,9 @@ public final class Modules {
     /** Общие настройки меню и HUD (не показывается в списке, открывается кнопкой во вкладке HUD). */
     public static final Module MENU = new Module("menu", "Настройки меню", true,
             Setting.mode("lang", "Язык / Language", "Русский", "English"),
+            Setting.button("restart", "Начать сначала: первая настройка", () -> net.minecraft.client.MinecraftClient.getInstance()
+                    .setScreen(new dev.overvisuals.ui.SetupScreen())),
+            Setting.toggle("loading", "Свои экраны загрузки", true),
             Setting.toggle("sounds", "Звуки меню", true),
             Setting.mode("style", "Стиль", "Тёмный", "Liquid Glass"),
             Setting.mode("anim", "Анимация меню", "Плавная", "Разбитое стекло", "Разрыв бумаги"),
@@ -108,8 +111,6 @@ public final class Modules {
             Setting.hue("hue", "Цвет акцента", 0), sat(0),
             Setting.button("editor", "Открыть редактор HUD", () -> net.minecraft.client.MinecraftClient.getInstance()
                     .setScreen(new dev.overvisuals.ui.HudEditor())),
-            Setting.button("restart", "Начать сначала: первая настройка", () -> net.minecraft.client.MinecraftClient.getInstance()
-                    .setScreen(new dev.overvisuals.ui.SetupScreen())),
             Setting.button("pvp", "Пресет: PvP", () -> dev.overvisuals.core.Presets.apply(0)),
             Setting.button("pretty", "Пресет: Красивый", () -> dev.overvisuals.core.Presets.apply(1)),
             Setting.button("fps", "Пресет: Максимум FPS", () -> dev.overvisuals.core.Presets.apply(2)),
@@ -119,7 +120,7 @@ public final class Modules {
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Спираль"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
@@ -221,7 +222,7 @@ public final class Modules {
             Setting.slider("count", "Количество шариков", 20, 5, 80, 1).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
             Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
             Setting.mode("palette", "Окраска", "Один цвет", "Переход цвета", "Радуга").when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
-            Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 0 && Modules.HIT_PARTICLES.i("palette") < 2),
+            Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 1 || Modules.HIT_PARTICLES.i("palette") < 2),
             sat(80).when(() -> Modules.HIT_PARTICLES.i("palette") < 2));
 
     public static final Module FAKE_PLAYER = new Module("fakeplayer", "FakePlayer", false,
@@ -453,6 +454,7 @@ public final class Modules {
             Setting.slider("warm", "Тёплый свет, %", 15, -50, 60, 5).when(() -> Modules.SHADERS.i("preset") == 3));
 
     public static final Module GROUND_SHADER = new Module("groundshader", "Ground Shader", false,
+            Setting.mode("gq", "Качество отражений", "Быстро", "Обычно", "Красиво"),
             Setting.mode("when", "Когда мокро", "Всегда", "Только в дождь"),
             Setting.slider("strength", "Сила отражений, %", 75, 10, 100, 5),
             Setting.slider("puddles", "Лужи, %", 55, 0, 100, 5),
@@ -476,6 +478,29 @@ public final class Modules {
             Setting.slider("power", "Сила, %", 70, 10, 100, 5),
             Setting.slider("speed", "Скорость, %", 100, 0, 300, 10));
 
+    public static final Module CHAMS = new Module("chams", "Chams", false,
+            Setting.mode("mode", "Вид", "Заливка", "Градиент", "Неон", "Металл", "Голограмма"),
+            Setting.toggle("hand", "Рука и предмет от первого лица", true),
+            Setting.toggle("body", "Всё тело от третьего лица", true),
+            Setting.hue("hue", "Цвет", 255), sat(70),
+            Setting.color("second", "Второй цвет", 0x35E0FF),
+            Setting.slider("power", "Плотность, %", 85, 20, 100, 5),
+            Setting.slider("rim", "Светлая кромка, %", 70, 0, 100, 5),
+            Setting.slider("speed", "Скорость переливов, %", 100, 0, 300, 10).when(() -> Modules.CHAMS.i("mode") > 0));
+
+    public static final Module GPS = new Module("gps", "GPS", false,
+            Setting.text("pos", "Координаты X Z", ""),
+            Setting.color("hue", "Цвет", 0xA895DC),
+            Setting.slider("size", "Размер, %", 100, 50, 250, 10),
+            Setting.slider("up", "Высота над прицелом", 52, 20, 200, 2),
+            Setting.toggle("dist", "Расстояние в метрах", true));
+
+    public static final Module CHUNK_ANIMATOR = new Module("chunkanimator", "Chunk Animator", false,
+            Setting.mode("mode", "Откуда появляются", "Снизу", "Сверху", "Издалека"),
+            Setting.mode("ease", "Движение", "Плавно", "С перелётом", "С отскоком"),
+            Setting.slider("time", "Длительность, сек", 1, 0.2, 4, 0.1),
+            Setting.slider("dist", "Расстояние, блоков", 48, 8, 160, 8));
+
     public static final Module TIME_CHANGER = new Module("timechanger", "Time Changer", false,
             Setting.mode("mode", "Время", "Утро", "День", "Закат", "Ночь", "Своё", "Быстрый цикл"),
             Setting.slider("time", "Время (тики)", 6000, 0, 24000, 250).when(() -> Modules.TIME_CHANGER.i("mode") == 4),
@@ -490,8 +515,13 @@ public final class Modules {
 
     public static final Module DAMAGE_NUMBERS = new Module("damagenumbers", "Damage Numbers", false,
             Setting.slider("size", "Размер, %", 100, 50, 250, 10),
-            Setting.toggle("heal", "Лечение зелёным", true),
-            Setting.toggle("crit", "Крит крупнее и жёлтый", true),
+            Setting.color("cdmg", "Цвет урона", 0xFFFFFF),
+            Setting.toggle("strong", "Сильный удар другим цветом", true),
+            Setting.color("cstrong", "Цвет сильного удара", 0xFF4A3A).when(() -> Modules.DAMAGE_NUMBERS.on("strong")),
+            Setting.toggle("crit", "Крит крупнее и другим цветом", true),
+            Setting.color("ccrit", "Цвет крита", 0xFFC93A).when(() -> Modules.DAMAGE_NUMBERS.on("crit")),
+            Setting.toggle("heal", "Показывать лечение", true),
+            Setting.color("cheal", "Цвет лечения", 0x5BE37D).when(() -> Modules.DAMAGE_NUMBERS.on("heal")),
             Setting.slider("life", "Длительность, сек", 1.2, 0.5, 3, 0.1));
 
     public static final Module BLOCK_BREAK = new Module("blockbreak", "Block Break", false,
@@ -588,6 +618,6 @@ public final class Modules {
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
-            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
+            NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, CHAMS, CHUNK_ANIMATOR, GPS, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

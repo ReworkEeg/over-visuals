@@ -27,7 +27,7 @@ import java.util.Map;
  * затем кнопки и экран аккаунтов.
  */
 public class MainMenu extends Screen {
-    private static final String[] BIG = {"Одиночная игра", "Сетевая игра", "Аккаунты"};
+    private static final String[] BIG = {"Одиночная игра", "Сетевая игра", "Аккаунты", "Начать сначала"};
     private static final int WHITE = 0xFFF2F2F5, GREY = 0xFF6E6E78;
 
     /** Открыт ли обычный экран Minecraft (кнопка "Vanilla"). */
@@ -75,7 +75,7 @@ public class MainMenu extends Screen {
     private static float ease(float x) { return 1 - (float) Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
 
     /** Верх центрального блока (логотип, 3 кнопки, ряд иконок) с подъёмом при появлении. */
-    private float menuTop() { return ph / 2f - 94 * s + (1 - ease(unlockK)) * 40 * s; }
+    private float menuTop() { return ph / 2f - 109 * s + (1 - ease(unlockK)) * 40 * s; }
 
     private float[] big(int i) {
         float w = 256 * s, h = 24 * s;
@@ -83,7 +83,7 @@ public class MainMenu extends Screen {
     }
 
     private float[] small(int i) {
-        return new float[]{pw / 2f - 72 * s + i * 30 * s, menuTop() + 164 * s, 24 * s, 24 * s};
+        return new float[]{pw / 2f - 72 * s + i * 30 * s, menuTop() + 194 * s, 24 * s, 24 * s};
     }
 
     /** Кнопки справа сверху: 0 - фон меню, 1 - обычное меню Minecraft. */
@@ -106,7 +106,7 @@ public class MainMenu extends Screen {
 
     private static final String[] SMALL = {"Настройки", "Язык", "Папка модов", "Обычное меню", "Выход"};
     private static final String[] SMALL_ICON = {"gear", "globe", "folder", "back", "power"};
-    private static final String[] BIG_ICON = {"person", "people", "card"};
+    private static final String[] BIG_ICON = {"person", "people", "card", "back"};
 
     // ================= отрисовка =================
     @Override
@@ -202,21 +202,21 @@ public class MainMenu extends Screen {
         float lw = 18 * s + 6 * s + title.width(name), lx = pw / 2f - lw / 2f, ly = top + 8 * s;
         OverUi.icon(ctx, "logo", lx + 9 * s, ly, 9 * s, accent(), OverUi.BG);
         Draw.text(ctx, title, name, lx + 24 * s, ly - title.lineHeight / 2f, OverUi.TEXT);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 9; i++) {
             float delay = i * 0.06f;
             float k = ease((unlockK - 0.15f - delay) / 0.6f);
             if (k <= 0.01f) continue;
-            float[] r = i < 3 ? big(i) : small(i - 3);
+            float[] r = i < 4 ? big(i) : small(i - 4);
             boolean hov = inside(r) && unlockK >= 1 && view == target;
             float h = animate("b" + i, hov, 14);
             float y = r[1] + (1 - k) * 14 * s;
             Draw.fade = a * k;
-            if (i < 3) OverUi.button(ctx, r[0], y, r[2], r[3], s, BIG[i], BIG_ICON[i], i == 2 ? 1 : 0, h);
+            if (i < 4) OverUi.button(ctx, r[0], y, r[2], r[3], s, BIG[i], BIG_ICON[i], i >= 2 ? 1 : 0, h);
             else {
-                OverUi.iconButton(ctx, r[0], y, r[2], s, SMALL_ICON[i - 3], i == 7, h);
+                OverUi.iconButton(ctx, r[0], y, r[2], s, SMALL_ICON[i - 4], i == 8, h);
                 if (h > 0.02f) { // подпись под иконкой
                     Fonts.Atlas tf = font(6);
-                    String tip = SMALL[i - 3];
+                    String tip = SMALL[i - 4];
                     Draw.text(ctx, tf, tip, r[0] + r[2] / 2 - tf.width(tip) / 2f, y + r[3] + 6 * s,
                             Draw.alpha(i == 7 ? OverUi.RED : OverUi.SOFT, h));
                 }
@@ -374,10 +374,11 @@ public class MainMenu extends Screen {
         switch (view) {
             case MAIN -> {
                 if (button != 0) return true;
-                for (int i = 0; i < 3; i++) if (inside(big(i))) {
+                for (int i = 0; i < 4; i++) if (inside(big(i))) {
                     if (i == 0) mc.setScreen(new SelectWorldScreen(this));
                     else if (i == 1) mc.setScreen(new MultiplayerScreen(this));
-                    else go(View.ACCOUNTS);
+                    else if (i == 2) go(View.ACCOUNTS);
+                    else mc.setScreen(new SetupScreen());
                     return true;
                 }
                 if (inside(small(0))) mc.setScreen(new OptionsScreen(this, mc.options));
