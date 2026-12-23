@@ -294,6 +294,7 @@ public final class Modules {
             Setting.toggle("hit", "При ударе", true),
             Setting.toggle("crit", "При крите (сильнее)", true),
             Setting.toggle("kill", "При убийстве", true),
+            Setting.toggle("jump", "При прыжке", true),
             Setting.toggle("land", "При приземлении", true),
             Setting.slider("height", "Высота падения, блоков", 2.5, 1, 20, 0.5).when(() -> Modules.SHOCKWAVES.on("land")),
             Setting.slider("count", "Количество волн", 2, 1, 5, 1),

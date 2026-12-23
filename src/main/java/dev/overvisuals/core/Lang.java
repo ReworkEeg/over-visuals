@@ -40,6 +40,7 @@ public final class Lang {
         p("При крите (сильнее)", "On crit (stronger)");
         p("При ударе", "On hit");
         p("При убийстве", "On kill");
+        p("При прыжке", "On jump");
         p("При приземлении", "On landing");
         p("Высота падения, блоков", "Fall height, blocks");
         p("Поднимать блоки", "Lift blocks");

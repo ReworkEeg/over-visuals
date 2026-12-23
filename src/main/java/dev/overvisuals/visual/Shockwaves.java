@@ -55,6 +55,7 @@ public final class Shockwaves {
     private static ClientWorld world;
     private static long lastHit, last = System.nanoTime();
     private static double peak = Double.NaN, before;
+    private static boolean grounded;
 
     public static void reset() {
         WAVES.clear();
@@ -79,23 +80,30 @@ public final class Shockwaves {
         if (Modules.SHOCKWAVES.enabled && Modules.SHOCKWAVES.on("kill")) start(new Vec3d(target.getX(), target.getY(), target.getZ()), 1.35);
     }
 
-    /** Приземление: чем выше падение, тем сильнее волна. */
+    /** Прыжок: волна от места толчка. Приземление: чем выше падение, тем сильнее волна. */
     public static void tick(MinecraftClient mc) {
         Module m = Modules.SHOCKWAVES;
         if (!m.enabled || mc.player == null) {
             peak = Double.NaN;
+            grounded = false;
             return;
         }
         // высоту считаем сами от верхней точки полёта: счётчик игры обнуляется раньше, чем мы его видим
         var p = mc.player;
         double y = p.getY();
         boolean jumped = before - y > 8; // телепорт вниз - не падение
+        double from = before; // высота земли, с которой оттолкнулись
+        boolean stood = grounded;
         before = y;
+        grounded = p.isOnGround();
         if (jumped || p.isTouchingWater() || p.isClimbing() || p.getAbilities().flying || p.hasVehicle() || p.isGliding()) {
             peak = Double.NaN;
             return;
         }
-        if (!p.isOnGround()) {
+        if (!grounded) {
+            // подброс от удара - не прыжок, если пробел не нажат
+            if (stood && p.getVelocity().y > 0 && y - from < 2 && (p.hurtTime == 0 || mc.options.jumpKey.isPressed()) && m.on("jump"))
+                start(new Vec3d(p.getX(), from, p.getZ()), 0.75);
             peak = Double.isNaN(peak) ? y : Math.max(peak, y);
             return;
         }
