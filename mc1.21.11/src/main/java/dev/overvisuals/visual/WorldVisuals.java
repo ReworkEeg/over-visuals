@@ -29,7 +29,7 @@ public final class WorldVisuals {
         String text;
         int kind; // 0 - искра, 1 - число урона, 2 - вспышка удара
         float amount;
-        int color;
+        int color, shape;
     }
 
     private record Step(Vec3d pos, float height, float yaw, float swing, long time, boolean left) {}
@@ -58,6 +58,7 @@ public final class WorldVisuals {
         RIBBON.clear();
         PRINTS.clear();
         DROPS.clear();
+        Motes.reset();
     }
 
     public static void burst(LivingEntity target) {
@@ -68,7 +69,7 @@ public final class WorldVisuals {
         flash.vel = Vec3d.ZERO;
         flash.life = 0.22f;
         flash.kind = 2;
-        flash.color = hitColor(m, 0);
+        flash.color = palette(m, 0);
         HITS.add(flash);
         for (int i = 0; i < m.i("count") && HITS.size() < 600; i++) {
             Particle p = new Particle();
@@ -78,13 +79,19 @@ public final class WorldVisuals {
             p.vel = dir.multiply(speed);
             p.life = 0.45f + RND.nextFloat() * 0.7f;
             p.spin = RND.nextFloat() * 6.28f;
-            p.color = hitColor(m, (float) i / Math.max(1, m.i("count")));
+            p.color = palette(m, (float) i / Math.max(1, m.i("count")));
+            p.shape = m.i("shape");
+            if (p.shape > 0) { // фигурки летят медленнее и живут дольше, чтобы их было видно
+                p.vel = p.vel.multiply(0.8);
+                p.life = 0.8f + RND.nextFloat() * 0.8f;
+                p.amount = 0.7f + RND.nextFloat() * 0.6f;
+            }
             HITS.add(p);
         }
     }
 
     /** Цвет частицы удара: один цвет, переход от выбранного оттенка (+70°) или радуга. */
-    private static int hitColor(Module m, float t) {
+    static int palette(Module m, float t) {
         int palette = m.i("palette");
         if (palette == 0) return m.color();
         float sat = palette == 2 ? 0.75f : m.f("sat") / 100f;
@@ -107,6 +114,7 @@ public final class WorldVisuals {
 
     public static void tick(MinecraftClient mc) {
         long now = System.currentTimeMillis();
+        Motes.tick(mc);
         if (Modules.PARTICLES.enabled) spawnAmbient(mc);
         else AMBIENT.clear();
 
@@ -160,6 +168,12 @@ public final class WorldVisuals {
                     : new Vec3d(RND.nextGaussian() * 0.15, -(0.7 + RND.nextDouble() * 0.6), RND.nextGaussian() * 0.15);
             p.life = 6 + RND.nextFloat() * 6;
             p.spin = RND.nextFloat() * 6.28f;
+            if (m.i("mode") == 4) { // каркасные фигурки висят вокруг и медленно плывут
+                double a = RND.nextDouble() * 6.28, d = 2.5 + Math.sqrt(RND.nextDouble()) * Math.max(1, r - 2.5);
+                p.pos = new Vec3d(mc.player.getX() + Math.cos(a) * d, mc.player.getY() - 1 + RND.nextDouble() * 9, mc.player.getZ() + Math.sin(a) * d);
+                p.vel = new Vec3d(RND.nextGaussian() * 0.22, RND.nextGaussian() * 0.12 + 0.04, RND.nextGaussian() * 0.22);
+                p.amount = 0.5f + RND.nextFloat() * RND.nextFloat() * 1.5f;
+            }
             AMBIENT.add(p);
         }
     }
@@ -184,6 +198,7 @@ public final class WorldVisuals {
         hits(dt);
         // от первого лица свой след не виден, он только мешает смотреть
         if (Modules.TRAILS.enabled && !mc.options.getPerspective().isFirstPerson()) trails(mc, delta);
+        Motes.render(mc, dt);
         Extras.render(mc, delta);
         Utilities.render(mc, delta);
         WorldPlus.render(mc, delta);
@@ -288,6 +303,7 @@ public final class WorldVisuals {
                 Mesh.soft = false;
             }
             case 12 -> Dove.flock(base, h, r, time, size, color, t.hurtTime); // птицы
+            case 13 -> EspModes.frame(base, h, espW, clock * m.f("speed"), size, color, t.hurtTime); // рамка на груди
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;
@@ -458,6 +474,10 @@ public final class WorldVisuals {
                 snowflake(p.pos, 0.1 * size, p.spin + p.age, Mesh.alpha(color, fade));
             } else if (mode == 3) {
                 sakura(p, size, fade);
+            } else if (mode == 4) {
+                float k = p.amount == 0 ? 1 : p.amount, tw = (float) (0.75 + 0.25 * Math.sin(p.age * 1.6 + p.spin * 5));
+                int tone = Fx.white(color, p.spin % 1f * 0.55f); // часть фигурок почти белая
+                Motes.shape(Motes.WIRE, p.pos, 0.15 * size * k, p.spin, p.age, tone, fade * tw, p.spin % 0.7f > 0.3f ? 1f : 0.45f);
             } else {
                 String text = m.get("text").text;
                 WorldText.billboard(text, p.pos, 0.28 * size, Mesh.alpha(color, Math.max(0.1f, fade)));
@@ -520,6 +540,14 @@ public final class WorldVisuals {
             }
             if (p.kind == 1) {
                 damageText(p, color, size, fade, dt);
+                continue;
+            }
+            if (p.shape > 0) { // звёзды, сердечки и другие фигурки: выпрыгивают, зависают и мягко опускаются
+                p.vel = p.vel.multiply(Math.exp(-2.6 * dt)).add(0, -2.4 * dt, 0);
+                p.pos = p.pos.add(p.vel.multiply(dt));
+                float in = Math.min(1, p.age / 0.12f);
+                double pop = in < 1 ? in * 1.15 : 1 + 0.15 * Math.exp(-(p.age - 0.12) * 8);
+                Motes.shape(p.shape, p.pos, 0.115 * size * p.amount * pop * (0.5 + 0.5 * fade), p.spin, p.age, color, fade, 0.85f);
                 continue;
             }
             // искра: тормозит в воздухе, падает, оставляет росчерк своего цвета

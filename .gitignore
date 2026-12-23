@@ -2,3 +2,5 @@
 .gradle-dist/
 build/
 run/
+.gradle-home/
+.tools/

@@ -35,7 +35,8 @@ public final class Mesh {
         net.minecraft.client.render.BuiltBuffer built = b.endNullable();
         if (built != null) softLayer.draw(built);
     }
-    private record Sprite(net.minecraft.util.Identifier tex, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color) {}
+    private record Sprite(net.minecraft.util.Identifier tex, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color,
+                          float u0, float v0, float u1, float v1) {}
     private static final List<Sprite> SPRITES = new ArrayList<>();
 
     /**
@@ -43,8 +44,13 @@ public final class Mesh {
      * Прозрачные места текстуры должны быть чёрными (альфа заранее умножена).
      */
     public static void sprite(net.minecraft.util.Identifier tex, Vec3d c, Vec3d ax, Vec3d ay, int color) {
+        sprite(tex, c, ax, ay, color, 0, 0, 1, 1);
+    }
+
+    /** Кусок картинки u0..u1, v0..v1 (лист с фигурками). */
+    public static void sprite(net.minecraft.util.Identifier tex, Vec3d c, Vec3d ax, Vec3d ay, int color, float u0, float v0, float u1, float v1) {
         if (dropGlow || capture != null) return;
-        SPRITES.add(new Sprite(tex, c.subtract(ax).add(ay), c.add(ax).add(ay), c.add(ax).subtract(ay), c.subtract(ax).subtract(ay), color));
+        SPRITES.add(new Sprite(tex, c.subtract(ax).add(ay), c.add(ax).add(ay), c.add(ax).subtract(ay), c.subtract(ax).subtract(ay), color, u0, v0, u1, v1));
     }
     private static Vec3d camera = new Vec3d(0, 0, 0);
     private static Vec3d right = new Vec3d(1, 0, 0), up = new Vec3d(0, 1, 0);
@@ -542,7 +548,7 @@ public final class Mesh {
         }
         for (Sprite sp : SPRITES) {
             VertexConsumer vc = consumers.getBuffer(net.minecraft.client.render.RenderLayers.eyes(sp.tex));
-            float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+            float[][] uv = {{sp.u0, sp.v0}, {sp.u1, sp.v0}, {sp.u1, sp.v1}, {sp.u0, sp.v1}};
             Vec3d[] pts = {sp.a, sp.b, sp.c, sp.d};
             for (int side = 0; side < 2; side++) // обе стороны
                 for (int k = 0; k < 4; k++) {

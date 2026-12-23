@@ -56,6 +56,7 @@ public final class Utilities {
 
     public static void tick(MinecraftClient mc) {
         if (mc.player == null || mc.world == null) return;
+        findBehind(mc);
         // Toggle Sprint: бег включается сам, когда идёте вперёд
         if (Modules.TOGGLE_SPRINT.enabled && mc.options.forwardKey.isPressed() && !mc.player.isSneaking()
                 && !mc.player.isSprinting() && !mc.player.isUsingItem() && !mc.player.horizontalCollision
@@ -113,26 +114,53 @@ public final class Utilities {
                 Fx.white(color, 0.5f));
     }
 
-    /** Предмет подсвечивается контуром-аурой сквозь блоки. */
-    public static boolean itemGlow(Entity e) {
+    /** Предметы за стеной: контур рисуется только им, на виду остаётся мягкий свет без обводки. */
+    private static final java.util.Set<Integer> BEHIND = new java.util.HashSet<>();
+    private static int wallTick;
+
+    private static void findBehind(MinecraftClient mc) {
         Module m = Modules.ITEM_HIGHLIGHT;
-        if (!m.enabled || !m.on("walls") || !(e instanceof ItemEntity)) return false;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null) return false;
+        if (!m.enabled || !m.on("walls")) {
+            BEHIND.clear();
+            return;
+        }
+        if (wallTick++ % 4 != 0) return;
+        BEHIND.clear();
         double r = m.f("radius");
-        return e.squaredDistanceTo(mc.player) <= r * r;
+        Vec3d eye = Mesh.camera();
+        int checked = 0;
+        for (Entity e : mc.world.getEntities()) {
+            if (!(e instanceof ItemEntity) || e.squaredDistanceTo(mc.player) > r * r || checked++ > 80) continue;
+            Vec3d to = new Vec3d(e.getX(), e.getY() + 0.3, e.getZ());
+            if (mc.world.raycast(new net.minecraft.world.RaycastContext(eye, to, net.minecraft.world.RaycastContext.ShapeType.VISUAL,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player)).getType() != net.minecraft.util.hit.HitResult.Type.MISS) BEHIND.add(e.getId());
+        }
+    }
+
+    public static boolean itemGlow(Entity e) {
+        return e instanceof ItemEntity && Modules.ITEM_HIGHLIGHT.enabled && BEHIND.contains(e.getId());
+    }
+
+    /** Цвет предмета: свой у необычных, редких и эпических, остальные - выбранный. */
+    private static int itemColor(ItemStack stack) {
+        if (Modules.ITEM_HIGHLIGHT.on("rare")) switch (stack.getRarity()) {
+            case UNCOMMON -> { return 0xFFFFD968; }
+            case RARE -> { return 0xFF62DCFF; }
+            case EPIC -> { return 0xFFD98BFF; }
+            default -> { }
+        }
+        return Modules.ITEM_HIGHLIGHT.color();
     }
 
     public static int itemGlowColor(Entity e, int vanilla) {
         if (!(e instanceof ItemEntity item) || !itemGlow(e)) return vanilla;
-        return (item.getStack().hasGlint() ? 0xFFC94A : Modules.ITEM_HIGHLIGHT.color()) & 0xFFFFFF;
+        return itemColor(item.getStack()) & 0xFFFFFF;
     }
 
     private static void items(MinecraftClient mc, float delta) {
         Module m = Modules.ITEM_HIGHLIGHT;
         double radius = m.f("radius");
-        Vec3d eye = mc.player.getCameraPosVec(1f);
-        int base = m.color();
+        Vec3d eye = Mesh.camera(), rt = Mesh.right(), up = Mesh.up();
         int shown = 0;
         for (Entity e : mc.world.getEntities()) {
             if (!(e instanceof ItemEntity item) || shown > 80) continue;
@@ -141,15 +169,30 @@ public final class Utilities {
             if (d > radius) continue;
             shown++;
             ItemStack stack = item.getStack();
-            // зачарованные и редкие предметы - золотые
-            int color = stack.hasGlint() ? 0xFFFFC94A : base;
-            float fade = (float) Math.min(1, (radius - d) / 4);
-            double bob = Math.sin(clock * 2.5 + e.getId()) * 0.03;
-            if (m.on("aura")) Mesh.orb(p.add(0, 0.25 + bob, 0), 0.55, color, 0.35f * fade);
-            Mesh.glowRing(p.add(0, 0.03, 0), 0.32, 0.05, color, 0.7f * fade);
+            int color = itemColor(stack), id = e.getId();
+            // появляется плавно, вместе с предметом, и плавно гаснет к краю радиуса
+            float fade = (float) Math.min(1, (radius - d) / 4) * Math.min(1, (item.age + delta) / 10f);
+            float breath = (float) (0.88 + 0.12 * Math.sin(clock * 1.8 + id));
+            Vec3d mid = p.add(0, 0.28, 0);
+            if (m.on("aura")) {
+                // пятно света на земле и мягкий ореол позади предмета, сам предмет не засвечен
+                if (e.isOnGround()) Motes.light(p.add(0, 0.02, 0), new Vec3d(0.95, 0, 0), new Vec3d(0, 0, 0.95), color, 0.55f * fade * breath);
+                Vec3d back = mid.subtract(eye.subtract(mid).multiply(0.22 / Math.max(0.5, d)));
+                Motes.light(back, rt.multiply(1.15), up.multiply(1.15), color, 0.6f * fade * breath);
+                for (int i = 0; i < 4; i++) { // пылинки неторопливо поднимаются вокруг
+                    double k = (clock * (0.28 + 0.1 * Fx.hash(id + i)) + Fx.hash(id * 1.3 + i * 7.7)) % 1.0, a = Fx.hash(id + i * 3.1) * 6.28 + clock * 0.6;
+                    Motes.shape(Motes.BALL, p.add(Math.cos(a) * 0.24, 0.05 + k * 0.7, Math.sin(a) * 0.24), 0.013, 0, 0, Fx.white(color, 0.4f),
+                            fade * (float) Math.sin(k * Math.PI) * 0.9f, 1f);
+                }
+            }
+            if (m.on("beam")) {
+                double tall = 0.8;
+                Motes.light(p.add(0, tall * 0.8, 0), rt.multiply(0.16), new Vec3d(0, tall, 0), color, 0.42f * fade * breath);
+                Motes.light(p.add(0, tall * 0.7, 0), rt.multiply(0.05), new Vec3d(0, tall * 0.8, 0), Fx.white(color, 0.6f), 0.5f * fade * breath);
+            }
             if (m.on("names") && d < radius * 0.75) {
                 String name = stack.getName().getString() + (stack.getCount() > 1 ? "  x" + stack.getCount() : "");
-                WorldText.billboard(name, p.add(0, 0.75 + bob, 0), 0.16 * Math.max(1, d / 10), Fx.white(color, 0.6f));
+                WorldText.billboard(name, p.add(0, 0.78, 0), 0.14 * Math.max(1, d / 9), Mesh.alpha(Fx.white(color, 0.72f), Math.max(0.1f, fade)));
             }
         }
     }

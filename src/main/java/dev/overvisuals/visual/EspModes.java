@@ -208,6 +208,25 @@ public final class EspModes {
         }
     }
 
+    // ---------------- Рамка ----------------
+    private static final net.minecraft.util.Identifier FRAME = Motes.tex("frame");
+
+    /**
+     * Светящийся скруглённый квадрат на груди цели из четырёх толстых скобок с разрывами посередине сторон.
+     * Всегда ровно смотрит на камеру и чуть "дышит", при ударе вздрагивает и краснеет.
+     */
+    public static void frame(Vec3d base, double h, double width, float time, float size, int color, int hurt) {
+        Vec3d c = base.add(0, h * 0.55, 0), to = Mesh.camera().subtract(c);
+        double dist = to.length(), k = Math.max(1, width / 0.6), out = Math.min(0.56 * k, dist * 0.6);
+        // впереди тела и рук, но видимый размер от этого не меняется
+        if (dist > 1e-3) c = c.add(to.multiply(out / dist));
+        double half = 0.56 * k * size * (1 - out / Math.max(1e-3, dist)) * (1 + 0.03 * Math.sin(time * 3)) * (1 + hurt * 0.02);
+        Vec3d ax = Mesh.right().multiply(half), ay = Mesh.up().multiply(half);
+        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
+        Mesh.sprite(FRAME, c, ax, ay, Mesh.alpha(tint, 0.85f + 0.15f * (float) Math.sin(time * 3)), 0.5f, 0, 1, 1);
+        Mesh.sprite(FRAME, c.add(to.multiply(0.004 / Math.max(0.1, dist))), ax, ay, Fx.white(tint, 0.18f), 0, 0, 0.5f, 1);
+    }
+
     // ---------------- Квадрат ----------------
     /**
      * Плоский прицел на голове цели: четыре толстых скруглённых уголка складываются в ромб, вокруг - мягкое

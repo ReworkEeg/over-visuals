@@ -121,7 +121,7 @@ public final class Modules {
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0", "Птицы"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0", "Птицы", "Рамка"),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
@@ -159,9 +159,11 @@ public final class Modules {
     public static final Module ITEM_HIGHLIGHT = new Module("items", "Item Highlight", false,
             Setting.slider("radius", "Радиус, блоков", 24, 8, 48, 1),
             Setting.toggle("names", "Названия и количество", true),
-            Setting.toggle("walls", "Видно сквозь блоки", true),
-            Setting.toggle("aura", "Аура вокруг предметов", true),
-            Setting.hue("hue", "Цвет", 190), sat(40));
+            Setting.toggle("walls", "Контур сквозь блоки", true),
+            Setting.toggle("aura", "Мягкое свечение", true),
+            Setting.toggle("beam", "Луч света", true),
+            Setting.toggle("rare", "Цвет по редкости", true),
+            Setting.hue("hue", "Цвет", 190), sat(55));
 
     public static final Module WEATHER = new Module("weather", "Weather", false,
             Setting.toggle("clear", "Убрать дождь, снег и грозу (визуально)", true),
@@ -209,17 +211,31 @@ public final class Modules {
             Setting.slider("interval", "Копия раз в, мс", 250, 50, 1000, 50).when(() -> Modules.TRAILS.i("mode") == 1));
 
     public static final Module PARTICLES = new Module("particles", "Particles", false,
-            Setting.mode("mode", "Режим", "Шарики", "Снежинки", "Текст", "Сакура"),
+            Setting.mode("mode", "Режим", "Шарики", "Снежинки", "Текст", "Сакура", "Фигуры 3D"),
             Setting.text("text", "Текст", "Over Visuals").when(() -> Modules.PARTICLES.i("mode") == 2),
             Setting.slider("count", "Количество", 150, 20, 600, 10),
             Setting.slider("radius", "Радиус", 16, 6, 40, 1),
             Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
-            Setting.slider("speed", "Скорость падения", 1, 0.2, 4, 0.1),
+            Setting.slider("speed", "Скорость", 1, 0.2, 4, 0.1),
             Setting.hue("hue", "Цвет", 200).when(() -> Modules.PARTICLES.i("mode") != 3), sat(40));
 
+    public static final Module TRAIL_PARTICLES = new Module("trailparticles", "Trail Particles", false,
+            Setting.mode("shape", "Форма", dev.overvisuals.visual.Motes.NAMES).byDefault(1),
+            Setting.mode("motion", "Движение", "Парят", "Падают", "Взлетают"),
+            Setting.slider("count", "Количество в секунду", 24, 4, 100, 2),
+            Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
+            Setting.slider("life", "Длительность, сек", 1.6, 0.3, 5, 0.1),
+            Setting.slider("spread", "Разброс, %", 100, 0, 300, 10),
+            Setting.slider("glow", "Свечение, %", 80, 0, 100, 5),
+            Setting.mode("palette", "Окраска", "Один цвет", "Переход цвета", "Радуга"),
+            Setting.hue("hue", "Цвет", 110).when(() -> Modules.TRAIL_PARTICLES.i("palette") < 2),
+            sat(80).when(() -> Modules.TRAIL_PARTICLES.i("palette") < 2),
+            Setting.toggle("first", "Видно от 1 лица", false));
+
     public static final Module HIT_PARTICLES = new Module("hitparticles", "Hit Particles", false,
-            Setting.mode("mode", "Режим", "Шарики", "Урон (HP)"),
-            Setting.slider("count", "Количество шариков", 20, 5, 80, 1).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
+            Setting.mode("mode", "Режим", "Частицы", "Урон (HP)"),
+            Setting.mode("shape", "Форма", dev.overvisuals.visual.Motes.NAMES).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
+            Setting.slider("count", "Количество", 20, 5, 80, 1).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
             Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
             Setting.mode("palette", "Окраска", "Один цвет", "Переход цвета", "Радуга").when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
             Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 1 || Modules.HIT_PARTICLES.i("palette") < 2),
@@ -268,10 +284,11 @@ public final class Modules {
                     "Горизонтальный взмах", "Рывок")).asMisc();
 
     public static final Module JUMP_CIRCLES = new Module("jumpcircles", "Jump Circles", false,
+            Setting.mode("mode", "Вид", "Кольцо", "Надпись", "Вихрь"),
             Setting.hue("hue", "Цвет", 200), sat(80),
             Setting.slider("radius", "Радиус", 1.4, 0.5, 3, 0.1),
-            Setting.slider("width", "Толщина", 0.16, 0.04, 0.5, 0.02),
-            Setting.slider("life", "Длительность, сек", 0.9, 0.3, 2, 0.1)).asMisc();
+            Setting.slider("width", "Толщина", 0.16, 0.04, 0.5, 0.02).when(() -> Modules.JUMP_CIRCLES.i("mode") == 0),
+            Setting.slider("life", "Длительность, сек", 1.2, 0.3, 4, 0.1)).asMisc();
 
     public static final Module PET = new Module("pet", "Pet", false,
             Setting.slider("size", "Размер, %", 100, 25, 1000, 5),
@@ -629,7 +646,7 @@ public final class Modules {
 
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
-            BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
+            BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, TRAIL_PARTICLES, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
             FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, CHAMS, CHUNK_ANIMATOR, GPS, CROSSHAIR, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);

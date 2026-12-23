@@ -205,7 +205,7 @@ public class DeckGui extends Screen {
     private static final java.util.Set<String>
             WORLD = java.util.Set.of("deathpoint", "items", "weather", "blockoverlay", "skybox", "particles", "fullbright", "itemphysics", "shaders", "groundshader",
                     "textureminimalizer", "chunkanimator", "timechanger", "trajectories", "blockbreak", "waypoints", "gps", "fakeplayer"),
-            MOVE = java.util.Set.of("sprint", "togglesneak", "freelook", "jumpcircles", "trails", "car", "liveanim"),
+            MOVE = java.util.Set.of("sprint", "togglesneak", "freelook", "jumpcircles", "trails", "trailparticles", "car", "liveanim"),
             PLAYER = java.util.Set.of("emotes", "viewmodel", "swing", "pet", "cosmetics", "model", "spin", "selfnametag", "chinahat", "custominv", "handshader", "chams");
 
     /** Раздел функции: номер в CATS. */

@@ -36,6 +36,22 @@ public final class Lang {
         p("Анимация меню", "Menu animation");
         p("Разбитое стекло", "Shattered glass");
         p("Разрыв бумаги", "Torn paper");
+        p("Количество в секунду", "Amount per second");
+        p("Контур сквозь блоки", "Outline through blocks");
+        p("Мягкое свечение", "Soft glow");
+        p("Цвет по редкости", "Color by rarity");
+        p("Видно от 1 лица", "Visible in first person");
+        p("Фигуры 3D", "3D shapes");
+        p("Сердечки", "Hearts");
+        p("Месяцы", "Moons");
+        p("Бабочки", "Butterflies");
+        p("Огоньки", "Flames");
+        p("Взлетают", "Rise");
+        p("Падают", "Fall");
+        p("Парят", "Float");
+        p("Надпись", "Lettering");
+        p("Вихрь", "Swirl");
+        p("Рамка", "Frame");
         p("Плавная", "Smooth");
         p("Тёмный", "Dark");
         p("Обычный", "Default");
@@ -283,6 +299,7 @@ public final class Lang {
             Map.entry("aspect", "Stretched resolution"),
             Map.entry("trails", "A trail behind the player: ribbon, symbols, models"),
             Map.entry("particles", "Custom particles around you"),
+            Map.entry("trailparticles", "Stars, hearts, bolts and other particles behind you"),
             Map.entry("hitparticles", "Particles on hit"),
             Map.entry("fakeplayer", "Training dummy"),
             Map.entry("textureminimalizer", "Blocks, items and chests in one color: a minimal world"),
