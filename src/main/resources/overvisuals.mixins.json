@@ -81,6 +81,7 @@
     "AmbientTickMixin",
     "ChunkAnimMixin",
     "AttackMixin",
+    "HitSoundMixin",
     "DeathStatusMixin",
     "LabelCaptureMixin",
     "LoadScreensMixin",

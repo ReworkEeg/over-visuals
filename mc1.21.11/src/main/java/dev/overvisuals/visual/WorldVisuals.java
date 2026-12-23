@@ -313,7 +313,7 @@ public final class WorldVisuals {
             }
             case 12 -> Dove.flock(base, h, r, time, size, color, t.hurtTime); // птицы
             case 13 -> EspModes.frame(base, h, espW, clock * m.f("speed"), size, color, t.hurtTime); // рамка на груди
-            case 14 -> EspModes.crosses(base, h, r, time, size, color, t.hurtTime, m.i("cross"));
+            case 14 -> EspModes.crosses(base, h, r, time, size, color, m.i("cross"));
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;
                 double y = h * wave;

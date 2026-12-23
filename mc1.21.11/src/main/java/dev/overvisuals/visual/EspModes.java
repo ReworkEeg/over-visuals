@@ -254,19 +254,17 @@ public final class EspModes {
     // ---------------- Кресты ----------------
     /**
      * Объёмные светящиеся кресты летают вокруг цели на разной высоте. Каждый повёрнут к камере и покачивается,
-     * поэтому форма всегда читается; при ударе они разлетаются шире и краснеют.
+     * поэтому форма всегда читается. На удар не реагируют.
      * kind: 0 - обычные, 1 - готические (расширенные заострённые концы), 2 - плюсы.
      */
-    static void crosses(Vec3d base, double h, double r, float time, float size, int color, int hurt, int kind) {
+    static void crosses(Vec3d base, double h, double r, float time, float size, int color, int kind) {
         int n = 7;
-        double kick = hurt / 10.0;
-        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4040, Math.min(1, hurt / 3.0)) : color; // красный держится, потом быстро уходит
         for (int i = 0; i < n; i++) {
             double a = time * 0.8 + i * Math.PI * 2 / n;
             double y = h * (0.16 + 0.72 * ((i * 0.618) % 1.0)) + Math.sin(time * 1.9 + i * 1.7) * 0.07;
-            double d = r * (1.08 + 0.28 * kick * kick);
+            double d = r * 1.08;
             Vec3d c = base.add(Math.cos(a) * d, y, Math.sin(a) * d);
-            cross(c, Math.sin(time * 1.6 + i * 2.1) * 0.6, Math.sin(time * 1.3 + i) * 0.12, 0.23 * size * (1 + 0.12 * kick), kind, tint);
+            cross(c, Math.sin(time * 1.6 + i * 2.1) * 0.6, Math.sin(time * 1.3 + i) * 0.12, 0.23 * size, kind, color);
         }
     }
 

@@ -79,6 +79,7 @@
     "AmbientTickMixin",
     "ChunkAnimMixin",
     "AttackMixin",
+    "HitSoundMixin",
     "DeathStatusMixin",
     "LoadScreensMixin",
     "ConnectScreenAccessor",

@@ -68,6 +68,7 @@ public final class Lang {
         p("Готические", "Gothic");
         p("Плюсы", "Pluses");
         p("Кровь", "Blood");
+        p("Вместо обычного звука", "Replace vanilla sound");
         p("Пятна держатся, сек", "Stains last, sec");
         p("Плавная", "Smooth");
         p("Тёмный", "Dark");

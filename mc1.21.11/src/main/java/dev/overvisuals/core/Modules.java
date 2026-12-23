@@ -151,7 +151,8 @@ public final class Modules {
             Setting.mode("kill", "Звук убийства", "Нет", "Перелив", "Гонг", "Как удар, но выше"),
             Setting.slider("volume", "Громкость, %", 80, 0, 100, 5),
             Setting.slider("pitch", "Высота, %", 100, 50, 200, 5),
-            Setting.toggle("random", "Чуть разная высота", true));
+            Setting.toggle("random", "Чуть разная высота", true),
+            Setting.toggle("replace", "Вместо обычного звука", true));
 
     public static final Module DEATH_POINT = new Module("deathpoint", "Death Point", false,
             Setting.toggle("clear", "Убрать, когда дойдёшь", true),

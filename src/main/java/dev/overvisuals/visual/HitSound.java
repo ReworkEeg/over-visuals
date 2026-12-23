@@ -15,7 +15,8 @@ public final class HitSound {
     private static final String[] OWN = {"hit_soft_bell", "hit_soft_hit", "hit_bell", "hit_neverlose", "hit_soft", "hit_bell_2"};
     private static final String[] VANILLA = {"block.note_block.bell", "entity.experience_orb.pickup", "entity.arrow.hit_player"};
     private static final Random RND = new Random();
-    private static long lastHit;
+    private static long lastHit, struckAt;
+    private static Entity struck;
 
     private HitSound() {}
 
@@ -36,7 +37,23 @@ public final class HitSound {
         if (!(target instanceof LivingEntity) || target instanceof ArmorStandEntity) {
             if (me.getWorld().getEntitiesByClass(PlayerEntity.class, target.getBoundingBox().expand(0.6), p -> p != me && p.isAlive()).isEmpty()) return;
         }
+        struck = target;
+        struckAt = System.currentTimeMillis();
         onHit();
+    }
+
+    /**
+     * Обычный звук нашего удара, который заменён своим: взмах и крит у нас, вскрик у цели.
+     * Удары других игроков и урон по нам слышно как раньше.
+     */
+    public static boolean replaces(double x, double y, double z, String sound) {
+        Module m = Modules.HIT_SOUND;
+        if (!m.enabled || !m.on("replace") || struck == null || System.currentTimeMillis() - struckAt > 900) return false;
+        PlayerEntity me = net.minecraft.client.MinecraftClient.getInstance().player;
+        if (me == null) return false;
+        double mine = me.squaredDistanceTo(x, y, z), his = struck.squaredDistanceTo(x, y, z);
+        if (sound.startsWith("entity.player.attack.")) return mine < 9 && mine <= his;
+        return sound.startsWith("entity.") && sound.endsWith(".hurt") && his < 9 && his < mine;
     }
 
     private static void onHit() {
