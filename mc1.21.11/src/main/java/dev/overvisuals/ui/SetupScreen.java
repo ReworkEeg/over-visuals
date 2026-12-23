@@ -307,6 +307,7 @@ public class SetupScreen extends Screen {
         if (set > 0) dev.overvisuals.core.Presets.apply(set - 1);
         Config.save();
         MinecraftClient mc = MinecraftClient.getInstance();
+        MainMenu.greet(); // сначала «Добро пожаловать» и ник, потом меню
         mc.setScreen(mc.world == null ? new MainMenu() : null); // запущено из игры - возвращаемся в игру
     }
 

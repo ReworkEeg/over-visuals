@@ -16,14 +16,12 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.Uuids;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
- * Главное меню: живой фон - шейдер звёздного неба, экран блокировки с часами ("нажмите любую клавишу"),
+ * Главное меню: живой фон - шейдер звёздного неба, экран приветствия с ником игрока ("нажмите любую клавишу"),
  * затем кнопки и экран аккаунтов.
  */
 public class MainMenu extends Screen {
@@ -143,11 +141,11 @@ public class MainMenu extends Screen {
         Draw.gradient(ctx, -20, -20, pw + 40, ph + 40, 0, bgStyle() == 6 ? 0x14000000 : 0x7A0E0E10, bgStyle() == 6 ? 0x50000000 : 0xC80E0E10);
         ctx.getMatrices().popMatrix();
 
-        // экран блокировки
+        // экран приветствия
         float lockA = 1 - Math.min(1f, unlockK * 3f);
         if (lockA > 0.01f) {
             Draw.fade = lockA;
-            clock(ctx, ph / 2f - 120 * s);
+            welcome(ctx, t, ph / 2f - 90 * s);
             float pulse = 0.75f + 0.25f * (float) Math.sin(t * 3);
             Fonts.Atlas f = font(14);
             String hint = "Нажмите любую клавишу";
@@ -170,23 +168,28 @@ public class MainMenu extends Screen {
         Draw.end(ctx);
     }
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru"));
-
-    private void clock(DrawContext ctx, float y) {
-        LocalDateTime now = LocalDateTime.now();
-        String time = String.format("%02d:%02d", now.getHour(), now.getMinute());
+    /** Приветствие при входе: «Добро пожаловать», под ним голова и ник игрока. Строки появляются по очереди. */
+    private void welcome(DrawContext ctx, float t, float y) {
+        float base = Draw.fade, a = ease((t - 0.15f) / 0.9f), b = ease((t - 0.55f) / 0.9f);
+        String hi = "Добро пожаловать", name = MinecraftClient.getInstance().getSession().getUsername();
         Fonts.Atlas big = Fonts.get(64);
-        float k = 74 * s / big.lineHeight;
+        float k = Math.min(50 * s / big.lineHeight, pw * 0.86f / big.width(hi));
+        Draw.fade = base * a;
         ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(pw / 2, y);
+        ctx.getMatrices().translate(pw / 2, y + (1 - a) * 12 * s);
         ctx.getMatrices().scale(k, k);
-        Draw.text(ctx, big, time, -big.width(time) / 2f, 0, WHITE);
+        Draw.text(ctx, big, hi, -big.width(hi) / 2f, 0, WHITE);
         ctx.getMatrices().popMatrix();
-        String date = now.format(DATE);
-        date = Character.toUpperCase(date.charAt(0)) + date.substring(1);
-        Fonts.Atlas f = font(12);
-        Draw.text(ctx, f, date, pw / 2 - f.width(date) / 2f, y + 74 * s + 6 * s, Draw.alpha(WHITE, 0.75f));
+        Draw.fade = base * b;
+        Fonts.Atlas f = font(20);
+        float head = 9 * s, gap = 8 * s, w = head * 2 + gap + f.width(name), x = pw / 2 - w / 2, cy = y + 74 * s + (1 - b) * 10 * s;
+        Draw.face(ctx, skinOf(name), x + head, cy, head);
+        Draw.text(ctx, f, name, x + head * 2 + gap, cy - f.lineHeight / 2f, Draw.alpha(WHITE, 0.85f));
+        Draw.fade = base;
     }
+
+    /** Снова показать приветствие (после первой настройки). */
+    static void greet() { unlockedOnce = false; }
 
     private void glass(DrawContext ctx, float x, float y, float w, float h, float r, float hover) {
         Draw.round(ctx, x, y, w, h, r, Draw.lerpColor(panel(), 0xF027272C, hover));

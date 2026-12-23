@@ -182,7 +182,8 @@ public final class WorldVisuals {
         overlay(mc, dt);
         ambient(dt);
         hits(dt);
-        if (Modules.TRAILS.enabled) trails(mc, delta);
+        // от первого лица свой след не виден, он только мешает смотреть
+        if (Modules.TRAILS.enabled && !mc.options.getPerspective().isFirstPerson()) trails(mc, delta);
         Extras.render(mc, delta);
         Utilities.render(mc, delta);
         WorldPlus.render(mc, delta);

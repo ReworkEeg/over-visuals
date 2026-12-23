@@ -62,6 +62,8 @@ public final class Lang {
         p("Ресурсы игры", "Game resources");
         p("Начать сначала: первая настройка", "Start over: first setup");
         p("Начать сначала", "Start over");
+        p("Добро пожаловать", "Welcome");
+        p("Нажмите любую клавишу", "Press any key");
         p("Свои экраны загрузки", "Custom loading screens");
         p("Качество отражений", "Reflection quality");
         p("Подключение", "Connecting");
