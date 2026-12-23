@@ -290,6 +290,22 @@ public final class Modules {
             Setting.slider("width", "Толщина", 0.16, 0.04, 0.5, 0.02).when(() -> Modules.JUMP_CIRCLES.i("mode") == 0),
             Setting.slider("life", "Длительность, сек", 1.2, 0.3, 4, 0.1)).asMisc();
 
+    public static final Module SHOCKWAVES = new Module("shockwaves", "Shockwaves", false,
+            Setting.toggle("hit", "При ударе", true),
+            Setting.toggle("crit", "При крите (сильнее)", true),
+            Setting.toggle("kill", "При убийстве", true),
+            Setting.toggle("land", "При приземлении", true),
+            Setting.slider("height", "Высота падения, блоков", 2.5, 1, 20, 0.5).when(() -> Modules.SHOCKWAVES.on("land")),
+            Setting.slider("count", "Количество волн", 2, 1, 5, 1),
+            Setting.slider("radius", "Радиус", 7, 2, 14, 0.5),
+            Setting.slider("speed", "Скорость", 1, 0.3, 3, 0.1),
+            Setting.hue("hue", "Цвет", 200), sat(80),
+            Setting.slider("fill", "Заливка, %", 35, 0, 90, 5),
+            Setting.slider("line", "Толщина линии", 2.5, 0, 6, 0.5),
+            Setting.toggle("blocks", "Поднимать блоки", false),
+            Setting.slider("lift", "Сила подъёма", 0.6, 0.1, 1.5, 0.05).when(() -> Modules.SHOCKWAVES.on("blocks")),
+            Setting.toggle("dust", "Крошки от блоков", false));
+
     public static final Module PET = new Module("pet", "Pet", false,
             Setting.slider("size", "Размер, %", 100, 25, 1000, 5),
             Setting.slider("distance", "Дистанция, блоков", 1.8, 1, 5, 0.2),
@@ -647,7 +663,7 @@ public final class Modules {
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, TRAIL_PARTICLES, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
-            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
+            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, SHOCKWAVES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, CHAMS, CHUNK_ANIMATOR, GPS, CROSSHAIR, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

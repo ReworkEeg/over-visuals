@@ -35,6 +35,7 @@ public final class Combat {
         if (Modules.HIT_PARTICLES.enabled && Modules.HIT_PARTICLES.i("mode") == 0) {
             WorldVisuals.burst(living);
         }
+        Shockwaves.onAttack(living);
     }
 
     /** Сервер прислал смерть того, кого мы били. */
@@ -58,6 +59,7 @@ public final class Combat {
             if (hit.died || living.isDead() || living.getHealth() <= 0) {
                 dev.overvisuals.ui.HudElements.hit(true);
                 HitSound.onKill();
+                Shockwaves.onKill(living);
                 boolean allowed = living instanceof PlayerEntity || Modules.KILL_EFFECT.on("mobs");
                 if (Modules.KILL_EFFECT.enabled && allowed) KillEffects.start(mc, living);
                 if (living instanceof PlayerEntity || Modules.KILL_EFFECT.on("mobs")) Emotes.onKill(mc);

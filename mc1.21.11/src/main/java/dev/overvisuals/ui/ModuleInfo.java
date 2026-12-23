@@ -70,6 +70,7 @@ public final class ModuleInfo {
             Map.entry("trails", "След за игроком: лента, вода, светящиеся копии"),
             Map.entry("particles", "Свои частицы вокруг"),
             Map.entry("trailparticles", "Звёзды, сердечки, молнии и другие частицы за игроком"),
+            Map.entry("shockwaves", "Ударные волны в виде Block Overlay расходятся по блокам от удара или прыжка"),
             Map.entry("hitparticles", "Частицы при ударе"),
             Map.entry("fakeplayer", "Манекен для тренировки"),
             Map.entry("textureminimalizer", "Блоки, предметы и сундуки одного цвета: минималистичный мир"),

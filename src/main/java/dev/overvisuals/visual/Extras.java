@@ -28,6 +28,7 @@ public final class Extras {
             mc.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
             addedVision = false;
         }
+        Shockwaves.tick(mc);
         boolean onGround = mc.player.isOnGround();
         if (Modules.JUMP_CIRCLES.enabled && wasOnGround && !onGround && mc.player.getVelocity().y > 0) {
             CIRCLES.add(new Circle(new Vec3d(mc.player.getX(), mc.player.getY() + 0.03, mc.player.getZ()),
@@ -38,6 +39,7 @@ public final class Extras {
 
     public static void reset() {
         CIRCLES.clear();
+        Shockwaves.reset();
         addedVision = false;
     }
 

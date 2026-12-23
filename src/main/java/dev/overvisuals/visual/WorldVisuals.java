@@ -209,6 +209,13 @@ public final class WorldVisuals {
         if (context.matrixStack() == null || context.consumers() == null) return;
         dev.overvisuals.model.BBRender.flush(context.matrixStack(), context.consumers());
         try {
+            Shockwaves.blocks(dev.overvisuals.cos.Cos.copy(context.matrixStack()), context.consumers());
+            Shockwaves.overlay();
+        } catch (Throwable t) {
+            Shockwaves.reset();
+            dev.overvisuals.cos.Cos.warn(t);
+        }
+        try {
             Pet.draw(MinecraftClient.getInstance(), dev.overvisuals.cos.Cos.copy(context.matrixStack()), context.consumers(),
                     context.tickCounter().getTickDelta(false));
         } catch (Throwable t) {

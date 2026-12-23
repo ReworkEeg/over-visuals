@@ -37,6 +37,15 @@ public final class Lang {
         p("Разбитое стекло", "Shattered glass");
         p("Разрыв бумаги", "Torn paper");
         p("Количество в секунду", "Amount per second");
+        p("При крите (сильнее)", "On crit (stronger)");
+        p("При ударе", "On hit");
+        p("При убийстве", "On kill");
+        p("При приземлении", "On landing");
+        p("Высота падения, блоков", "Fall height, blocks");
+        p("Поднимать блоки", "Lift blocks");
+        p("Количество волн", "Wave count");
+        p("Сила подъёма", "Lift strength");
+        p("Крошки от блоков", "Block crumbs");
         p("Контур сквозь блоки", "Outline through blocks");
         p("Мягкое свечение", "Soft glow");
         p("Цвет по редкости", "Color by rarity");
@@ -300,6 +309,7 @@ public final class Lang {
             Map.entry("trails", "A trail behind the player: ribbon, symbols, models"),
             Map.entry("particles", "Custom particles around you"),
             Map.entry("trailparticles", "Stars, hearts, bolts and other particles behind you"),
+            Map.entry("shockwaves", "Shockwaves drawn as a block overlay spread from hits and landings"),
             Map.entry("hitparticles", "Particles on hit"),
             Map.entry("fakeplayer", "Training dummy"),
             Map.entry("textureminimalizer", "Blocks, items and chests in one color: a minimal world"),
