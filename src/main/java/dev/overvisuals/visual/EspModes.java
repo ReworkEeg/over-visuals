@@ -209,11 +209,30 @@ public final class EspModes {
     }
 
     // ---------------- Рамка ----------------
+    /** Скорость вращения рамки и квадрата, радиан в секунду (оборот примерно за 4 секунды). */
+    private static final double SPIN = 1.5;
+
+    /**
+     * Можно ли рисовать метку поверх цели: цель видна хотя бы частично. За стеной метка прячется как обычно,
+     * а в виде от третьего лица не ложится на спину самого игрока.
+     */
+    private static boolean inView(Vec3d base, double h, Vec3d mark) {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null) return false;
+        Vec3d cam = Mesh.camera();
+        if (!mc.options.getPerspective().isFirstPerson() && mc.player.getBoundingBox().expand(0.15).raycast(cam, mark).isPresent()) return false;
+        for (double k : new double[]{0.55, 0.92, 0.12}) {
+            if (mc.world.raycast(new net.minecraft.world.RaycastContext(cam, base.add(0, h * k, 0), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player)).getType() == net.minecraft.util.hit.HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
     private static final net.minecraft.util.Identifier FRAME = Motes.tex("frame");
 
     /**
      * Светящийся скруглённый квадрат на груди цели из четырёх толстых скобок с разрывами посередине сторон.
-     * Всегда ровно смотрит на камеру и чуть "дышит", при ударе вздрагивает и краснеет.
+     * Всегда смотрит на камеру, крутится и чуть "дышит", видна поверх цели; при ударе вздрагивает и краснеет.
      */
     public static void frame(Vec3d base, double h, double width, float time, float size, int color, int hurt) {
         Vec3d c = base.add(0, h * 0.55, 0), to = Mesh.camera().subtract(c);
@@ -221,10 +240,15 @@ public final class EspModes {
         // впереди тела и рук, но видимый размер от этого не меняется
         if (dist > 1e-3) c = c.add(to.multiply(out / dist));
         double half = 0.56 * k * size * (1 - out / Math.max(1e-3, dist)) * (1 + 0.03 * Math.sin(time * 3)) * (1 + hurt * 0.02);
-        Vec3d ax = Mesh.right().multiply(half), ay = Mesh.up().multiply(half);
+        double ang = time * SPIN;
+        Vec3d rt = Mesh.right(), up = Mesh.up();
+        Vec3d ax = rt.multiply(Math.cos(ang)).add(up.multiply(Math.sin(ang))).multiply(half);
+        Vec3d ay = up.multiply(Math.cos(ang)).subtract(rt.multiply(Math.sin(ang))).multiply(half);
+        Mesh.onTop = inView(base, h, c);
         int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
         Mesh.sprite(FRAME, c, ax, ay, Mesh.alpha(tint, 0.85f + 0.15f * (float) Math.sin(time * 3)), 0.5f, 0, 1, 1);
         Mesh.sprite(FRAME, c.add(to.multiply(0.004 / Math.max(0.1, dist))), ax, ay, Fx.white(tint, 0.18f), 0, 0, 0.5f, 1);
+        Mesh.onTop = false;
     }
 
     // ---------------- Квадрат ----------------
@@ -240,12 +264,14 @@ public final class EspModes {
         double scale = Math.max(1, width / 0.6) * size * (1 + hurt * 0.015);
         // картинка-маркер (4 светящиеся стрелки), медленно вращается и чуть "дышит"; при ударе - красная
         double half = 0.5 * scale * (1 + 0.05 * Math.sin(time * 3.2));
-        double ang = time * 0.9;
+        double ang = time * SPIN;
         Vec3d cr = Mesh.right(), cu = Mesh.up();
         Vec3d ax = cr.multiply(Math.cos(ang)).add(cu.multiply(Math.sin(ang))).multiply(half);
         Vec3d ay = cu.multiply(Math.cos(ang)).subtract(cr.multiply(Math.sin(ang))).multiply(half);
         int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
+        Mesh.onTop = inView(base, h, c);
         Mesh.sprite(SQUARE, c, ax, ay, Fx.white(tint, 0.8f));
+        Mesh.onTop = false;
     }
 
     private static int dim(int c, float k) {

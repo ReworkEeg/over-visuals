@@ -36,7 +36,7 @@ public final class Mesh {
         if (built != null) softLayer.draw(built);
     }
     private record Sprite(net.minecraft.util.Identifier tex, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color,
-                          float u0, float v0, float u1, float v1) {}
+                          float u0, float v0, float u1, float v1, boolean top) {}
     private static final List<Sprite> SPRITES = new ArrayList<>();
 
     /**
@@ -50,7 +50,26 @@ public final class Mesh {
     /** Кусок картинки u0..u1, v0..v1 (лист с фигурками). */
     public static void sprite(net.minecraft.util.Identifier tex, Vec3d c, Vec3d ax, Vec3d ay, int color, float u0, float v0, float u1, float v1) {
         if (dropGlow || capture != null) return;
-        SPRITES.add(new Sprite(tex, c.subtract(ax).add(ay), c.add(ax).add(ay), c.add(ax).subtract(ay), c.subtract(ax).subtract(ay), color, u0, v0, u1, v1));
+        SPRITES.add(new Sprite(tex, c.subtract(ax).add(ay), c.add(ax).add(ay), c.add(ax).subtract(ay), c.subtract(ax).subtract(ay), color, u0, v0, u1, v1, onTop));
+    }
+
+    /** Пока true, картинки рисуются поверх моделей (без проверки глубины). */
+    static boolean onTop;
+
+    /** Как слой глаз, но без проверки глубины: картинка видна поверх модели, брони и рук. */
+    private static final java.util.Map<net.minecraft.util.Identifier, RenderLayer> TOP_LAYERS = new java.util.HashMap<>();
+
+    private static RenderLayer topLayer(net.minecraft.util.Identifier tex) {
+        return TOP_LAYERS.computeIfAbsent(tex, t -> {
+            RenderLayer eyes = RenderLayer.getEyes(t);
+            return new RenderLayer("overvisuals_top", eyes.getVertexFormat(), eyes.getDrawMode(), 1536, false, true, () -> {
+                eyes.startDrawing();
+                com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+            }, () -> {
+                com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+                eyes.endDrawing();
+            }) { };
+        });
     }
     private static Vec3d camera = new Vec3d(0, 0, 0);
     private static Vec3d right = new Vec3d(1, 0, 0), up = new Vec3d(0, 1, 0);
@@ -547,7 +566,7 @@ public final class Mesh {
             GLOW.clear();
         }
         for (Sprite sp : SPRITES) {
-            VertexConsumer vc = consumers.getBuffer(RenderLayer.getEyes(sp.tex));
+            VertexConsumer vc = consumers.getBuffer(sp.top ? topLayer(sp.tex) : RenderLayer.getEyes(sp.tex));
             float[][] uv = {{sp.u0, sp.v0}, {sp.u1, sp.v0}, {sp.u1, sp.v1}, {sp.u0, sp.v1}};
             Vec3d[] pts = {sp.a, sp.b, sp.c, sp.d};
             for (int side = 0; side < 2; side++) // обе стороны
