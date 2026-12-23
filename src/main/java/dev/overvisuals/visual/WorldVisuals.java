@@ -283,7 +283,7 @@ public final class WorldVisuals {
             case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
             case 11 -> { // Кристаллы 2.0: светятся сами и освещают цель, ауры на теле нет
                 Mesh.soft = true;
-                EspModes.crystals2(base, h, r, time, size, color, t.hurtTime, ModelCapture.capture(t, delta), t.isOnGround());
+                EspModes.crystals2(base, h, r, time, size, color, ModelCapture.capture(t, delta), t.isOnGround());
                 Mesh.soft = false;
             }
             case 12 -> Dove.flock(base, h, r, time, size, color, t.hurtTime); // птицы

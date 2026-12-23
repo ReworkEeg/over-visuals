@@ -41,25 +41,24 @@ public final class EspModes {
 
     // ---------------- Кристаллы 2.0 ----------------
     /**
-     * Белые гранёные кристаллы вокруг цели: у плеч по паре крупных, как крылья, у тела кольцо мелких.
+     * Цельные одноцветные кристаллы вокруг цели: у плеч по паре крупных, как крылья, у тела кольцо мелких.
      * Все лежат почти горизонтально, остриём наружу, кружат ровно и вместе; каждый светится выбранным цветом и освещает цель и землю рядом с собой.
      */
-    public static void crystals2(Vec3d base, double h, double r, float time, float size, int color, int hurt, List<ModelCapture.Part> body, boolean ground) {
+    public static void crystals2(Vec3d base, double h, double r, float time, float size, int color, List<ModelCapture.Part> body, boolean ground) {
         LAMPS.clear();
-        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 14.0) : color;
-        double kick = Math.pow(hurt / 10.0, 2), turn = time * 0.55;
+        double turn = time * 0.55;
         for (int i = 0; i < 4; i++) { // четыре «крыла»: верхний кристалл больше, нижний меньше и ближе
             double a = turn + i * Math.PI / 2, bob = Math.sin(time * 1.5 + i * 1.57) * 0.05;
             Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
-            crystal2(base.add(out.multiply(r * (1.2 + kick * 0.5) + 0.08)).add(0, h * 0.86 + bob, 0), out, 1.3, 0.25 * size, 0.105 * size, time * 0.9 + i, tint);
-            crystal2(base.add(out.multiply(r * (1.02 + kick * 0.4) + 0.05)).add(0, h * 0.64 + bob * 0.6, 0), out, 1.34, 0.17 * size, 0.078 * size, -time * 0.9 + i, tint);
+            crystal2(base.add(out.multiply(r * 1.2 + 0.08)).add(0, h * 0.86 + bob, 0), out, 1.3, 0.25 * size, 0.105 * size, time * 0.9 + i, color);
+            crystal2(base.add(out.multiply(r * 1.02 + 0.05)).add(0, h * 0.64 + bob * 0.6, 0), out, 1.34, 0.17 * size, 0.078 * size, -time * 0.9 + i, color);
         }
         for (int i = 0; i < 8; i++) { // кольцо у тела: два ряда со сдвигом
             double a = -turn * 1.25 + i * Math.PI / 4, y = h * (i % 2 == 0 ? 0.5 : 0.27) + Math.sin(time * 1.8 + i * 0.785) * 0.045;
             Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
-            crystal2(base.add(out.multiply(r * (0.86 + kick * 0.5) + 0.04)).add(0, y, 0), out, 1.38, 0.105 * size, 0.062 * size, time * 1.2 + i * 0.7, tint);
+            crystal2(base.add(out.multiply(r * 0.86 + 0.04)).add(0, y, 0), out, 1.38, 0.105 * size, 0.062 * size, time * 1.2 + i * 0.7, color);
         }
-        shine(base, body, tint, ground);
+        shine(base, body, color, ground);
     }
 
     /** Источник света: точка и сила. */
@@ -111,7 +110,7 @@ public final class EspModes {
         return Mesh.alpha(color, (float) Math.min(0.55, sum));
     }
 
-    /** Гранёный кристалл с двумя остриями (силуэт - ромб), чуть отклонённый наружу. Белый, грани отличаются оттенком. */
+    /** Гранёный кристалл с двумя остриями (силуэт - ромб), чуть отклонённый наружу. Весь одного ровного цвета, без граней и оттенков. */
     private static void crystal2(Vec3d c, Vec3d out, double lean, double len, double wid, double spin, int color) {
         Vec3d up = new Vec3d(0, Math.cos(lean), 0).add(out.multiply(Math.sin(lean)));
         Vec3d side = new Vec3d(-out.z, 0, out.x), front = up.crossProduct(side).normalize();
@@ -121,8 +120,8 @@ public final class EspModes {
             double a = spin + i * Math.PI / 2;
             m[i] = c.add(side.multiply(Math.cos(a) * wid)).add(front.multiply(Math.sin(a) * wid));
         }
-        int white = Fx.white(color, 0.94f), shade = Fx.white(color, 0.38f), edge = Fx.white(color, 0.8f);
-        Vec3d view = Mesh.camera().subtract(c).normalize(), light = new Vec3d(0.45, 0.75, 0.48);
+        int fill = Fx.white(color, 0.72f) | 0xFF000000, edge = Fx.white(color, 0.8f);
+        Vec3d view = Mesh.camera().subtract(c).normalize();
         // свет стоит за кристаллом, поэтому не засвечивает грани: широкое сияние, ядро и блеск вдоль оси
         Vec3d g = c.subtract(view.multiply(len * 1.05));
         float breath = 0.88f + 0.12f * (float) Math.sin(spin * 2.1);
@@ -137,13 +136,9 @@ public final class EspModes {
                 Vec3d tip = half == 0 ? top : bot, n = a.subtract(tip).crossProduct(b.subtract(tip)).normalize();
                 if (n.dotProduct(a.add(b).multiply(0.5).subtract(c)) < 0) n = n.multiply(-1);
                 if (n.dotProduct(view) <= 0) continue;
-                int f = Shapes.blend(shade, white, Math.max(0, Math.min(1, 0.12 + 0.5 * Math.max(0, n.dotProduct(light)) + ((i + half) % 2) * 0.42))) | 0xFF000000;
-                Mesh.solid(tip, a, b, tip, f, f, f, f);
-                Mesh.solid(tip, b, a, tip, f, f, f, f);
+                Mesh.solid(tip, a, b, tip, fill, fill, fill, fill);
+                Mesh.solid(tip, b, a, tip, fill, fill, fill, fill);
                 Mesh.depth(tip, a, b, tip);
-                // тонкие светлые рёбра держат форму
-                Mesh.softLine(tip, a, wid * 0.1, wid * 0.16, Mesh.alpha(white, 0.9f), Mesh.alpha(white, 0.9f));
-                Mesh.softLine(tip, b, wid * 0.1, wid * 0.16, Mesh.alpha(white, 0.9f), Mesh.alpha(white, 0.9f));
             }
         }
     }
