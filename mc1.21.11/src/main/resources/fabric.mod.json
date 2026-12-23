@@ -7,6 +7,7 @@
   "icon": "assets/overvisuals/icon.png",
   "environment": "*",
   "entrypoints": { "main": ["dev.overvisuals.net.OvNetwork"], "client": ["dev.overvisuals.OverVisuals"] },
+  "accessWidener": "overvisuals.accesswidener",
   "mixins": ["overvisuals.mixins.json"],
   "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
 }

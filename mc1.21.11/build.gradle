@@ -31,6 +31,8 @@ java {
 
 // Память игры из лаунчера: gradle runClient -PovRam=4096
 loom {
+    // свой доступ к закрытым местам игры: не зависим от версии Fabric API
+    accessWidenerPath = file('src/main/resources/overvisuals.accesswidener')
     runs {
         client {
             if (project.hasProperty('ovRam')) vmArg "-Xmx${project.ovRam}M"
