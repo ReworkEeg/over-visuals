@@ -296,7 +296,7 @@ public final class WorldVisuals {
         }
     }
 
-    /** Один цельный кристалл: насыщенные грани, за ним мягкий ореол и светлая полоса вдоль оси. */
+    /** Цельный кристалл одного ровного цвета, без граней и оттенков; за ним мягкий ореол и светлая полоса вдоль оси. */
     static void crystal(Vec3d c, double spin, double len, double wid, int color) {
         Vec3d[] mid = new Vec3d[4];
         for (int i = 0; i < 4; i++) {
@@ -306,7 +306,7 @@ public final class WorldVisuals {
         Vec3d top = c.add(0, len, 0), bottom = c.add(0, -len, 0);
         Vec3d g = c.subtract(Mesh.camera().subtract(c).normalize().multiply(wid * 1.6));
         float breath = 0.88f + 0.12f * (float) Math.sin(spin * 1.6);
-        int pale = Fx.white(color, 0.45f);
+        int pale = Fx.white(color, 0.45f), fill = Fx.white(color, 0.35f) | 0xFF000000;
         Mesh.soft = true;
         Mesh.halo(g, len * 2.7, color, 0.5f * breath);
         Mesh.softLine(g.add(0, -len * 1.45, 0), g, 0, wid * 4.6, Mesh.alpha(pale, 0), Mesh.alpha(pale, 0.5f * breath));
@@ -314,11 +314,9 @@ public final class WorldVisuals {
         Mesh.soft = false;
         for (int i = 0; i < 4; i++) {
             Vec3d a = mid[i], b = mid[(i + 1) % 4];
-            // к остриям грани светлее, соседние отличаются тоном; невидимый слой глубины прячет ореол за кристаллом
-            float tone = i % 2 == 0 ? 1f : 0.78f;
-            int upper = shade(Fx.white(color, 0.12f), tone), lower = shade(color, tone * 0.82f), tip = shade(Fx.white(color, 0.55f), 0.9f + tone * 0.1f);
-            Mesh.solid(top, a, b, top, tip, upper, upper, tip);
-            Mesh.solid(bottom, b, a, bottom, tip, lower, lower, tip);
+            // невидимый слой глубины прячет ореол за кристаллом
+            Mesh.solid(top, a, b, top, fill);
+            Mesh.solid(bottom, b, a, bottom, fill);
             Mesh.depth(top, a, b, top);
             Mesh.depth(bottom, b, a, bottom);
         }
@@ -329,11 +327,6 @@ public final class WorldVisuals {
         int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
         return 0xFF000000 | ((int) (r + (255 - r) * k) << 16) | ((int) (g + (255 - g) * k) << 8)
                 | (int) (b + (255 - b) * k);
-    }
-
-    private static int shade(int c, float k) {
-        return 0xFF000000 | ((int) (((c >> 16) & 255) * k) << 16) | ((int) (((c >> 8) & 255) * k) << 8)
-                | (int) ((c & 255) * k);
     }
 
     /** Сканер: светящаяся полоса по граням модели (предметы в руках не учитываются). */
