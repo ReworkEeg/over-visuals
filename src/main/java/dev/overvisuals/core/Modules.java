@@ -121,7 +121,8 @@ public final class Modules {
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
-            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0", "Птицы", "Рамка"),
+            Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0", "Птицы", "Рамка", "Кресты"),
+            Setting.mode("cross", "Форма крестов", "Обычные", "Готические", "Плюсы").when(() -> Modules.TARGET_ESP.i("mode") == 14),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),
             Setting.slider("size", "Размер", 1, 0.5, 2, 0.1),
@@ -233,13 +234,14 @@ public final class Modules {
             Setting.toggle("first", "Видно от 1 лица", false));
 
     public static final Module HIT_PARTICLES = new Module("hitparticles", "Hit Particles", false,
-            Setting.mode("mode", "Режим", "Частицы", "Урон (HP)"),
+            Setting.mode("mode", "Режим", "Частицы", "Урон (HP)", "Кровь"),
             Setting.mode("shape", "Форма", dev.overvisuals.visual.Motes.NAMES).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
-            Setting.slider("count", "Количество", 20, 5, 80, 1).when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
+            Setting.slider("count", "Количество", 20, 5, 80, 1).when(() -> Modules.HIT_PARTICLES.i("mode") != 1),
+            Setting.slider("stain", "Пятна держатся, сек", 10, 2, 40, 1).when(() -> Modules.HIT_PARTICLES.i("mode") == 2),
             Setting.slider("size", "Размер", 1, 0.3, 3, 0.1),
             Setting.mode("palette", "Окраска", "Один цвет", "Переход цвета", "Радуга").when(() -> Modules.HIT_PARTICLES.i("mode") == 0),
-            Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 1 || Modules.HIT_PARTICLES.i("palette") < 2),
-            sat(80).when(() -> Modules.HIT_PARTICLES.i("palette") < 2));
+            Setting.hue("hue", "Цвет", 45).when(() -> Modules.HIT_PARTICLES.i("mode") == 1 || Modules.HIT_PARTICLES.i("mode") == 0 && Modules.HIT_PARTICLES.i("palette") < 2),
+            sat(80).when(() -> Modules.HIT_PARTICLES.i("mode") == 1 || Modules.HIT_PARTICLES.i("mode") == 0 && Modules.HIT_PARTICLES.i("palette") < 2));
 
     public static final Module FAKE_PLAYER = new Module("fakeplayer", "FakePlayer", false,
             Setting.toggle("armor", "Копировать вашу броню", true),

@@ -35,6 +35,7 @@ public final class Combat {
         if (Modules.HIT_PARTICLES.enabled && Modules.HIT_PARTICLES.i("mode") == 0) {
             WorldVisuals.burst(living);
         }
+        if (Modules.HIT_PARTICLES.enabled && Modules.HIT_PARTICLES.i("mode") == 2) Blood.burst(living);
         Shockwaves.onAttack(living);
     }
 

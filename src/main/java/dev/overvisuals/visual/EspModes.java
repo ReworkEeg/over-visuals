@@ -251,6 +251,88 @@ public final class EspModes {
         Mesh.onTop = false;
     }
 
+    // ---------------- Кресты ----------------
+    /**
+     * Объёмные светящиеся кресты летают вокруг цели на разной высоте. Каждый повёрнут к камере и покачивается,
+     * поэтому форма всегда читается; при ударе они разлетаются шире и краснеют.
+     * kind: 0 - обычные, 1 - готические (расширенные заострённые концы), 2 - плюсы.
+     */
+    static void crosses(Vec3d base, double h, double r, float time, float size, int color, int hurt, int kind) {
+        int n = 7;
+        double kick = hurt / 10.0;
+        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4040, Math.min(1, hurt / 3.0)) : color; // красный держится, потом быстро уходит
+        for (int i = 0; i < n; i++) {
+            double a = time * 0.8 + i * Math.PI * 2 / n;
+            double y = h * (0.16 + 0.72 * ((i * 0.618) % 1.0)) + Math.sin(time * 1.9 + i * 1.7) * 0.07;
+            double d = r * (1.08 + 0.28 * kick * kick);
+            Vec3d c = base.add(Math.cos(a) * d, y, Math.sin(a) * d);
+            cross(c, Math.sin(time * 1.6 + i * 2.1) * 0.6, Math.sin(time * 1.3 + i) * 0.12, 0.23 * size * (1 + 0.12 * kick), kind, tint);
+        }
+    }
+
+    /** Крест одного ровного цвета: s - половина высоты, turn - поворот от камеры, lean - наклон. */
+    private static void cross(Vec3d c, double turn, double lean, double s, int kind, int color) {
+        Vec3d to = Mesh.camera().subtract(c);
+        double yaw = Math.atan2(to.z, to.x) + turn;
+        Vec3d z = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw)), side = new Vec3d(-z.z, 0, z.x), top = new Vec3d(0, 1, 0);
+        Vec3d x = side.multiply(Math.cos(lean)).add(top.multiply(Math.sin(lean))), y = top.multiply(Math.cos(lean)).subtract(side.multiply(Math.sin(lean)));
+        double w = s * (kind == 2 ? 0.27 : kind == 1 ? 0.12 : 0.15); // половина толщины бруска
+        z = z.multiply(kind == 2 ? w * 0.7 : s * 0.12);
+        double arm = kind == 2 ? s * 0.8 : s * 0.62, up = kind == 2 ? arm : s * 0.68, down = kind == 2 ? arm : s * 1.32;
+        Vec3d mid = kind == 2 ? c : c.add(y.multiply(s * 0.32));
+        Vec3d back = c.subtract(to.multiply(s * 0.5 / Math.max(0.1, to.length())));
+        float breath = 0.9f + 0.1f * (float) Math.sin(turn * 4);
+        int pale = Fx.white(color, 0.45f), fill = Fx.white(color, 0.35f) | 0xFF000000;
+        Mesh.soft = true;
+        Mesh.halo(back, s * 2.5, color, 0.5f * breath);
+        bar(back.add(y.multiply(mid.subtract(c).dotProduct(y))), x, arm * 1.3, w * 6, Mesh.alpha(pale, 0.38f * breath));
+        bar(back, y, s * 1.3, w * 6, Mesh.alpha(pale, 0.42f * breath));
+        Mesh.soft = false;
+        block(mid.add(x.multiply(-w)).add(y.multiply(-w)), mid.add(x.multiply(w)).add(y.multiply(-w)), mid.add(x.multiply(w)).add(y.multiply(w)),
+                mid.add(x.multiply(-w)).add(y.multiply(w)), z, fill);
+        ray(mid, y, x, z, w, up, kind, fill);
+        ray(mid, y.multiply(-1), x, z, w, down, kind, fill);
+        ray(mid, x, y, z, w, arm, kind, fill);
+        ray(mid, x.multiply(-1), y, z, w, arm, kind, fill);
+    }
+
+    private static void bar(Vec3d c, Vec3d dir, double len, double wid, int color) {
+        Vec3d a = c.subtract(dir.multiply(len)), b = c.add(dir.multiply(len));
+        Mesh.softLine(a, c, 0, wid, Mesh.alpha(color, 0), color);
+        Mesh.softLine(c, b, wid, 0, color, Mesh.alpha(color, 0));
+    }
+
+    /** Луч креста из середины вдоль dir; у готического конец шире и заострён. */
+    private static void ray(Vec3d m, Vec3d dir, Vec3d x, Vec3d z, double w, double len, int kind, int color) {
+        Vec3d a = m.add(dir.multiply(w));
+        if (kind != 1) {
+            Vec3d b = m.add(dir.multiply(len));
+            block(a.subtract(x.multiply(w)), a.add(x.multiply(w)), b.add(x.multiply(w)), b.subtract(x.multiply(w)), z, color);
+            return;
+        }
+        double wide = w * 2.3, end = w * 2.6;
+        Vec3d b = m.add(dir.multiply(len - end)), e = m.add(dir.multiply(len - end * 0.55)), tip = m.add(dir.multiply(len));
+        block(a.subtract(x.multiply(w)), a.add(x.multiply(w)), b.add(x.multiply(w * 0.8)), b.subtract(x.multiply(w * 0.8)), z, color);
+        block(b.subtract(x.multiply(w * 0.8)), b.add(x.multiply(w * 0.8)), e.add(x.multiply(wide)), e.subtract(x.multiply(wide)), z, color);
+        block(e.subtract(x.multiply(wide)), e.add(x.multiply(wide)), tip, tip, z, color);
+    }
+
+    /** Четырёхугольник a-b-c-d, выдавленный на z в обе стороны; слой глубины прячет ореол за ним. */
+    private static void block(Vec3d a, Vec3d b, Vec3d c, Vec3d d, Vec3d z, int color) {
+        Vec3d[] f = {a.add(z), b.add(z), c.add(z), d.add(z)}, k = {a.subtract(z), b.subtract(z), c.subtract(z), d.subtract(z)};
+        plate(f[0], f[1], f[2], f[3], color);
+        plate(k[3], k[2], k[1], k[0], color);
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4;
+            if (f[i] != f[j]) plate(f[i], k[i], k[j], f[j], color);
+        }
+    }
+
+    private static void plate(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int color) {
+        Mesh.solid(a, b, c, d, color);
+        Mesh.depth(a, b, c, d);
+    }
+
     // ---------------- Квадрат ----------------
     /**
      * Плоский прицел на голове цели: четыре толстых скруглённых уголка складываются в ромб, вокруг - мягкое

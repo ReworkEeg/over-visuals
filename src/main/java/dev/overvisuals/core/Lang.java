@@ -62,6 +62,13 @@ public final class Lang {
         p("Надпись", "Lettering");
         p("Вихрь", "Swirl");
         p("Рамка", "Frame");
+        p("Кресты", "Crosses");
+        p("Форма крестов", "Cross shape");
+        p("Обычные", "Classic");
+        p("Готические", "Gothic");
+        p("Плюсы", "Pluses");
+        p("Кровь", "Blood");
+        p("Пятна держатся, сек", "Stains last, sec");
         p("Плавная", "Smooth");
         p("Тёмный", "Dark");
         p("Обычный", "Default");
