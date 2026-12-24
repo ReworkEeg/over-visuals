@@ -344,7 +344,7 @@ public final class Weapons {
             }
             if (mirror < 0) m.peek().getNormalMatrix().scale(-1, 1, 1);
             arm.render(m, vcp.getBuffer(net.minecraft.client.render.RenderLayers.entityTranslucent(skin)), light, OverlayTexture.DEFAULT_UV);
-            Cos.wrist(m, vcp, light, arm, i == 1);
+            if (i == 0) Cos.wrist(m, vcp, light, arm, false, mirror < 0); // часы только на основной руке
             arm.resetTransform();
         }
     }

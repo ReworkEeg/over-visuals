@@ -707,7 +707,7 @@ public final class Cos {
                         ModelPart p = wristArm(model);
                         p.applyTransform(ms);
                         dev.overvisuals.visual.Bend.follow(p, ms);
-                        wristItem(ms, vcp, light, e, it);
+                        wristItem(ms, vcp, light, e, it, wristLeft());
                         ms.pop();
                     }
                     default -> BBRender.emit(l, bbBase(partMatrix(ms, model.body, id)), null, vcp, light, 0xFFFFFFFF, null);
@@ -716,8 +716,11 @@ public final class Cos {
         }
     }
 
-    /** Часы всегда на одной руке - той, что выбрана в гардеробе. */
-    public static boolean wristLeft() { return Modules.COSMETICS.i("watcharm") == 0; }
+    /** Часы всегда на основной руке (у левшей - на левой). */
+    public static boolean wristLeft() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return (mc.player != null ? mc.player.getMainArm() : mc.options.getMainArm().getValue()) == net.minecraft.util.Arm.LEFT;
+    }
 
     private static ModelPart wristArm(PlayerEntityModel m) { return wristLeft() ? m.leftArm : m.rightArm; }
 
@@ -728,7 +731,12 @@ public final class Cos {
      * Часы на руке от первого лица. ms - там же, где рисуется рука.
      */
     public static void wrist(MatrixStack ms, VertexConsumerProvider vcp, int light, ModelPart arm, boolean left) {
-        if (!wrist() || left != wristLeft()) return;
+        if (left == wristLeft()) wrist(ms, vcp, light, arm, left, false);
+    }
+
+    /** То же для ножей: у левшей там отражённая правая рука, поэтому часы отражаем обратно - иначе цифры задом наперёд. */
+    public static void wrist(MatrixStack ms, VertexConsumerProvider vcp, int light, ModelPart arm, boolean left, boolean mirrored) {
+        if (!wrist()) return;
         DRIVE.time = time();
         try {
             for (Entry e : wornOn(Slot.WRIST)) {
@@ -736,7 +744,8 @@ public final class Cos {
                 if (it == null) continue;
                 ms.push();
                 arm.applyTransform(ms);
-                wristItem(ms, vcp, light, e, it);
+                if (mirrored) ms.scale(1, 1, -1);
+                wristItem(ms, vcp, light, e, it, left);
                 ms.pop();
             }
         } catch (Throwable t) {
@@ -745,8 +754,8 @@ public final class Cos {
     }
 
     /** Модель часов в осях руки. Модели сделаны под правую; на левой повёрнуты вокруг руки, чтобы циферблат был снаружи. */
-    private static void wristItem(MatrixStack ms, VertexConsumerProvider vcp, int light, Entry e, Item it) {
-        if (wristLeft()) ms.multiply(new org.joml.Quaternionf().rotationY((float) Math.PI));
+    private static void wristItem(MatrixStack ms, VertexConsumerProvider vcp, int light, Entry e, Item it, boolean left) {
+        if (left) ms.multiply(new org.joml.Quaternionf().rotationY((float) Math.PI));
         applyEdit(ms, e.id());
         if (it.z != null) it.z.render(ms, vcp, light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, plays(it, "idle"), DRIVE, null, null);
         else for (BBRender.Loaded l : it.bb)

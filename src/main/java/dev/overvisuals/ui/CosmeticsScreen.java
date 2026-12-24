@@ -134,7 +134,7 @@ public class CosmeticsScreen extends Screen {
     }
 
     /** Есть ли справа от поиска отдельный элемент (выбор предмета или размер питомца). */
-    private static boolean extra() { return slot() == Cos.Slot.WEAPON || slot() == Cos.Slot.PET || slot() == Cos.Slot.WRIST; }
+    private static boolean extra() { return slot() == Cos.Slot.WEAPON || slot() == Cos.Slot.PET; }
 
     private float[] search() {
         float w = (WIN_W - SIDE - 20) * s;
@@ -261,11 +261,6 @@ public class CosmeticsScreen extends Screen {
                     String lbl = (kindFilter == null ? "Все предметы" : kindFilter.title) + "  " + countKind(kindFilter);
                     lbl = fit(f, lbl, er[2] - 80 * s);
                     Draw.text(ctx, f, lbl, er[0] + (er[2] - f.width(lbl)) / 2, er[1] + (er[3] - f.lineHeight) / 2f, 0xFFF5F5F5);
-                } else if (slot() == Cos.Slot.WRIST) {
-                    // на какой руке часы
-                    Draw.text(ctx, small, "Часы на руке", er[0] + 12 * s, er[1] + (er[3] - small.lineHeight) / 2f, 0xFFB8B8BE);
-                    String st = Cos.wristLeft() ? "Левая" : "Правая";
-                    Draw.text(ctx, small, st, er[0] + er[2] - 12 * s - small.width(st), er[1] + (er[3] - small.lineHeight) / 2f, 0xFFF5F5F5);
                 } else {
                     // размер питомца
                     Setting sz = Modules.PET.get("size");
@@ -401,11 +396,7 @@ public class CosmeticsScreen extends Screen {
         if (tab < slots.length && extra() && inside(extraRect())) {
             float[] er = extraRect();
             if (slot() == Cos.Slot.WEAPON) stepKind(mx < er[0] + er[2] / 2 ? -1 : 1);
-            else if (slot() == Cos.Slot.WRIST) {
-                Setting w = Modules.COSMETICS.get("watcharm");
-                w.value = 1 - w.i();
-                Config.save();
-            } else dragSize = true;
+            else dragSize = true;
             return true;
         }
         if (parts()) {

@@ -437,7 +437,7 @@ public final class Modules {
     public static final Module COSMETICS = new Module("cosmetics", "Cosmetics", false,
             Setting.text("head", "Голова", "").hide(), Setting.text("body", "Одежда", "").hide(),
             Setting.text("cape", "Плащ", "").hide(), Setting.text("back", "Спина", "").hide(),
-            Setting.text("neck", "Ожерелье", "").hide(), Setting.text("wrist", "Часы", "").hide(), Setting.mode("watcharm", "Часы на руке", "Левая", "Правая"),
+            Setting.text("neck", "Ожерелье", "").hide(), Setting.text("wrist", "Часы", "").hide(),
             Setting.text("character", "Персонаж", "").hide(), Setting.text("pet", "Питомец", "").hide(),
             Setting.text("weapon_cos", "Оружие", "").hide(), Setting.text("bow", "Лук", "").hide(),
             Setting.text("elytra", "Элитры", "").hide(), Setting.text("pulsecos", "Косметика Пульса", "").hide(), Setting.text("edits", "Правки моделей", "").hide(),

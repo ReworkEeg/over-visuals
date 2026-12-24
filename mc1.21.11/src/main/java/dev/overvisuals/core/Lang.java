@@ -162,9 +162,6 @@ public final class Lang {
         p("Обновить", "Reload");
         p("Создан ", "Created ");
         p("Гардероб", "Wardrobe");
-        p("Часы на руке", "Watch arm");
-        p("Левая", "Left");
-        p("Правая", "Right");
         p("Скрыть голову", "Hide head");
         p("Скрыть туловище", "Hide torso");
         p("Скрыть правую руку", "Hide right arm");
