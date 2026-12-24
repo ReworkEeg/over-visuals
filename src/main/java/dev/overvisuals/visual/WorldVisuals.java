@@ -297,22 +297,22 @@ public final class WorldVisuals {
                     crystal(c, time * 1.5 + i, 0.2 * size, 0.065 * size, color);
                 }
             }
-            case 1 -> EspModes.ghosts(base, h, r, time, size, color, t.hurtTime); // призраки: потоки светящихся частиц
+            case 1 -> EspModes.ghosts(base, h, r, time, size, color); // призраки: потоки светящихся частиц
             case 2 -> scan(base, ModelCapture.capture(t, delta), time, size, color); // по самой модели
             case 4 -> EspModes.glow(base, ModelCapture.capture(t, delta), time, size, color);
             case 5 -> EspModes.cards(base, h, r, time, size, color);
             case 6 -> EspModes.atom(base, h, r, time, size, color);
             case 7 -> EspModes.hearts(base, h, r, time, size, color);
-            case 8 -> EspModes.square(base, h, espW, time, size, color, t.hurtTime);
+            case 8 -> EspModes.square(base, h, espW, time, size, color);
             case 9 -> GlowAura.target(t, delta, color, size);
-            case 10 -> EspModes.lightning(base, h, r, time, size, color, t.hurtTime);
+            case 10 -> EspModes.lightning(base, h, r, time, size, color);
             case 11 -> { // Кристаллы 2.0: светятся сами и освещают цель, ауры на теле нет
                 Mesh.soft = true;
                 EspModes.crystals2(base, h, r, time, size, color, ModelCapture.capture(t, delta), t.isOnGround());
                 Mesh.soft = false;
             }
-            case 12 -> Dove.flock(base, h, r, time, size, color, t.hurtTime); // птицы
-            case 13 -> EspModes.frame(base, h, espW, clock * m.f("speed"), size, color, t.hurtTime); // рамка на груди
+            case 12 -> Dove.flock(base, h, r, time, size, color); // птицы
+            case 13 -> EspModes.frame(base, h, espW, clock * m.f("speed"), size, color); // рамка на груди
             case 14 -> EspModes.crosses(base, h, r, time, size, color, m.i("cross"));
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;

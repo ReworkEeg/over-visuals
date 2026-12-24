@@ -13,11 +13,10 @@ public final class EspModes {
      * Три потока светящихся частиц летают вокруг середины цели по трём ровным наклонным круговым орбитам.
      * У каждого потока длинный плавный хвост: частицы к концу мельчают и тают. При ударе по цели краснеют.
      */
-    public static void ghosts(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
+    public static void ghosts(Vec3d base, double h, double r, float time, float size, int color) {
         Vec3d c = base.add(0, h * 0.5, 0);
         double radius = 0.62 * Math.max(1, r / 0.7) * size;
-        float hurtK = hurt > 0 ? (float) Math.sin(hurt * Math.PI / 10) : 0;
-        int tint = Shapes.blend(Fx.white(color, 0.15f), 0xFFFF3A3A, hurtK);
+        int tint = Fx.white(color, 0.15f);
         Vec3d right = Mesh.right(), up = Mesh.up();
         int count = 34;
         for (int k = 0; k < 3; k++) {
@@ -232,22 +231,21 @@ public final class EspModes {
 
     /**
      * Светящийся скруглённый квадрат на груди цели из четырёх толстых скобок с разрывами посередине сторон.
-     * Всегда смотрит на камеру, крутится и чуть "дышит", видна поверх цели; при ударе вздрагивает и краснеет.
+     * Всегда смотрит на камеру, крутится и чуть "дышит", видна поверх цели.
      */
-    public static void frame(Vec3d base, double h, double width, float time, float size, int color, int hurt) {
+    public static void frame(Vec3d base, double h, double width, float time, float size, int color) {
         Vec3d c = base.add(0, h * 0.55, 0), to = Mesh.camera().subtract(c);
         double dist = to.length(), k = Math.max(1, width / 0.6), out = Math.min(0.56 * k, dist * 0.6);
         // впереди тела и рук, но видимый размер от этого не меняется
         if (dist > 1e-3) c = c.add(to.multiply(out / dist));
-        double half = 0.56 * k * size * (1 - out / Math.max(1e-3, dist)) * (1 + 0.03 * Math.sin(time * 3)) * (1 + hurt * 0.02);
+        double half = 0.56 * k * size * (1 - out / Math.max(1e-3, dist)) * (1 + 0.03 * Math.sin(time * 3));
         double ang = time * SPIN;
         Vec3d rt = Mesh.right(), up = Mesh.up();
         Vec3d ax = rt.multiply(Math.cos(ang)).add(up.multiply(Math.sin(ang))).multiply(half);
         Vec3d ay = up.multiply(Math.cos(ang)).subtract(rt.multiply(Math.sin(ang))).multiply(half);
         Mesh.onTop = inView(base, h, c);
-        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
-        Mesh.sprite(FRAME, c, ax, ay, Mesh.alpha(tint, 0.85f + 0.15f * (float) Math.sin(time * 3)), 0.5f, 0, 1, 1);
-        Mesh.sprite(FRAME, c.add(to.multiply(0.004 / Math.max(0.1, dist))), ax, ay, Fx.white(tint, 0.18f), 0, 0, 0.5f, 1);
+        Mesh.sprite(FRAME, c, ax, ay, Mesh.alpha(color, 0.85f + 0.15f * (float) Math.sin(time * 3)), 0.5f, 0, 1, 1);
+        Mesh.sprite(FRAME, c.add(to.multiply(0.004 / Math.max(0.1, dist))), ax, ay, Fx.white(color, 0.18f), 0, 0, 0.5f, 1);
         Mesh.onTop = false;
     }
 
@@ -334,23 +332,22 @@ public final class EspModes {
     // ---------------- Квадрат ----------------
     /**
      * Плоский прицел на голове цели: четыре толстых скруглённых уголка складываются в ромб, вокруг - мягкое
-     * свечение. Всегда смотрит на камеру, медленно вращается, при ударе по цели вздрагивает и краснеет.
+     * свечение. Всегда смотрит на камеру, медленно вращается.
      */
-    public static void square(Vec3d base, double h, double width, float time, float size, int color, int hurt) {
+    public static void square(Vec3d base, double h, double width, float time, float size, int color) {
         // на верхней части туловища, чуть впереди, чтобы тело его не закрывало
         Vec3d c = base.add(0, h * 0.62, 0);
         Vec3d toCam = Mesh.camera().subtract(c);
         if (toCam.lengthSquared() > 1e-6) c = c.add(toCam.normalize().multiply(Math.max(0.24, width * 0.4)));
-        double scale = Math.max(1, width / 0.6) * size * (1 + hurt * 0.015);
-        // картинка-маркер (4 светящиеся стрелки), медленно вращается и чуть "дышит"; при ударе - красная
+        double scale = Math.max(1, width / 0.6) * size;
+        // картинка-маркер (4 светящиеся стрелки), медленно вращается и чуть "дышит"
         double half = 0.5 * scale * (1 + 0.05 * Math.sin(time * 3.2));
         double ang = time * SPIN;
         Vec3d cr = Mesh.right(), cu = Mesh.up();
         Vec3d ax = cr.multiply(Math.cos(ang)).add(cu.multiply(Math.sin(ang))).multiply(half);
         Vec3d ay = cu.multiply(Math.cos(ang)).subtract(cr.multiply(Math.sin(ang))).multiply(half);
-        int tint = hurt > 0 ? Shapes.blend(color, 0xFFFF4A4A, hurt / 10.0) : color;
         Mesh.onTop = inView(base, h, c);
-        Mesh.sprite(SQUARE, c, ax, ay, Fx.white(tint, 0.8f));
+        Mesh.sprite(SQUARE, c, ax, ay, Fx.white(color, 0.8f));
         Mesh.onTop = false;
     }
 
@@ -583,9 +580,8 @@ public final class EspModes {
      * Молнии: три изломанные дуги вокруг цели, вспыхивают по очереди. Каждая дуга - 3 опорные дуги,
      * каждый отрезок рекурсивно делится с шумовым смещением (излом) и редкими боковыми отростками.
      */
-    public static void lightning(Vec3d base, double h, double r, float time, float size, int color, int hurtTime) {
-        float flash = (float) Math.sin(Math.max(0, hurtTime) * Math.PI / 10.0) * 0.5f;
-        int col = mixRgb(color, 0xFFFF3030, flash);
+    public static void lightning(Vec3d base, double h, double r, float time, float size, int color) {
+        int col = color | 0xFF000000;
         double radius = r * 0.85 + 0.12;
         int cell = (int) (time * 6f);
         float cellFrac = time * 6f - cell;
@@ -659,12 +655,4 @@ public final class EspModes {
     }
 
     private static float clamp01(float v) { return Math.max(0, Math.min(1, v)); }
-
-    private static int mixRgb(int c, int d, float k) {
-        k = clamp01(k);
-        int r = (int) (((c >> 16) & 255) + (((d >> 16) & 255) - ((c >> 16) & 255)) * k);
-        int g = (int) (((c >> 8) & 255) + (((d >> 8) & 255) - ((c >> 8) & 255)) * k);
-        int b = (int) ((c & 255) + ((d & 255) - (c & 255)) * k);
-        return (c & 0xFF000000) | r << 16 | g << 8 | b;
-    }
 }

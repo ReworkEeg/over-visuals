@@ -51,7 +51,14 @@ public final class Config {
 
     public static void save() {
         try {
-            Files.writeString(path(), toJson().toString(), StandardCharsets.UTF_8);
+            // сначала во временный файл: если игра упадёт во время записи, старые настройки уцелеют
+            Path tmp = path().resolveSibling("overvisuals.json.tmp");
+            Files.writeString(tmp, toJson().toString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(tmp, path(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.io.IOException busy) { // файл занят (например, антивирусом) - пишем прямо в него
+                Files.copy(tmp, path(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Exception e) {
             System.err.println("[Over Visuals] Не удалось сохранить конфиг: " + e);
         }
@@ -140,7 +147,7 @@ public final class Config {
         for (Module m : Modules.ALL) {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.enabled);
-            if (m.key >= 0) o.addProperty("#key", m.key);
+            if (m.key != -1) o.addProperty("#key", m.key); // кнопки мыши хранятся отрицательными числами
             for (Setting s : m.settings) {
                 if (s.type == Setting.Type.BUTTON) continue;
                 if (s.type == Setting.Type.TEXT) o.addProperty(s.id, s.text);

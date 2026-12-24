@@ -118,6 +118,7 @@ public final class Modules {
             Setting.toggle("pause", "Меню паузы Over", true),
             Setting.slider("back", "Фон главного меню", 6, 0, 6, 1).hide(),
             Setting.text("favs", "Избранное", "").hide(),
+            Setting.text("place", "Место в меню", "").hide(),
             Setting.toggle("setup", "Первый запуск пройден", false).hide());
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,

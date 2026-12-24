@@ -9,14 +9,13 @@ final class Dove {
     private static final Vec3d LIGHT = new Vec3d(0.36, 0.84, 0.4);
     private static final int SHADE = 0xFF7F88A6, WHITE = 0xFFFFFFFF;
 
-    /** Стая: у каждой птицы своя высота, радиус, скорость и ритм крыльев. После удара по цели птицы шарахаются в стороны. */
-    static void flock(Vec3d base, double h, double r, float time, float size, int color, int hurt) {
+    /** Стая: у каждой птицы своя высота, радиус, скорость и ритм крыльев. */
+    static void flock(Vec3d base, double h, double r, float time, float size, int color) {
         int n = 5;
-        double kick = Math.pow(hurt / 10.0, 2) * 0.35;
         for (int i = 0; i < n; i++) {
             double way = i == 3 ? -1 : 1, ph = i * 2.399;
             double a = way * time * 1.05 + i * Math.PI * 2 / n + 0.3 * Math.sin(time * 0.6 + ph); // одна скорость, чтобы стая не сбивалась в кучу
-            double rad = (r + 0.35) * (1.0 + 0.16 * Math.sin(ph * 1.7 + time * 0.4)) + kick;
+            double rad = (r + 0.35) * (1.0 + 0.16 * Math.sin(ph * 1.7 + time * 0.4));
             double y = h * (0.22 + 0.8 * ((i * 0.618 + 0.35) % 1.0)) + 0.13 * Math.sin(time * 1.1 + ph);
             Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
             Vec3d go = new Vec3d(-out.z * way, 0.12 * Math.cos(time * 1.1 + ph), out.x * way).normalize();

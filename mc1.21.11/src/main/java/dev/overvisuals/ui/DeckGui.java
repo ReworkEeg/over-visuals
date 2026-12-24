@@ -42,12 +42,17 @@ public class DeckGui extends Screen {
 
     private final Map<String, Float> anim = new HashMap<>();
     private final Map<Module, Long> flash = new HashMap<>();
-    private final Map<Setting, Boolean> modeOpen = new HashMap<>();
+    /** Раскрытый список или палитра; как и раздел, прокрутка и поиск, остаётся после закрытия меню. */
+    private static final Map<Setting, Boolean> modeOpen = new HashMap<>();
+    /** Прокрутка каждого раздела. */
+    private static final Map<String, Float> SCROLL = new HashMap<>();
+    private static float cfgScroll;
+    private static boolean menuOpen, restored;
+    private static int view;
     private float u, mx, my, dt, shown, sw, sh, wx, wy;
-    private float scroll, scrollTo, cfgScroll;
+    private float scroll, scrollTo;
     private long last = System.nanoTime();
-    private boolean closing, searchFocus, menuOpen;
-    private int view;
+    private boolean closing, searchFocus;
     private Module bindModule;
     private Setting binding, typing, dragging;
     private float dragX, dragW, dragY, dragH;
@@ -56,7 +61,7 @@ public class DeckGui extends Screen {
     private Module dragModule, hexModule;
     private Setting hexEdit, reveal;
     private String hexText = "";
-    private final Map<Setting, float[]> hsv = new HashMap<>();
+    private static final Map<Setting, float[]> hsv = new HashMap<>();
     private String tip = "";
     private DrawContext ctx;
     private final List<Object[]> hits = new ArrayList<>();
@@ -67,8 +72,50 @@ public class DeckGui extends Screen {
     public DeckGui() {
         super(Text.literal("Over Visuals"));
         GuiFx.reseed();
-        search = "";
+        if (!restored) restore();
+        for (var e : modeOpen.entrySet()) if (e.getValue()) anim.put("mo" + System.identityHashCode(e.getKey()), 1f);
+        toPlace();
         OverUi.sound(1.2f, 0.35f);
+    }
+
+    // ================= место в меню =================
+    private static String place() { return menuOpen ? "menu" : !search.isEmpty() ? "find" : "cat" + cat; }
+
+    /** Вернуться туда, где этот раздел был прокручен в прошлый раз. */
+    private void toPlace() { scroll = scrollTo = SCROLL.getOrDefault(place(), 0f); }
+
+    /** Место хранится в конфиге, чтобы пережить и перезапуск игры: раздел|страница|настройки меню|раскрытые функции|прокрутка. */
+    private static void remember() {
+        StringBuilder ids = new StringBuilder(), sc = new StringBuilder();
+        for (Module m : open) ids.append(ids.isEmpty() ? "" : ",").append(m.id);
+        SCROLL.forEach((k, v) -> { if (v > 0 && !k.equals("find")) sc.append(sc.isEmpty() ? "" : ",").append(k).append('=').append(Math.round(v)); });
+        Modules.MENU.get("place").text = cat + "|" + view + "|" + (menuOpen ? 1 : 0) + "|" + ids + "|" + sc;
+    }
+
+    private static void restore() {
+        restored = true;
+        try {
+            String[] p = Modules.MENU.get("place").text.split("\\|", -1);
+            if (p.length < 5) return;
+            cat = Math.max(0, Math.min(CATS.length - 1, Integer.parseInt(p[0])));
+            view = "1".equals(p[1]) ? 1 : 0;
+            menuOpen = "1".equals(p[2]);
+            List<String> ids = List.of(p[3].split(","));
+            for (Module m : Modules.ALL) if (ids.contains(m.id)) open.add(m);
+            for (String s : p[4].split(",")) {
+                int i = s.indexOf('=');
+                if (i > 0) SCROLL.put(s.substring(0, i), Float.parseFloat(s.substring(i + 1)));
+            }
+        } catch (RuntimeException ignored) { // строка испорчена - просто откроется первый раздел
+        }
+    }
+
+    /** Меню закрыли как угодно (клавиша, другой экран, смерть, выход с сервера) - всё настроенное сохраняется. */
+    @Override
+    public void removed() {
+        super.removed();
+        remember();
+        Config.save();
     }
 
     // ================= основа =================
@@ -564,6 +611,7 @@ public class DeckGui extends Screen {
         content += 6;
         scrollTo = Math.max(0, Math.min(Math.max(0, content - h), scrollTo));
         scroll += (scrollTo - scroll) * Math.min(1, dt * 14);
+        SCROLL.put(place(), scrollTo);
         boolean live = hit(x, top, pw, h);
         scissor(x, top - 1, pw, h + 1);
         if (list.isEmpty()) {
@@ -990,7 +1038,7 @@ public class DeckGui extends Screen {
         menuOpen = false;
         search = "";
         searchFocus = false;
-        scroll = scrollTo = 0;
+        toPlace();
         anim.put("in", 0f);
     }
 
@@ -1035,7 +1083,7 @@ public class DeckGui extends Screen {
             case "clear" -> {
                 search = "";
                 searchFocus = false;
-                scroll = scrollTo = 0;
+                toPlace();
             }
             case "fav" -> {
                 ModuleInfo.toggleFav((Module) h[5]);
@@ -1053,6 +1101,7 @@ public class DeckGui extends Screen {
                 Module m = (Module) h[5];
                 if (m == Modules.MENU) {
                     menuOpen = !menuOpen;
+                    toPlace();
                     OverUi.sound(1.25f, 0.22f);
                 } else if (button == 0) toggle(m);
                 else if (button == 1) {
@@ -1066,8 +1115,10 @@ public class DeckGui extends Screen {
             }
             case "exp" -> {
                 Module m = (Module) h[5];
-                if (m == Modules.MENU) menuOpen = !menuOpen;
-                else if (!open.remove(m)) open.add(m);
+                if (m == Modules.MENU) {
+                    menuOpen = !menuOpen;
+                    toPlace();
+                } else if (!open.remove(m)) open.add(m);
                 OverUi.sound(1.25f, 0.22f);
             }
             case "sw" -> {
@@ -1151,6 +1202,7 @@ public class DeckGui extends Screen {
             case "configs" -> {
                 view = view == 1 ? 0 : 1;
                 menuOpen = false;
+                toPlace();
                 OverUi.sound(1.3f, 0.3f);
             }
             case "wardrobe" -> {
@@ -1165,7 +1217,7 @@ public class DeckGui extends Screen {
                 menuOpen = !menuOpen;
                 view = 0;
                 search = "";
-                scroll = scrollTo = 0;
+                toPlace();
                 anim.put("in", 0f);
                 OverUi.sound(1.25f, 0.3f);
             }
@@ -1286,6 +1338,7 @@ public class DeckGui extends Screen {
             }
             if (keyCode == 259) {
                 if (!search.isEmpty()) search = search.substring(0, search.length() - 1);
+                if (search.isEmpty()) toPlace();
                 return true;
             }
         }
@@ -1293,11 +1346,13 @@ public class DeckGui extends Screen {
             if (searchFocus || !search.isEmpty()) {
                 search = "";
                 searchFocus = false;
+                toPlace();
                 return true;
             }
             if (view != 0 || menuOpen) {
                 view = 0;
                 menuOpen = false;
+                toPlace();
                 return true;
             }
             close();
@@ -1313,6 +1368,7 @@ public class DeckGui extends Screen {
     @Override
     public void close() {
         if (closing) return;
+        remember();
         Config.save();
         typing = null;
         binding = null;
