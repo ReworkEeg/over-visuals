@@ -150,10 +150,10 @@ public abstract class HeldItemRendererMixin {
     private void overvisuals$restore(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
                                      float swing, ItemStack item, float equip, MatrixStack matrices,
                                      VertexConsumerProvider consumers, int light, CallbackInfo ci) {
-        // в основной руке предмет, вторая свободна: показываем её с часами (саму руку с предметом игра не рисует)
-        if (hand == Hand.OFF_HAND && item.isEmpty() && dev.overvisuals.cos.Cos.wrist() && Modules.COSMETICS.on("watchhand") && !player.isInvisible() && !player.isUsingSpyglass()) {
+        // часы на второй руке и она свободна: показываем её (обычно игра её не рисует)
+        if (hand == Hand.OFF_HAND && item.isEmpty() && dev.overvisuals.cos.Cos.wrist() && (player.getMainArm() == net.minecraft.util.Arm.RIGHT) == dev.overvisuals.cos.Cos.wristLeft() && !player.isInvisible() && !player.isUsingSpyglass()) {
             ItemStack main = player.getMainHandStack();
-            if (!main.isEmpty() && !main.contains(net.minecraft.component.DataComponentTypes.MAP_ID) && !Weapons.knife(main))
+            if (!main.contains(net.minecraft.component.DataComponentTypes.MAP_ID) && !Weapons.knife(main))
                 renderArmHoldingItem(matrices, consumers, light, equip, 0f, player.getMainArm().getOpposite());
         }
         matrices.pop();

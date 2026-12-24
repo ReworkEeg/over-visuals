@@ -552,12 +552,9 @@ public final class Cos {
     private static Matrix4f partMatrix(MatrixStack ms, ModelPart p) { return partMatrix(ms, p, null); }
 
     /** Матрица части тела; правка предмета применяется вокруг точки крепления части. */
-    private static Matrix4f partMatrix(MatrixStack ms, ModelPart p, String edit) { return partMatrix(ms, p, edit, false); }
-
-    private static Matrix4f partMatrix(MatrixStack ms, ModelPart p, String edit, boolean slotWrist) {
+    private static Matrix4f partMatrix(MatrixStack ms, ModelPart p, String edit) {
         ms.push();
         p.rotate(ms);
-        if (slotWrist) dev.overvisuals.visual.Bend.follow(p, ms);
         if (edit != null) applyEdit(ms, edit);
         ModelTransform d = p.getDefaultTransform();
         ms.translate(-d.pivotX() / 16f, -d.pivotY() / 16f, -d.pivotZ() / 16f);
@@ -684,10 +681,13 @@ public final class Cos {
                 if (!anchored) applyEdit(ms, id);
                 it.z.render(ms, vcp, light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, plays(it, state, "walk", "fly", "idle"), DRIVE,
                         (a, m) -> {
-                            ModelPart p = part(model, a);
+                            ModelPart p = s == Slot.WRIST ? wristArm(model) : part(model, a);
                             if (p != null) {
                                 p.rotate(m);
-                                if (s == Slot.WRIST) dev.overvisuals.visual.Bend.follow(p, m);
+                                if (s == Slot.WRIST) {
+                                    dev.overvisuals.visual.Bend.follow(p, m);
+                                    if (wristLeft()) m.multiply(new org.joml.Quaternionf().rotationY((float) Math.PI));
+                                }
                             }
                             applyEdit(m, id);
                         }, null);
@@ -702,22 +702,33 @@ public final class Cos {
                         return p == null ? null : bbBase(partMatrix(ms, p, id));
                     });
                     case HEAD -> BBRender.emit(l, bbBase(partMatrix(ms, model.head, id)), null, vcp, light, 0xFFFFFFFF, null);
-                    case WRIST -> BBRender.emit(l, bbBase(partMatrix(ms, model.rightArm, id, true)), null, vcp, light, 0xFFFFFFFF, null);
+                    case WRIST -> {
+                        ms.push();
+                        ModelPart p = wristArm(model);
+                        p.rotate(ms);
+                        dev.overvisuals.visual.Bend.follow(p, ms);
+                        wristItem(ms, vcp, light, e, it);
+                        ms.pop();
+                    }
                     default -> BBRender.emit(l, bbBase(partMatrix(ms, model.body, id)), null, vcp, light, 0xFFFFFFFF, null);
                 }
             }
         }
     }
 
+    /** Часы всегда на одной руке - той, что выбрана в гардеробе. */
+    public static boolean wristLeft() { return Modules.COSMETICS.i("watcharm") == 0; }
+
+    private static ModelPart wristArm(PlayerEntityModel m) { return wristLeft() ? m.leftArm : m.rightArm; }
+
     /** Показывать ли часы от первого лица. */
     public static boolean wrist() { return Modules.COSMETICS.enabled && !wornOn(Slot.WRIST).isEmpty(); }
 
     /**
-     * Часы на руке от первого лица. ms - там же, где рисуется рука. Модели сделаны под правую руку;
-     * на левой они повёрнуты вокруг неё на пол-оборота - цифры остаются читаемыми.
+     * Часы на руке от первого лица. ms - там же, где рисуется рука.
      */
     public static void wrist(MatrixStack ms, VertexConsumerProvider vcp, int light, ModelPart arm, boolean left) {
-        if (!wrist()) return;
+        if (!wrist() || left != wristLeft()) return;
         DRIVE.time = time();
         try {
             for (Entry e : wornOn(Slot.WRIST)) {
@@ -725,16 +736,21 @@ public final class Cos {
                 if (it == null) continue;
                 ms.push();
                 arm.rotate(ms);
-                if (left) ms.multiply(new org.joml.Quaternionf().rotationY((float) Math.PI));
-                applyEdit(ms, e.id());
-                if (it.z != null) it.z.render(ms, vcp, light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, plays(it, "idle"), DRIVE, null, null);
-                else for (BBRender.Loaded l : it.bb)
-                    BBRender.emit(l, bbBase(new Matrix4f(ms.peek().getPositionMatrix()).translate(5 / 16f, -2 / 16f, 0)), null, vcp, light, 0xFFFFFFFF, null);
+                wristItem(ms, vcp, light, e, it);
                 ms.pop();
             }
         } catch (Throwable t) {
             warn(t);
         }
+    }
+
+    /** Модель часов в осях руки. Модели сделаны под правую; на левой повёрнуты вокруг руки, чтобы циферблат был снаружи. */
+    private static void wristItem(MatrixStack ms, VertexConsumerProvider vcp, int light, Entry e, Item it) {
+        if (wristLeft()) ms.multiply(new org.joml.Quaternionf().rotationY((float) Math.PI));
+        applyEdit(ms, e.id());
+        if (it.z != null) it.z.render(ms, vcp, light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, plays(it, "idle"), DRIVE, null, null);
+        else for (BBRender.Loaded l : it.bb)
+            BBRender.emit(l, bbBase(new Matrix4f(ms.peek().getPositionMatrix()).translate(5 / 16f, -2 / 16f, 0)), null, vcp, light, 0xFFFFFFFF, null);
     }
 
     private static boolean gliderOn(ItemStack st) {
