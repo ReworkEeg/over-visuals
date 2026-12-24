@@ -54,7 +54,13 @@ public final class BBRender {
         void piece(double x, double y, double z, int argb);
     }
 
-    private record Quad(float[] xyz, float[] uv, float nx, float ny, float nz, Identifier texture, int light, boolean translucent, int color) { }
+    private record Quad(float[] xyz, float[] uv, float nx, float ny, float nz, Identifier texture, int light, boolean translucent, int color) {
+        /** Вершины идут против нормали: 1.21.11 по обходу решает, какая сторона грани освещена. */
+        boolean back() {
+            float ax = xyz[3] - xyz[0], ay = xyz[4] - xyz[1], az = xyz[5] - xyz[2], bx = xyz[6] - xyz[3], by = xyz[7] - xyz[4], bz = xyz[8] - xyz[5];
+            return (ay * bz - az * by) * nx + (az * bx - ax * bz) * ny + (ax * by - ay * bx) * nz < 0;
+        }
+    }
 
     /** Встроенная модель мода: пингвин (идёт последним в списке). */
     public static final String PENGUIN = "Пингвин";
@@ -247,10 +253,13 @@ public final class BBRender {
                     last = q.texture();
                     vc = vcp.getBuffer(q.translucent() ? RenderLayer.getEntityTranslucent(last) : RenderLayer.getEntityCutoutNoCull(last));
                 }
-                for (int v = 0; v < 4; v++)
+                boolean back = q.back();
+                for (int c = 0; c < 4; c++) {
+                    int v = back ? 3 - c : c;
                     vc.vertex(q.xyz()[v * 3], q.xyz()[v * 3 + 1], q.xyz()[v * 3 + 2]).color(q.color())
                             .texture(q.uv()[v * 2], q.uv()[v * 2 + 1]).overlay(OverlayTexture.DEFAULT_UV).light(q.light())
                             .normal(q.nx(), q.ny(), q.nz());
+                }
             }
         }
     }
@@ -314,7 +323,9 @@ public final class BBRender {
             if (q.translucent() != (pass == 1)) continue;
             VertexConsumer vc = consumers.getBuffer(q.translucent() ? RenderLayer.getEntityTranslucent(q.texture())
                     : RenderLayer.getEntityCutoutNoCull(q.texture()));
-            for (int v = 0; v < 4; v++) {
+            boolean back = q.back();
+            for (int c = 0; c < 4; c++) {
+                int v = back ? 3 - c : c;
                 vc.vertex(m, (float) (q.xyz()[v * 3] - cam.x), (float) (q.xyz()[v * 3 + 1] - cam.y), (float) (q.xyz()[v * 3 + 2] - cam.z))
                         .color(q.color()).texture(q.uv()[v * 2], q.uv()[v * 2 + 1])
                         .overlay(OverlayTexture.DEFAULT_UV).light(q.light()).normal(q.nx(), q.ny(), q.nz());

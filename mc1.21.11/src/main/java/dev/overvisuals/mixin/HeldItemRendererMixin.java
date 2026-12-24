@@ -20,7 +20,10 @@ import net.minecraft.registry.tag.ItemTags;
 import dev.overvisuals.visual.Weapons;
 
 @Mixin(HeldItemRenderer.class)
-public class HeldItemRendererMixin {
+public abstract class HeldItemRendererMixin {
+    @org.spongepowered.asm.mixin.Shadow
+    private void renderArmHoldingItem(MatrixStack matrices, net.minecraft.client.render.command.OrderedRenderCommandQueue consumers, int light, float equip, float swing, net.minecraft.util.Arm arm) { throw new AssertionError(); }
+
     private static final String TARGET = "renderFirstPersonItem";
 
     /** Режим "Сам машина": рук от первого лица нет. */
@@ -150,6 +153,12 @@ public class HeldItemRendererMixin {
     private void overvisuals$restore(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
                                      float swing, ItemStack item, float equip, MatrixStack matrices,
                                      net.minecraft.client.render.command.OrderedRenderCommandQueue consumers, int light, CallbackInfo ci) {
+        // в основной руке предмет, вторая свободна: показываем её с часами (саму руку с предметом игра не рисует)
+        if (hand == Hand.OFF_HAND && item.isEmpty() && dev.overvisuals.cos.Cos.wrist() && Modules.COSMETICS.on("watchhand") && !player.isInvisible() && !player.isUsingSpyglass()) {
+            ItemStack main = player.getMainHandStack();
+            if (!main.isEmpty() && !main.contains(net.minecraft.component.DataComponentTypes.MAP_ID) && !Weapons.knife(main))
+                renderArmHoldingItem(matrices, consumers, light, equip, 0f, player.getMainArm().getOpposite());
+        }
         matrices.pop();
     }
 }

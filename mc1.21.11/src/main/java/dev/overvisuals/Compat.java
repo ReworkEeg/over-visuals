@@ -119,4 +119,19 @@ public final class Compat {
         p.originY += y;
         p.originZ += z;
     }
+
+    private static net.minecraft.entity.player.SkinTextures own() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        try {
+            var t = mc.getSkinProvider().supplySkinTextures(mc.getGameProfile(), false).get();
+            if (t != null) return t;
+        } catch (Throwable ignored) { }
+        return DefaultSkinHelper.getSkinTextures(mc.getGameProfile());
+    }
+
+    /** Скин игрока, который запустил игру (работает и без мира). */
+    public static Identifier ownSkin() { return own().body().texturePath(); }
+
+    /** Тонкие ли у этого скина руки. */
+    public static boolean slim() { return own().model() == net.minecraft.entity.player.PlayerSkinType.SLIM; }
 }

@@ -118,6 +118,26 @@ public final class ModelCapture {
         return parts;
     }
 
+    /** Грани, которые рисует draw: {xyz четырёх вершин, uv четырёх вершин}. */
+    public static List<float[][]> shape(java.util.function.Consumer<VertexConsumerProvider> draw) {
+        Collector c = new Collector();
+        draw.accept(layer -> c);
+        c.finish();
+        List<float[][]> out = new ArrayList<>();
+        for (Vertex[] q : c.quads) {
+            float[] p = new float[12], uv = new float[8];
+            for (int i = 0; i < 4; i++) {
+                p[i * 3] = q[i].x;
+                p[i * 3 + 1] = q[i].y;
+                p[i * 3 + 2] = q[i].z;
+                uv[i * 2] = q[i].u;
+                uv[i * 2 + 1] = q[i].v;
+            }
+            out.add(new float[][]{p, uv});
+        }
+        return out;
+    }
+
     public static int plainOverlay() { return OverlayTexture.DEFAULT_UV; }
 
     public static int whiteOverlay() {

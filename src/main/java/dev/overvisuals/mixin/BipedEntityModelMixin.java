@@ -23,6 +23,8 @@ public class BipedEntityModelMixin {
 
     @Inject(method = "setAngles(Lnet/minecraft/client/render/entity/state/BipedEntityRenderState;)V", at = @At("TAIL"))
     private void overvisuals$pose(BipedEntityRenderState state, CallbackInfo ci) {
+        if (state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState ps)
+            dev.overvisuals.visual.BodyParts.model((BipedEntityModel<?>) (Object) this, ps);
         // масштаб головы всегда задаём явно, чтобы он не остался у других мобов
         float scale = KillPose.active ? KillPose.headScale : 1f;
         head.xScale = scale;

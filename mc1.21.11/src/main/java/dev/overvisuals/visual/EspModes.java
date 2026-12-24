@@ -10,31 +10,58 @@ public final class EspModes {
 
     // ---------------- Призраки ----------------
     /**
-     * Три потока светящихся частиц летают вокруг середины цели по трём ровным наклонным круговым орбитам.
-     * У каждого потока длинный плавный хвост: частицы к концу мельчают и тают. При ударе по цели краснеют.
+     * Три призрака кружат вокруг цели, у каждого яркая голова и длинный плавный хвост.
+     * Летят по наклонным кольцам на поверхности цилиндра: расстояние до оси тела постоянное, поэтому сквозь тело и руки не проходят.
+     * Свечение без записи глубины: частицы хвоста складываются, а не вырезают друг друга.
      */
-    public static void ghosts(Vec3d base, double h, double r, float time, float size, int color) {
-        Vec3d c = base.add(0, h * 0.5, 0);
-        double radius = 0.62 * Math.max(1, r / 0.7) * size;
-        int tint = Fx.white(color, 0.15f);
-        Vec3d right = Mesh.right(), up = Mesh.up();
-        int count = 34;
+    public static void ghosts(Vec3d base, double h, double width, double r, float time, float size, int color) {
+        double head = 0.17 * size, wave = h * 0.27;
+        double radius = Math.max(width * 0.85 + 0.1, r * 1.1) + head * 0.6;
+        int tint = Fx.white(color, 0.12f);
+        boolean was = Mesh.soft;
+        Mesh.soft = true;
         for (int k = 0; k < 3; k++) {
-            // своя наклонная плоскость орбиты для каждого потока: ровный круг, а не "восьмёрка"
-            double tilt = 0.75, yaw = k * Math.PI * 2 / 3 + time * 0.25;
-            Vec3d u = new Vec3d(Math.cos(yaw), 0, Math.sin(yaw));
-            Vec3d side = new Vec3d(-Math.sin(yaw), 0, Math.cos(yaw));
-            Vec3d v = side.multiply(Math.cos(tilt)).add(0, Math.sin(tilt) * (k == 1 ? -1 : 1), 0);
-            double head = time * 2.6 + k * 2.1;
-            for (int i = 0; i < count; i++) {
-                float p = i / (float) count;
-                double ang = head - i * 0.075;
-                Vec3d pos = c.add(u.multiply(Math.cos(ang) * radius)).add(v.multiply(Math.sin(ang) * radius * 0.92));
-                double sz = 0.15 * size * Math.pow(1 - p, 0.9) + 0.012;
-                float a = (float) Math.pow(1 - p, 1.6) * 0.55f;
-                sprite(pos, sz, tint, a, right, up);
-                if (i == 0) sprite(pos, sz * 0.45, 0xFFFFFFFF, 0.7f, right, up); // яркая голова
+            double front = time * 2.6 + k * Math.PI * 2 / 3, lean = k * Math.PI * 2 / 3 - time * 0.5;
+            double back = 0, len = 2.2;
+            for (int i = 0; i < 110 && back < len; i++) {
+                float p = (float) (back / len), left = 1 - p;
+                double sz = head * (0.12 + 0.88 * Math.pow(left, 0.8));
+                Vec3d pos = ghostAt(base, h, radius, wave, front - back, lean);
+                // вплотную к камере призрак тает, а не заливает экран
+                float near = clamp01((float) ((Mesh.camera().distanceTo(pos) - 0.35) / 0.6));
+                dot(pos, sz, tint, 0.3f * (float) Math.pow(left, 1.35) * near);
+                if (i == 0) {
+                    Mesh.halo(pos, head * 2.3, color, 0.4f * near);
+                    Mesh.halo(pos, head * 0.75, 0xFFFFFFFF, 0.85f * near);
+                }
+                back += Math.max(0.012, sz * 0.3) / radius; // шаг по размеру частицы: хвост сплошной до самого кончика
             }
+        }
+        Mesh.soft = was;
+    }
+
+    private static Vec3d ghostAt(Vec3d base, double h, double radius, double wave, double a, double lean) {
+        return base.add(Math.cos(a) * radius, h * 0.52 + Math.sin(a + lean) * wave, Math.sin(a) * radius);
+    }
+
+    private static final int DOT = 10;
+    private static final double[] DOT_X = new double[DOT + 1], DOT_Y = new double[DOT + 1];
+    static {
+        for (int i = 0; i <= DOT; i++) {
+            DOT_X[i] = Math.cos(Math.PI * 2 * i / DOT);
+            DOT_Y[i] = Math.sin(Math.PI * 2 * i / DOT);
+        }
+    }
+
+    /** Мягкая точка лицом к камере. */
+    private static void dot(Vec3d p, double r, int color, float a) {
+        if (a <= 0.004f || r <= 0.002) return;
+        int core = Mesh.alpha(color, a), edge = Mesh.alpha(color, 0f);
+        Vec3d x = Mesh.right().multiply(r), y = Mesh.up().multiply(r), prev = p.add(x);
+        for (int i = 0; i < DOT; i += 2) {
+            Vec3d b = p.add(x.multiply(DOT_X[i + 1])).add(y.multiply(DOT_Y[i + 1])), c = p.add(x.multiply(DOT_X[i + 2])).add(y.multiply(DOT_Y[i + 2]));
+            Mesh.glow(p, prev, b, c, core, edge, edge, edge);
+            prev = c;
         }
     }
 
@@ -191,19 +218,6 @@ public final class EspModes {
                 }
                 Mesh.glow(p[0], p[1], p[2], p[3], col, col, col, col);
             }
-        }
-    }
-
-    /** Мягкая светящаяся точка: яркий центр, прозрачные края (дешевле, чем орб). */
-    private static void sprite(Vec3d p, double r, int color, float a, Vec3d right, Vec3d up) {
-        if (a <= 0.01f || r <= 0.002) return;
-        int n = 8;
-        int core = Mesh.alpha(color, a), edge = Mesh.alpha(color, 0f);
-        for (int i = 0; i < n; i++) {
-            double a1 = Math.PI * 2 * i / n, a2 = Math.PI * 2 * (i + 1) / n;
-            Vec3d p1 = p.add(right.multiply(Math.cos(a1) * r)).add(up.multiply(Math.sin(a1) * r));
-            Vec3d p2 = p.add(right.multiply(Math.cos(a2) * r)).add(up.multiply(Math.sin(a2) * r));
-            Mesh.glow(p, p1, p2, p2, core, edge, edge, edge);
         }
     }
 

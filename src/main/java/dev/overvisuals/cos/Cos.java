@@ -640,6 +640,40 @@ public final class Cos {
         lastYaw = st.bodyYaw;
         DRIVE.capeSway += (Math.max(-1, Math.min(1, turn / 12)) - DRIVE.capeSway) * 0.1;
         String state = st.isGliding ? "glide" : st.sneaking ? "sneak" : speed > 0.2 ? "run" : st.limbAmplitudeMultiplier > 0.15 ? "walk" : "idle";
+        worn(ms, vcp, light, model, state);
+        elytra(ms, vcp, light, st, model);
+    }
+
+    /** Косметика на персонаже главного меню: мира и игрока ещё нет, поэтому состояние - спокойное. */
+    public static void doll(MatrixStack ms, VertexConsumerProvider vcp, int light, PlayerEntityModel model) {
+        if (!Modules.COSMETICS.enabled) return;
+        DRIVE.time = time();
+        DRIVE.limbPos = DRIVE.limbAmount = 0;
+        DRIVE.speed = 0;
+        DRIVE.capeLift += (0.06 - DRIVE.capeLift) * 0.1;
+        DRIVE.capeSway *= 0.9;
+        worn(ms, vcp, light, model, "idle");
+    }
+
+    /** То же, что {@link #hideParts}, но для персонажа меню: прячет части самой модели. */
+    public static void dollHide(PlayerEntityModel m) {
+        m.hat.visible = m.jacket.visible = m.leftSleeve.visible = m.rightSleeve.visible = m.leftPants.visible = m.rightPants.visible = true;
+        if (!Modules.COSMETICS.enabled) return;
+        for (Slot s : WEARABLE) for (Entry e : wornOn(s)) {
+            Item it = item(e);
+            if (it == null) continue;
+            if (s == Slot.CHARACTER) for (ModelPart p : dev.overvisuals.visual.BodyParts.parts(m)) p.visible = false;
+            if (it.z != null) for (String h : it.z.hides) switch (h) {
+                case "jacket" -> m.jacket.visible = false;
+                case "hat" -> m.hat.visible = false;
+                case "sleeves" -> m.leftSleeve.visible = m.rightSleeve.visible = false;
+                case "pants" -> m.leftPants.visible = m.rightPants.visible = false;
+                default -> { }
+            }
+        }
+    }
+
+    private static void worn(MatrixStack ms, VertexConsumerProvider vcp, int light, PlayerEntityModel model, String state) {
         for (Slot s : WEARABLE) for (Entry e : wornOn(s)) {
             Item it = item(e);
             if (it == null) continue;
@@ -673,7 +707,34 @@ public final class Cos {
                 }
             }
         }
-        elytra(ms, vcp, light, st, model);
+    }
+
+    /** Показывать ли часы от первого лица. */
+    public static boolean wrist() { return Modules.COSMETICS.enabled && !wornOn(Slot.WRIST).isEmpty(); }
+
+    /**
+     * Часы на руке от первого лица. ms - там же, где рисуется рука. Модели сделаны под правую руку;
+     * на левой они повёрнуты вокруг неё на пол-оборота - цифры остаются читаемыми.
+     */
+    public static void wrist(MatrixStack ms, VertexConsumerProvider vcp, int light, ModelPart arm, boolean left) {
+        if (!wrist()) return;
+        DRIVE.time = time();
+        try {
+            for (Entry e : wornOn(Slot.WRIST)) {
+                Item it = item(e);
+                if (it == null) continue;
+                ms.push();
+                arm.rotate(ms);
+                if (left) ms.multiply(new org.joml.Quaternionf().rotationY((float) Math.PI));
+                applyEdit(ms, e.id());
+                if (it.z != null) it.z.render(ms, vcp, light, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF, plays(it, "idle"), DRIVE, null, null);
+                else for (BBRender.Loaded l : it.bb)
+                    BBRender.emit(l, bbBase(new Matrix4f(ms.peek().getPositionMatrix()).translate(5 / 16f, -2 / 16f, 0)), null, vcp, light, 0xFFFFFFFF, null);
+                ms.pop();
+            }
+        } catch (Throwable t) {
+            warn(t);
+        }
     }
 
     private static boolean gliderOn(ItemStack st) {
@@ -741,6 +802,91 @@ public final class Cos {
         }
         for (BBRender.Loaded l : it.bb)
             BBRender.emit(l, bbBase(new Matrix4f(ms.peek().getPositionMatrix())), null, vcp, light, 0xFFFFFFFF, null);
+    }
+
+    private static final Map<String, float[]> BOXES = new HashMap<>();
+
+    /** Настоящие габариты вещи в превью (блоки): только непрозрачные места, с учётом поворотов. minX minY minZ maxX maxY maxZ. */
+    private static float[] box(Entry e) {
+        float[] ready = BOXES.get(e.id());
+        if (ready != null) return ready;
+        Item it = item(e);
+        float[] b = {1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+        if (it != null) try {
+            if (it.z != null) try (net.minecraft.client.texture.NativeImage img = image(it.z.texture)) {
+                for (float[][] q : dev.overvisuals.visual.ModelCapture.shape(vcp -> preview(new MatrixStack(), vcp, e, 0xF000F0)))
+                    cells(q[0], q[1], b, (u, v) -> img == null || (img.getColorArgb(at(u, img.getWidth()), at(v, img.getHeight())) >>> 24) > 40);
+            } else for (BBRender.Loaded l : it.bb)
+                l.model().build(bbBase(new Matrix4f()), List.of(), (xyz, uv, nx, ny, nz, t) -> {
+                    int i = Math.min(t, l.textures().length - 1);
+                    boolean known = i >= 0 && l.rgb() != null && i < l.rgb().length && l.rgb()[i] != null;
+                    cells(xyz, uv, b, (u, v) -> !known || (l.pixel(i, u, v) >>> 24) > 40);
+                }, null);
+        } catch (Throwable t) {
+            warn(t);
+        }
+        if (b[0] > b[3]) {
+            float[] r = bounds(e);
+            for (int i = 0; i < 2; i++) {
+                b[i] = r[i] / 16f;
+                b[i + 3] = r[i + 2] / 16f;
+            }
+            b[2] = b[5] = 0;
+        }
+        BOXES.put(e.id(), b);
+        return b;
+    }
+
+    private static int at(float u, int size) { return Math.max(0, Math.min(size - 1, (int) (u * size))); }
+
+    private static net.minecraft.client.texture.NativeImage image(Identifier id) {
+        try (var in = MinecraftClient.getInstance().getResourceManager().open(id)) {
+            return net.minecraft.client.texture.NativeImage.read(in);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private interface Opaque { boolean at(float u, float v); }
+
+    /** Делит грань на клетки и добавляет к габаритам только те, где на текстуре что-то нарисовано. */
+    private static void cells(float[] p, float[] uv, float[] b, Opaque opaque) {
+        int n = 8;
+        for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+            if (!opaque.at(quad(uv, 2, 0, (i + 0.5f) / n, (j + 0.5f) / n), quad(uv, 2, 1, (i + 0.5f) / n, (j + 0.5f) / n))) continue;
+            for (int c = 0; c < 4; c++) for (int k = 0; k < 3; k++) {
+                float v = quad(p, 3, k, (i + (c & 1)) / (float) n, (j + (c >> 1)) / (float) n);
+                b[k] = Math.min(b[k], v);
+                b[k + 3] = Math.max(b[k + 3], v);
+            }
+        }
+    }
+
+    /** Значение внутри четырёхугольника по долям a (0-1-2-3 по кругу) и c. */
+    private static float quad(float[] v, int size, int k, float a, float c) {
+        float top = v[k] + (v[size + k] - v[k]) * a, low = v[size * 3 + k] + (v[size * 2 + k] - v[size * 3 + k]) * a;
+        return top + (low - top) * c;
+    }
+
+    /** Ставит вещь по центру и увеличивает так, чтобы она при покачивании заполняла w x h (матрица - центр ячейки, Y вниз). */
+    public static void fit(MatrixStack ms, Entry e, float w, float h, double time) {
+        float[] b = box(e);
+        float ex = b[3] - b[0], ey = b[4] - b[1], ez = b[5] - b[2], wide = (float) Math.hypot(ex, ez);
+        float k = Math.min(w / Math.max(0.02f, wide), h / Math.max(0.02f, ey * 0.97f + wide * 0.25f));
+        ms.scale(k, k, -k);
+        ms.multiply(new org.joml.Quaternionf().rotationX(0.25f).rotateY((float) (view(e) + Math.sin(time) * 0.55)));
+        ms.translate(-(b[0] + b[3]) / 2, -(b[1] + b[4]) / 2, -(b[2] + b[5]) / 2);
+    }
+
+    /** Какой стороной вещь повёрнута в превью: то, что носят на спине, - наружной, часы - циферблатом, остальное - лицом. */
+    private static double view(Entry e) {
+        String n = e.name().toLowerCase(Locale.ROOT);
+        return switch (e.slot()) {
+            case CAPE, BACK, ELYTRA -> Math.PI + 0.35;
+            case WRIST -> Math.PI * 1.5 - 0.35;
+            case PULSE -> n.contains("backpack") || n.contains("cape") ? Math.PI + 0.35 : 0.35;
+            default -> 0.35;
+        };
     }
 
     /** Габариты предмета в пикселях модели игрока (Y вниз, 0 - шея, 24 - ступни): minX minY maxX maxY. */

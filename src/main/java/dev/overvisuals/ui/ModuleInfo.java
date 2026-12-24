@@ -95,12 +95,13 @@ public final class ModuleInfo {
             Map.entry("customscoreboard", "Свой скорборд со своим шрифтом"),
             Map.entry("itemphysics", "Реалистичное падение предметов"),
             Map.entry("cosmetics", "Гардероб: шапки, плащи, крылья, ножи CS"),
+            Map.entry("bodyparts", "Убирает части тела: голову, руки, ноги, туловище"),
             Map.entry("model", "Своя модель игрока"),
             Map.entry("spin", "Вращение модели игрока"),
             Map.entry("selfnametag", "Ваш ник над головой"));
 
     private static final Set<String> PLAYER = Set.of("viewmodel", "swing", "pet", "items3d", "clickpearl", "emotes", "zoom", "sprint",
-            "cosmetics", "model", "spin", "selfnametag", "chinahat", "custominv", "hitsound");
+            "cosmetics", "bodyparts", "model", "spin", "selfnametag", "chinahat", "custominv", "hitsound");
 
     public static String desc(Module m) {
         return dev.overvisuals.core.Lang.desc(m.id, DESC.getOrDefault(m.id, ""));

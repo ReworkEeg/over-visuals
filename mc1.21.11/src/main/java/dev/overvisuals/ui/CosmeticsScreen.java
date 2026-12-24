@@ -4,6 +4,7 @@ import dev.overvisuals.core.Config;
 import dev.overvisuals.core.Modules;
 import dev.overvisuals.core.Setting;
 import dev.overvisuals.cos.Cos;
+import dev.overvisuals.visual.BodyParts;
 import dev.overvisuals.visual.Weapons;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -20,8 +21,8 @@ import java.util.*;
  * Нажатие на плитку надевает предмет, повторное - снимает. Отдельная вкладка - ножи CS вместо мечей.
  */
 public class CosmeticsScreen extends Screen {
-    private static final String KNIVES = "Ножи CS";
-    private static int tab = 0; // 0..Slot.length-1 - слоты, Slot.length - ножи
+    private static final String KNIVES = "Ножи CS", PARTS = "Части тела";
+    private static int tab = 0; // 0..Slot.length-1 - слоты, Slot.length - ножи, Slot.length + 1 - части тела
     private static String query = "";
     private static int page = 0;
     /** Вкладка «Оружие»: для какого предмета показывать скины (null - все). */
@@ -70,6 +71,39 @@ public class CosmeticsScreen extends Screen {
         return out;
     }
 
+    // ---------- части тела ----------
+    private static boolean parts() { return tab == Cos.Slot.values().length + 1; }
+
+    private float[] partRow(int i) { return new float[]{gridX(), top() + (100 + i * 50 + (i == 6 ? 14 : 0)) * s, 300 * s, 42 * s}; }
+
+    private float dollX() { return gridX() + 495 * s; }
+
+    private float dollY() { return top() + (WIN_H - 78) * s; }
+
+    private float dollH() { return 380 * s; }
+
+    private float dollYaw() { return Math.max(-0.45f, Math.min(0.45f, (mx - dollX()) / (420 * s))); }
+
+    private boolean flip(int part) {
+        BodyParts.toggle(part);
+        Config.save();
+        return true;
+    }
+
+    private void partsView(DrawContext ctx, Fonts.Atlas f, Fonts.Atlas small) {
+        Draw.text(ctx, f, "Нажмите на часть тела, чтобы убрать или вернуть её", gridX(), top() + 72 * s, 0xFF9A9AA2);
+        int over = MenuDoll.partAt((mx - dollX()) / dollH(), (dollY() - my) / dollH(), false);
+        for (int i = 0; i < 7; i++) {
+            float[] r = partRow(i);
+            float h = animate("bp" + i, inside(r) || i == over);
+            Draw.round(ctx, r[0], r[1], r[2], r[3], 10 * s, Draw.lerpColor(Theme.card(), Theme.hover(), h));
+            boolean off = i < 6 && BodyParts.hidden(i);
+            String state = i == 6 ? (Modules.BODY_PARTS.i("who") == 1 ? "У всех игроков" : "Только у меня") : off ? "Убрана" : "На месте";
+            Draw.text(ctx, f, i == 6 ? "У кого" : BodyParts.NAMES[i], r[0] + 16 * s, r[1] + (r[3] - f.lineHeight) / 2f, off ? 0xFF77777E : 0xFFF5F5F5);
+            Draw.text(ctx, small, state, r[0] + r[2] - 16 * s - small.width(state), r[1] + (r[3] - small.lineHeight) / 2f, off ? 0xFFFF6B5E : 0xFF9A9AA2);
+        }
+    }
+
     // ---------- раскладка ----------
     private float pw() { return MinecraftClient.getInstance().getWindow().getFramebufferWidth(); }
 
@@ -83,7 +117,7 @@ public class CosmeticsScreen extends Screen {
 
     private float[] tabRect(int i) {
         // все вкладки помещаются в окно: шаг сжимается, если вкладок много
-        float step = Math.min(40, (WIN_H - 74) / (Cos.Slot.values().length + 1f));
+        float step = Math.min(40, (WIN_H - 74) / (Cos.Slot.values().length + 2f));
         return new float[]{left() + 14 * s, top() + 64 * s + i * step * s, (SIDE - 28) * s, (step - 5) * s};
     }
 
@@ -101,7 +135,7 @@ public class CosmeticsScreen extends Screen {
     }
 
     /** Есть ли справа от поиска отдельный элемент (выбор предмета или размер питомца). */
-    private static boolean extra() { return slot() == Cos.Slot.WEAPON || slot() == Cos.Slot.PET; }
+    private static boolean extra() { return slot() == Cos.Slot.WEAPON || slot() == Cos.Slot.PET || slot() == Cos.Slot.WRIST; }
 
     private float[] search() {
         float w = (WIN_W - SIDE - 20) * s;
@@ -195,16 +229,16 @@ public class CosmeticsScreen extends Screen {
         Draw.text(ctx, title, "Гардероб", left() + 22 * s, top() + 20 * s, 0xFFF5F5F5);
         // слоты
         Cos.Slot[] slots = Cos.Slot.values();
-        for (int i = 0; i <= slots.length; i++) {
+        for (int i = 0; i <= slots.length + 1; i++) {
             float[] r = tabRect(i);
             boolean active = tab == i;
             float h = animate("tab" + i, inside(r));
             if (active) Draw.round(ctx, r[0], r[1], r[2], r[3], 10 * s, 0xFFF5F5F5);
             else Draw.round(ctx, r[0], r[1], r[2], r[3], 9 * s, Draw.alpha(Theme.hover(), h));
-            String name = i < slots.length ? slots[i].title : KNIVES;
+            String name = i < slots.length ? slots[i].title : i == slots.length ? KNIVES : PARTS;
             Draw.text(ctx, f, name, r[0] + 14 * s, r[1] + (r[3] - f.lineHeight) / 2f, active ? 0xFF0B0B0C : 0xFFB8B8BE);
             boolean worn = i < slots.length ? (slots[i] == Cos.Slot.WEAPON ? Cos.anySkin() : Cos.selected(slots[i]) != null)
-                    : Weapons.skin() > 0 || Modules.COSMETICS.i("weapon") > 0;
+                    : i > slots.length ? BodyParts.any() : Weapons.skin() > 0 || Modules.COSMETICS.i("weapon") > 0;
             if (worn) Draw.circle(ctx, r[0] + r[2] - 14 * s, r[1] + r[3] / 2, 3.5f * s, active ? 0xFF0B0B0C : 0xFFF5F5F5);
         }
         if (tab < slots.length) {
@@ -228,6 +262,12 @@ public class CosmeticsScreen extends Screen {
                     String lbl = (kindFilter == null ? "Все предметы" : kindFilter.title) + "  " + countKind(kindFilter);
                     lbl = fit(f, lbl, er[2] - 80 * s);
                     Draw.text(ctx, f, lbl, er[0] + (er[2] - f.width(lbl)) / 2, er[1] + (er[3] - f.lineHeight) / 2f, 0xFFF5F5F5);
+                } else if (slot() == Cos.Slot.WRIST) {
+                    // вторая рука с часами, когда в основной предмет
+                    boolean on = Modules.COSMETICS.on("watchhand");
+                    Draw.text(ctx, small, "Рука с часами", er[0] + 12 * s, er[1] + (er[3] - small.lineHeight) / 2f, 0xFFB8B8BE);
+                    String st = on ? "Видна с предметом" : "Только пустая";
+                    Draw.text(ctx, small, st, er[0] + er[2] - 12 * s - small.width(st), er[1] + (er[3] - small.lineHeight) / 2f, on ? 0xFFF5F5F5 : 0xFF77777E);
                 } else {
                     // размер питомца
                     Setting sz = Modules.PET.get("size");
@@ -250,13 +290,14 @@ public class CosmeticsScreen extends Screen {
                 hint = fit(small, hint, bottom(2)[0] - pager(1)[0] - 56 * s);
                 Draw.text(ctx, small, hint, pager(1)[0] + 46 * s, pager(0)[1] + (30 * s - small.lineHeight) / 2, 0xFF77777E);
             }
-        } else {
+        } else if (parts()) partsView(ctx, f, small);
+        else {
             Draw.text(ctx, f, "Нож заменяет любой меч в руке: доставание, осмотр (R), удары как в CS", gridX(),
                     top() + 72 * s, 0xFF9A9AA2);
         }
         // плитки
         List<Cos.Entry> list = items();
-        int count = tab < slots.length ? list.size() : Weapons.NAMES.length - 1;
+        int count = parts() ? 0 : tab < slots.length ? list.size() : Weapons.NAMES.length - 1;
         page = Math.max(0, Math.min(page, pages(count) - 1));
         int from = page * perPage();
         Cos.Entry worn = slot() == null ? null : Cos.selected(slot());
@@ -288,7 +329,7 @@ public class CosmeticsScreen extends Screen {
             }
         }
         // страницы
-        for (int i = 0; i < 2; i++) {
+        if (!parts()) for (int i = 0; i < 2; i++) {
             float[] r = pager(i);
             float h = animate("pg" + i, inside(r));
             Draw.round(ctx, r[0], r[1], r[2], r[3], 9 * s, Draw.lerpColor(Theme.card(), Theme.hover(), h));
@@ -296,9 +337,10 @@ public class CosmeticsScreen extends Screen {
             Draw.text(ctx, title, a, r[0] + (r[2] - title.width(a)) / 2, r[1] + (r[3] - title.lineHeight) / 2f, 0xFFF5F5F5);
         }
         String pg = (page + 1) + " / " + pages(count) + "   (" + count + ")";
-        Draw.text(ctx, small, pg, pager(0)[0] + 44 * s, pager(0)[1] + (30 * s - small.lineHeight) / 2, 0xFFB8B8BE);
-        String[] labels = {"Снять", "Назад", "Редактор"};
+        if (!parts()) Draw.text(ctx, small, pg, pager(0)[0] + 44 * s, pager(0)[1] + (30 * s - small.lineHeight) / 2, 0xFFB8B8BE);
+        String[] labels = {parts() ? "Вернуть всё" : "Снять", "Назад", "Редактор"};
         for (int i = 0; i < 3; i++) {
+            if (i == 2 && mc.player == null) continue; // редактору нужен игрок в мире
             float[] r = bottom(i);
             float h = animate("b" + i, inside(r));
             Draw.round(ctx, r[0], r[1], r[2], r[3], 9 * s, Draw.lerpColor(Theme.card(), Theme.hover(), h));
@@ -306,6 +348,7 @@ public class CosmeticsScreen extends Screen {
         }
         Draw.fade = 1f;
         Draw.end(ctx);
+        if (parts()) MenuDoll.show(ctx, MenuDoll.figure(dollX(), dollY(), dollH() / 2, dollYaw()));
 
         // 3D-превью поверх плиток
         if (tab < slots.length && show > 0.3f) {
@@ -315,8 +358,8 @@ public class CosmeticsScreen extends Screen {
             for (int i = 0; i < perPage() && from + i < count; i++) {
                 float[] r = tile(i);
                 float h = anim.getOrDefault("t" + tab + ":" + (from + i), 0f);
-                icon(ctx, list.get(from + i), r[0] + r[2] / 2, r[1] - h * 3 * s + (r[3] - 22 * s) / 2 + 4 * s,
-                        Math.min(r[2], r[3] - 40 * s) * 0.42f * (1 + 0.06f * h), time * 0.8 + i * 0.7);
+                icon(ctx, list.get(from + i), r[0] + r[2] / 2, r[1] - h * 3 * s + (r[3] - 26 * s) / 2 + 2 * s,
+                        (r[2] - 22 * s) * (1 + 0.06f * h), (r[3] - 42 * s) * (1 + 0.06f * h), time * 0.8 + i * 0.7);
             }
             if (!previews.isEmpty())
                 ctx.state.addSpecialElement(new dev.overvisuals.compat.CosPreview.State(
@@ -326,16 +369,13 @@ public class CosmeticsScreen extends Screen {
 
     private final java.util.List<dev.overvisuals.compat.CosPreview.Item> previews = new java.util.ArrayList<>();
 
-    private void icon(DrawContext ctx, Cos.Entry e, float cx, float cy, float half, double time) {
+    private void icon(DrawContext ctx, Cos.Entry e, float cx, float cy, float w, float h, double time) {
         if (!Cos.cached(e)) {
             if (loadsThisFrame >= 2) return; // загружаем не больше двух моделей за кадр, чтобы не было рывков
             loadsThisFrame++;
         }
         if (Cos.item(e) == null) return;
-        float[] b = Cos.bounds(e);
-        float ext = Math.max(b[2] - b[0], b[3] - b[1]) / 16f;
-        float k = half * 2 / Math.max(0.05f, ext);
-        previews.add(new dev.overvisuals.compat.CosPreview.Item(e, cx, cy, half, time));
+        previews.add(new dev.overvisuals.compat.CosPreview.Item(e, cx, cy, w, h, time));
     }
 
     // ---------- ввод ----------
@@ -348,7 +388,7 @@ public class CosmeticsScreen extends Screen {
         my = (float) (mouseY * gs);
         if (button != 0) return true;
         Cos.Slot[] slots = Cos.Slot.values();
-        for (int i = 0; i <= slots.length; i++) {
+        for (int i = 0; i <= slots.length + 1; i++) {
             if (inside(tabRect(i))) {
                 if (tab != i) page = 0;
                 tab = i;
@@ -358,11 +398,26 @@ public class CosmeticsScreen extends Screen {
         if (tab < slots.length && extra() && inside(extraRect())) {
             float[] er = extraRect();
             if (slot() == Cos.Slot.WEAPON) stepKind(mx < er[0] + er[2] / 2 ? -1 : 1);
-            else dragSize = true;
+            else if (slot() == Cos.Slot.WRIST) {
+                Setting w = Modules.COSMETICS.get("watchhand");
+                w.value = w.on() ? 0 : 1;
+                Config.save();
+            } else dragSize = true;
             return true;
         }
+        if (parts()) {
+            for (int i = 0; i < 6; i++) if (inside(partRow(i))) return flip(i);
+            if (inside(partRow(6))) {
+                Setting who = Modules.BODY_PARTS.get("who");
+                who.value = 1 - who.i();
+                Config.save();
+                return true;
+            }
+            int hit = MenuDoll.partAt((mx - dollX()) / dollH(), (dollY() - my) / dollH(), false);
+            if (hit >= 0) return flip(hit);
+        }
         List<Cos.Entry> list = items();
-        int count = tab < slots.length ? list.size() : Weapons.NAMES.length - 1;
+        int count = parts() ? 0 : tab < slots.length ? list.size() : Weapons.NAMES.length - 1;
         int from = page * perPage();
         for (int i = 0; i < perPage() && from + i < count; i++) {
             if (!inside(tile(i))) continue;
@@ -386,10 +441,11 @@ public class CosmeticsScreen extends Screen {
         else if (inside(bottom(0))) {
             if (tab < slots.length && slots[tab] == Cos.Slot.WEAPON) Cos.clearSkins(kindFilter);
             else if (tab < slots.length) Cos.equip(slots[tab], null);
+            else if (parts()) BodyParts.showAll();
             else Modules.COSMETICS.get("weapon").value = 0;
             Config.save();
         } else if (inside(bottom(1))) close();
-        else if (inside(bottom(2))) MinecraftClient.getInstance().setScreen(new ModelEditorScreen(this));
+        else if (inside(bottom(2)) && MinecraftClient.getInstance().player != null) MinecraftClient.getInstance().setScreen(new ModelEditorScreen(this));
         return true;
     }
 
@@ -404,7 +460,7 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double h, double v) {
-        int count = tab < Cos.Slot.values().length ? items().size() : Weapons.NAMES.length - 1;
+        int count = parts() ? 0 : tab < Cos.Slot.values().length ? items().size() : Weapons.NAMES.length - 1;
         page = Math.max(0, Math.min(pages(count) - 1, page + (v < 0 ? 1 : -1)));
         return true;
     }
@@ -436,6 +492,7 @@ public class CosmeticsScreen extends Screen {
     @Override
     public void close() {
         Config.save();
-        MinecraftClient.getInstance().setScreen(ClickGui.menu());
+        MinecraftClient mc = MinecraftClient.getInstance();
+        mc.setScreen(mc.world == null ? new MainMenu() : ClickGui.menu()); // из главного меню - обратно в него
     }
 }

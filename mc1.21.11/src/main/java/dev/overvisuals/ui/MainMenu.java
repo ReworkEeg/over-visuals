@@ -22,10 +22,10 @@ import java.util.Map;
 
 /**
  * Главное меню: живой фон - шейдер звёздного неба, экран приветствия с ником игрока ("нажмите любую клавишу"),
- * затем кнопки и экран аккаунтов.
+ * затем кнопки слева, живой персонаж в косметике справа ({@link MenuDoll}) и экран аккаунтов.
  */
 public class MainMenu extends Screen {
-    private static final String[] BIG = {"Одиночная игра", "Сетевая игра", "Аккаунты", "Начать сначала"};
+    private static final String[] BIG = {"Одиночная игра", "Сетевая игра", "Гардероб", "Аккаунты", "Начать сначала"};
     private static final int WHITE = 0xFFF2F2F5, GREY = 0xFF6E6E78;
 
     /** Открыт ли обычный экран Minecraft (кнопка "Vanilla"). */
@@ -41,6 +41,8 @@ public class MainMenu extends Screen {
     private float unlockK = unlockedOnce ? 1f : 0f, zoom = unlockedOnce ? 1f : 1.08f;
     private final Map<String, Float> anim = new HashMap<>();
     private String input = "";
+    /** Один на все открытия меню: остаётся там, где его поставили. */
+    private static final MenuDoll DOLL = new MenuDoll();
     private float s, mx, my, pw, ph, dt;
     private long last = System.nanoTime();
     private final long start = System.nanoTime();
@@ -72,17 +74,19 @@ public class MainMenu extends Screen {
 
     private static float ease(float x) { return 1 - (float) Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
 
-    /** Верх центрального блока (логотип, 3 кнопки, ряд иконок) с подъёмом при появлении. */
-    private float menuTop() { return ph / 2f - 109 * s + (1 - ease(unlockK)) * 40 * s; }
+    /** Верх левого столбца (логотип, кнопки, ряд иконок) с подъёмом при появлении. */
+    private float menuTop() { return ph / 2f - 137 * s + (1 - ease(unlockK)) * 40 * s; }
 
-    private float[] big(int i) {
-        float w = 256 * s, h = 24 * s;
-        return new float[]{pw / 2f - w / 2, menuTop() + 48 * s + i * 30 * s, w, h};
-    }
+    private float menuLeft() { return Math.max(24 * s, pw * 0.075f); }
 
-    private float[] small(int i) {
-        return new float[]{pw / 2f - 72 * s + i * 30 * s, menuTop() + 194 * s, 24 * s, 24 * s};
-    }
+    private float[] big(int i) { return new float[]{menuLeft(), menuTop() + 52 * s + i * 36 * s, 232 * s, 30 * s}; }
+
+    private float[] small(int i) { return new float[]{menuLeft() + i * 34 * s, menuTop() + 242 * s, 28 * s, 28 * s}; }
+
+    /** Место персонажа и пол под ним. */
+    private float dollX() { return Math.max(menuLeft() + 330 * s, pw * 0.7f); }
+
+    private float dollFloor() { return ph / 2f + 172 * s; }
 
     /** Кнопки справа сверху: 0 - фон меню, 1 - обычное меню Minecraft. */
     private float[] corner(int i) { return new float[]{pw - 32 * s - i * 20 * s, 16 * s, 16 * s, 16 * s}; }
@@ -104,7 +108,7 @@ public class MainMenu extends Screen {
 
     private static final String[] SMALL = {"Настройки", "Язык", "Папка модов", "Обычное меню", "Выход"};
     private static final String[] SMALL_ICON = {"gear", "globe", "folder", "back", "power"};
-    private static final String[] BIG_ICON = {"person", "people", "card", "back"};
+    private static final String[] BIG_ICON = {"play", "people", "person", "card", "back"};
 
     // ================= отрисовка =================
     @Override
@@ -166,6 +170,11 @@ public class MainMenu extends Screen {
         }
         Draw.fade = base;
         Draw.end(ctx);
+        // персонаж - поверх всего, чтобы его можно было пронести над кнопками; при смене экрана уходит вправо
+        if (unlocked) {
+            DOLL.tick(dt, dollX(), dollFloor(), s, mx, my, pw);
+            if (view == View.MAIN && viewK > 0.01f) DOLL.draw(ctx, dt, (1 - ease(viewK)) * pw * 0.45f);
+        }
     }
 
     /** Приветствие при входе: «Добро пожаловать», под ним голова и ник игрока. Строки появляются по очереди. */
@@ -200,32 +209,48 @@ public class MainMenu extends Screen {
         float top = menuTop();
         // логотип и название
         Draw.fade = a * ease(unlockK * 1.3f);
-        Fonts.Atlas title = font(16);
+        Fonts.Atlas title = font(21);
         String name = "Over Visuals";
-        float lw = 18 * s + 6 * s + title.width(name), lx = pw / 2f - lw / 2f, ly = top + 8 * s;
-        OverUi.icon(ctx, "logo", lx + 9 * s, ly, 11 * s, accent(), OverUi.BG);
-        Draw.text(ctx, title, name, lx + 24 * s, ly - title.lineHeight / 2f, OverUi.TEXT);
-        for (int i = 0; i < 9; i++) {
-            float delay = i * 0.06f;
+        float lx = menuLeft(), ly = top + 14 * s;
+        OverUi.icon(ctx, "logo", lx + 14 * s, ly, 15 * s, accent(), OverUi.BG);
+        Draw.text(ctx, title, name, lx + 38 * s, ly - title.lineHeight / 2f, OverUi.TEXT);
+        int main = BIG.length;
+        for (int i = 0; i < main + SMALL.length; i++) {
+            float delay = i * 0.05f;
             float k = ease((unlockK - 0.15f - delay) / 0.6f);
             if (k <= 0.01f) continue;
-            float[] r = i < 4 ? big(i) : small(i - 4);
-            boolean hov = inside(r) && unlockK >= 1 && view == target;
+            float[] r = i < main ? big(i) : small(i - main);
+            boolean hov = inside(r) && !DOLL.busy() && unlockK >= 1 && view == target;
             float h = animate("b" + i, hov, 14);
-            float y = r[1] + (1 - k) * 14 * s;
+            float y = r[1];
+            r[0] -= (1 - k) * 26 * s; // выезжают слева
             Draw.fade = a * k;
-            if (i < 4) OverUi.button(ctx, r[0], y, r[2], r[3], s, BIG[i], BIG_ICON[i], i >= 2 ? 1 : 0, h);
+            if (i < main) sideButton(ctx, r, BIG[i], BIG_ICON[i], h);
             else {
-                OverUi.iconButton(ctx, r[0], y, r[2], s, SMALL_ICON[i - 4], i == 8, h);
+                OverUi.iconButton(ctx, r[0], y, r[2], s, SMALL_ICON[i - main], i == main + 4, h);
                 if (h > 0.02f) { // подпись под иконкой
                     Fonts.Atlas tf = font(6);
-                    String tip = SMALL[i - 4];
+                    String tip = SMALL[i - main];
                     Draw.text(ctx, tf, tip, r[0] + r[2] / 2 - tf.width(tip) / 2f, y + r[3] + 6 * s,
-                            Draw.alpha(i == 7 ? OverUi.RED : OverUi.SOFT, h));
+                            Draw.alpha(i == main + 4 ? OverUi.RED : OverUi.SOFT, h));
                 }
             }
         }
+        Draw.fade = a * ease(unlockK) * 0.8f;
+        DOLL.shadow(ctx);
+        Fonts.Atlas hf = font(8);
+        String hint = "ЛКМ - взять или ткнуть  ·  ПКМ - покрутить";
+        Draw.text(ctx, hf, hint, dollX() - hf.width(hint) / 2f, dollFloor() + 24 * s, OverUi.SOFT);
         Draw.fade = a;
+    }
+
+    /** Кнопка бокового столбца: значок и надпись слева, при наведении надпись чуть отъезжает. */
+    private void sideButton(DrawContext ctx, float[] r, String label, String icon, float h) {
+        int bg = Draw.lerpColor(OverUi.BTN, OverUi.BTN_H, h), fg = Draw.lerpColor(0xFFB4B4BC, OverUi.TEXT, h);
+        Draw.round(ctx, r[0], r[1], r[2], r[3], 9 * s, bg);
+        OverUi.icon(ctx, icon, r[0] + 17 * s, r[1] + r[3] / 2f, 5 * s, h > 0.5f ? accent() : fg, bg);
+        Fonts.Atlas f = font(9.5f);
+        Draw.text(ctx, f, label, r[0] + (32 + 3 * h) * s, r[1] + (r[3] - f.lineHeight) / 2f, fg);
     }
 
     /** Углы экрана: аккаунт, кнопки фона и обычного меню, версия, время. */
@@ -346,6 +371,7 @@ public class MainMenu extends Screen {
         if (unlocked) return;
         unlocked = true;
         unlockedOnce = true;
+        DOLL.drop(); // появляется, падая сверху
     }
 
     private void go(View v) {
@@ -372,6 +398,7 @@ public class MainMenu extends Screen {
             Config.save();
             return true;
         }
+        if (view == View.MAIN && DOLL.press(mx, my, button)) return true;
         if (inside(vanillaButton()) && button == 0) {
             vanilla = true;
             mc.setScreen(new TitleScreen());
@@ -380,10 +407,11 @@ public class MainMenu extends Screen {
         switch (view) {
             case MAIN -> {
                 if (button != 0) return true;
-                for (int i = 0; i < 4; i++) if (inside(big(i))) {
+                for (int i = 0; i < BIG.length; i++) if (inside(big(i))) {
                     if (i == 0) mc.setScreen(new SelectWorldScreen(this));
                     else if (i == 1) mc.setScreen(new MultiplayerScreen(this));
-                    else if (i == 2) go(View.ACCOUNTS);
+                    else if (i == 2) mc.setScreen(new CosmeticsScreen());
+                    else if (i == 3) go(View.ACCOUNTS);
                     else mc.setScreen(new SetupScreen());
                     return true;
                 }
@@ -411,6 +439,18 @@ public class MainMenu extends Screen {
             }
         }
         return true;
+    }
+
+    @Override
+    public boolean mouseReleased(net.minecraft.client.gui.Click click) {
+        DOLL.release();
+        return true;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        DOLL.stop();
     }
 
     private void submit() {
@@ -476,6 +516,9 @@ public class MainMenu extends Screen {
 
     @Override
     public boolean shouldCloseOnEsc() { return false; }
+
+    /** Для автоматических скриншотов. */
+    static MenuDoll doll() { return DOLL; }
 
     /** Для автоматических скриншотов. */
     public void debug(boolean unlock, int v) {

@@ -401,7 +401,7 @@ public final class ZModel {
             float u1 = f[0] / texW, v1 = f[1] / texH, u2 = f[2] / texW, v2 = f[3] / texH;
             float[][] uv = {{u1, v1}, {u2, v1}, {u2, v2}, {u1, v2}};
             Vector3f n = nm.transformDirection(new Vector3f(-normals[k][0], -normals[k][1], normals[k][2])).normalize();
-            for (int v = 0; v < 4; v++) {
+            for (int v = 3; v >= 0; v--) { // обход вершин - как у моделей Minecraft: по нему игра решает, какая сторона грани освещена
                 float[] p = corners[k][v];
                 Vector4f w = mat.transform(new Vector4f(-p[0] / 16f, -p[1] / 16f, p[2] / 16f, 1));
                 vc.vertex(w.x, w.y, w.z).color(color).texture(uv[v][0], uv[v][1]).overlay(overlay).light(light).normal(n.x, n.y, n.z);

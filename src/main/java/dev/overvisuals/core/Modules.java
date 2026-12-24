@@ -428,10 +428,16 @@ public final class Modules {
             Setting.slider("spin", "Вращение в полёте, %", 100, 0, 300, 10),
             Setting.toggle("flat", "Ложатся плашмя", true));
 
+    public static final Module BODY_PARTS = new Module("bodyparts", "BodyParts", false,
+            Setting.toggle("head", "Скрыть голову", true), Setting.toggle("body", "Скрыть туловище", false),
+            Setting.toggle("rarm", "Скрыть правую руку", false), Setting.toggle("larm", "Скрыть левую руку", false),
+            Setting.toggle("rleg", "Скрыть правую ногу", false), Setting.toggle("lleg", "Скрыть левую ногу", false),
+            Setting.mode("who", "У кого", "Только у меня", "У всех игроков"));
+
     public static final Module COSMETICS = new Module("cosmetics", "Cosmetics", false,
             Setting.text("head", "Голова", "").hide(), Setting.text("body", "Одежда", "").hide(),
             Setting.text("cape", "Плащ", "").hide(), Setting.text("back", "Спина", "").hide(),
-            Setting.text("neck", "Ожерелье", "").hide(), Setting.text("wrist", "Часы", "").hide(),
+            Setting.text("neck", "Ожерелье", "").hide(), Setting.text("wrist", "Часы", "").hide(), Setting.toggle("watchhand", "Рука с часами рядом с предметом", true),
             Setting.text("character", "Персонаж", "").hide(), Setting.text("pet", "Питомец", "").hide(),
             Setting.text("weapon_cos", "Оружие", "").hide(), Setting.text("bow", "Лук", "").hide(),
             Setting.text("elytra", "Элитры", "").hide(), Setting.text("pulsecos", "Косметика Пульса", "").hide(), Setting.text("edits", "Правки моделей", "").hide(),
@@ -668,7 +674,7 @@ public final class Modules {
     public static final List<Module> ALL = List.of(WATERMARK, TARGET_HUD, INVENTORY, POTIONS, ARMOR, KEYSTROKES, COORDS,
             ARRAY_LIST, INFO, HITMARKER, CAR, BROWSER, COMBO, STATS, LOW_HP, MENU, TARGET_ESP, GLOW_AURA, KILL_EFFECT, HIT_SOUND, DEATH_POINT, ITEM_HIGHLIGHT, WEATHER,
             BLOCK_OVERLAY, SKYBOX, MOTION_BLUR, ASPECT, TRAILS, TRAIL_PARTICLES, PARTICLES, HIT_PARTICLES, FAKE_PLAYER,
-            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, SHOCKWAVES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, SPIN, SELF_NAMETAG,
+            FULLBRIGHT, NO_RENDER, CHINA_HAT, VIEW_MODEL, SWING, CUSTOM_INV, FPS_BOOST, JUMP_CIRCLES, SHOCKWAVES, PET, EMOTES, ZOOM, TOGGLE_SPRINT, COSMETICS, BODY_PARTS, SPIN, SELF_NAMETAG,
             NAME_PROTECT, AUTO_EAT, LOCK_SLOT, COMMAND_FIX, ITEM_PHYSICS, BETTER_ANIM, LIVE_ANIM, CUSTOM_TAB, CUSTOM_SCOREBOARD, NAMETAGS, SHADERS, GROUND_SHADER, TEXTURE_MIN, HAND_SHADER, CHAMS, CHUNK_ANIMATOR, GPS, CROSSHAIR, TIME_CHANGER, TRAJECTORIES, DAMAGE_NUMBERS, BLOCK_BREAK,
             COOLDOWNS, HOTKEYS, BETTER_NEAR, TOTEMS, DURABILITY, SERVER_INFO, MUSIC, FREELOOK, TOGGLE_SNEAK, AUTO_RESPAWN, AUTO_GG, CHAT_PLUS, SCREENSHOT, WAYPOINTS);
 }

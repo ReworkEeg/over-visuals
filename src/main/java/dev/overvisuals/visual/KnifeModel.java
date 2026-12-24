@@ -274,7 +274,7 @@ public final class KnifeModel {
             float u0 = uv[0] / texW, v0 = uv[1] / texH, u1 = (uv[0] + uv[2]) / texW, v1 = (uv[1] + uv[3]) / texH;
             float[][] us = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
             Vector3f n = nm.transform(new Vector3f(normals[k][0], normals[k][1], normals[k][2]));
-            for (int i = 0; i < 4; i++) {
+            for (int i = 3; i >= 0; i--) {
                 float[] p = f[k][i];
                 vc.vertex(mat, p[0], p[1], p[2]).color(0xFFFFFFFF).texture(us[i][0], us[i][1]).overlay(OverlayTexture.DEFAULT_UV)
                         .light(light).normal(n.x, n.y, n.z);

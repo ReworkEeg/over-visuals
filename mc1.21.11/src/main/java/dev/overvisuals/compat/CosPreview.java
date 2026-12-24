@@ -8,7 +8,6 @@ import net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderStat
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
-import org.joml.Quaternionf;
 
 import java.util.List;
 
@@ -20,12 +19,15 @@ public final class CosPreview {
     private CosPreview() {}
 
     /** Одна модель: центр и полуразмер в пикселях окна, время для покачивания. */
-    public record Item(Cos.Entry entry, float cx, float cy, float half, double time) {}
+    public record Item(Cos.Entry entry, float cx, float cy, float w, float h, double time) {}
 
-    public record State(List<Item> items, int x1, int y1, int x2, int y2, float scale,
+    public record State(List<Item> items, java.util.function.BiConsumer<MatrixStack, VertexConsumerProvider> extra, int x1, int y1, int x2, int y2, float scale,
                         ScreenRect scissorArea, ScreenRect bounds) implements SpecialGuiElementRenderState {
-        public State(List<Item> items, int w, int h) {
-            this(items, 0, 0, w, h, 1f, null, SpecialGuiElementRenderState.createBounds(0, 0, w, h, null));
+        public State(List<Item> items, int w, int h) { this(items, null, w, h); }
+
+        /** extra рисует что угодно своё в пикселях окна (персонаж меню). */
+        public State(List<Item> items, java.util.function.BiConsumer<MatrixStack, VertexConsumerProvider> extra, int w, int h) {
+            this(items, extra, 0, 0, w, h, 1f, null, SpecialGuiElementRenderState.createBounds(0, 0, w, h, null));
         }
     }
 
@@ -49,17 +51,16 @@ public final class CosPreview {
             MinecraftClient mc = MinecraftClient.getInstance();
             mc.gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.ENTITY_IN_UI);
             float ws = (float) mc.getWindow().getScaleFactor();
-            ms.scale(1f / ws, 1f / ws, 1f / ws); // дальше - пиксели окна
+            ms.scale(1f / ws, 1f / ws, -1f / ws); // дальше - пиксели окна; ось Z уже перевёрнута игрой - возвращаем как в 1.21.4
             ms.translate(-(st.x2() - st.x1()) * ws / 2f, 0, 0); // к левому верхнему углу
+            if (st.extra() != null) {
+                st.extra().accept(ms, vertexConsumers);
+                vertexConsumers.draw();
+            }
             for (Item it : st.items()) {
-                float[] b = Cos.bounds(it.entry());
-                float ext = Math.max(b[2] - b[0], b[3] - b[1]) / 16f;
-                float k = it.half() * 2 / Math.max(0.05f, ext);
                 ms.push();
                 ms.translate(it.cx(), it.cy(), 0);
-                ms.scale(k, k, -k);
-                ms.multiply(new Quaternionf().rotationX(-0.25f).rotateY((float) (Math.PI + 0.5 + Math.sin(it.time()) * 0.6)));
-                ms.translate(-(b[0] + b[2]) / 32f, -(b[1] + b[3]) / 32f, 0);
+                Cos.fit(ms, it.entry(), it.w(), it.h(), it.time());
                 try {
                     Cos.preview(Cos.copy(ms), vertexConsumers, it.entry(), 0xF000F0);
                 } catch (Throwable t) {

@@ -297,7 +297,7 @@ public final class WorldVisuals {
                     crystal(c, time * 1.5 + i, 0.2 * size, 0.065 * size, color);
                 }
             }
-            case 1 -> EspModes.ghosts(base, h, r, time, size, color); // призраки: потоки светящихся частиц
+            case 1 -> EspModes.ghosts(base, h, espW, r, time, size, color); // призраки: потоки светящихся частиц
             case 2 -> scan(base, ModelCapture.capture(t, delta), time, size, color); // по самой модели
             case 4 -> EspModes.glow(base, ModelCapture.capture(t, delta), time, size, color);
             case 5 -> EspModes.cards(base, h, r, time, size, color);

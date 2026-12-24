@@ -27,4 +27,13 @@ public class PlayerEntityRendererMixin {
         double drop = dev.overvisuals.car.Cars.seatDrop();
         if (drop > 0) cir.setReturnValue(cir.getReturnValue().add(0, -drop, 0));
     }
+
+    /** Часы на руке от первого лица. */
+    @Inject(method = "renderArm", at = @At("TAIL"))
+    private void overvisuals$wrist(net.minecraft.client.util.math.MatrixStack matrices, net.minecraft.client.render.VertexConsumerProvider consumers, int light,
+                                   net.minecraft.util.Identifier skin, net.minecraft.client.model.ModelPart arm, boolean sleeve, CallbackInfo ci) {
+        if (!Cos.wrist()) return;
+        var left = ((PlayerEntityRenderer) (Object) this).getModel().leftArm;
+        Cos.wrist(matrices, consumers, light, arm, arm == left);
+    }
 }

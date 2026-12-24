@@ -25,7 +25,12 @@ public class HeldItemFeatureRendererMixin {
     @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
     private void overvisuals$weapon(ArmedEntityRenderState state, ItemRenderState item, ItemStack heldStack, Arm arm, MatrixStack ms,
                                     net.minecraft.client.render.command.OrderedRenderCommandQueue queue, int light, CallbackInfo ci) {
-        if (!(state instanceof PlayerEntityRenderState ps) || !Cos.local(ps)) return;
+        if (!(state instanceof PlayerEntityRenderState ps)) return;
+        if (dev.overvisuals.visual.BodyParts.applies(ps) && dev.overvisuals.visual.BodyParts.hidden(arm == Arm.RIGHT ? 2 : 3)) {
+            ci.cancel(); // руки нет - и предмету держаться не на чем
+            return;
+        }
+        if (!Cos.local(ps)) return;
         var p = MinecraftClient.getInstance().player;
         ItemStack stack = arm == p.getMainArm() ? p.getMainHandStack() : p.getOffHandStack();
         if (!Weapons.replaces(stack)) return;

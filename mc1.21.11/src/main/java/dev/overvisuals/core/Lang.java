@@ -162,6 +162,20 @@ public final class Lang {
         p("Обновить", "Reload");
         p("Создан ", "Created ");
         p("Гардероб", "Wardrobe");
+        p("Рука с часами рядом с предметом", "Watch hand next to held item");
+        p("Рука с часами", "Watch hand");
+        p("Скрыть голову", "Hide head");
+        p("Скрыть туловище", "Hide torso");
+        p("Скрыть правую руку", "Hide right arm");
+        p("Скрыть левую руку", "Hide left arm");
+        p("Скрыть правую ногу", "Hide right leg");
+        p("Скрыть левую ногу", "Hide left leg");
+        p("Только у меня", "Only me");
+        p("У всех игроков", "All players");
+        p("Части тела", "Body parts");
+        p("У кого", "For whom");
+        p("Нажмите на часть тела, чтобы убрать или вернуть её", "Click a body part to remove it or bring it back");
+        p("ЛКМ - взять или ткнуть  ·  ПКМ - покрутить", "LMB - grab or poke  ·  RMB - spin");
         p("Конфиги", "Configs");
         p("Конфиг ", "Config ");
         p("РАЗДЕЛЫ", "SECTIONS");
@@ -343,6 +357,7 @@ public final class Lang {
             Map.entry("customscoreboard", "Custom scoreboard with its own font"),
             Map.entry("itemphysics", "Realistic item drops"),
             Map.entry("cosmetics", "Wardrobe: hats, capes, wings, CS knives"),
+            Map.entry("bodyparts", "Removes body parts: head, arms, legs, torso"),
             Map.entry("model", "Your own player model"),
             Map.entry("spin", "Player model spinning"),
             Map.entry("selfnametag", "Your name above your head"));

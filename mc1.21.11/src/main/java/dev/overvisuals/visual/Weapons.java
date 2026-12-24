@@ -344,6 +344,7 @@ public final class Weapons {
             }
             if (mirror < 0) m.peek().getNormalMatrix().scale(-1, 1, 1);
             arm.render(m, vcp.getBuffer(net.minecraft.client.render.RenderLayers.entityTranslucent(skin)), light, OverlayTexture.DEFAULT_UV);
+            Cos.wrist(m, vcp, light, arm, i == 1);
             arm.resetTransform();
         }
     }

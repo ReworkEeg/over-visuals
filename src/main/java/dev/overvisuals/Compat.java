@@ -79,4 +79,15 @@ public final class Compat {
         p.pivotY += y;
         p.pivotZ += z;
     }
+
+    private static net.minecraft.client.util.SkinTextures own() {
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        return mc.getSkinProvider().getSkinTextures(mc.getGameProfile());
+    }
+
+    /** Скин игрока, который запустил игру (работает и без мира). */
+    public static Identifier ownSkin() { return own().texture(); }
+
+    /** Тонкие ли у этого скина руки. */
+    public static boolean slim() { return own().model() == net.minecraft.client.util.SkinTextures.Model.SLIM; }
 }
