@@ -31,8 +31,8 @@ public final class SkyShader {
     private static long last;
     private static boolean broken;
 
-    /** Стили Skybox с шейдерным куполом: 5 волны, 6 каустика, 7 матрица, 8 звёздное поле. */
-    public static final int[] MODES = {0, 1, 3, 4};
+    /** Стили Skybox с шейдерным куполом: 5 волны, 6 каустика, 7 матрица, 8 звёздное поле, 9 Interstellar, 10 BetterSky, 11 Space. */
+    public static final int[] MODES = {0, 1, 3, 4, 7, 8, 9};
 
     public static boolean active() {
         return Modules.SKYBOX.enabled && Modules.SKYBOX.i("style") >= 5 && !broken;
@@ -63,10 +63,10 @@ public final class SkyShader {
         float ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
         dev.overvisuals.ui.Proj.begin(mc);
         float lx = 1f / Math.max(1e-4f, dev.overvisuals.ui.Proj.m00()), ly = 1f / Math.max(1e-4f, dev.overvisuals.ui.Proj.m11());
-        int style = Math.max(5, Math.min(8, m.i("style")));
+        int style = Math.max(5, Math.min(11, m.i("style")));
         fog = Sky.shaderFog() | 0xFF000000;
         fogK = 1f;
-        draw(fx, fy, fz, rx, rz, ux, uy, uz, lx, ly, time, MODES[style - 5], m.color(), m.f("sscale") / 100f, m.f("sint") / 100f);
+        draw(fx, fy, fz, rx, rz, ux, uy, uz, lx, ly, time, MODES[style - 5], style >= 9 ? Sky.tint(style) : m.color(), m.f("sscale") / 100f, m.f("sint") / 100f);
         fogK = 0f;
     }
 

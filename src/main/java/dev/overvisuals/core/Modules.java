@@ -40,12 +40,12 @@ public final class Modules {
             Setting.text("source", "Источник музыки", "").hide()));
 
     public static final Module TARGET_HUD = new Module("targethud", "Target HUD", true, with(place(62, 58),
-            Setting.mode("follow", "Положение", "У цели", "На экране"),
-            Setting.mode("style", "Вид", "Компакт", "Кольцо"),
-            Setting.toggle("glass", "Жидкое стекло", true)));
+            Setting.mode("style", "Вид", "Компакт", "Кольцо", "3D у цели"),
+            Setting.mode("side", "Сторона", "Слева от цели", "Справа от цели").when(() -> Modules.TARGET_HUD.i("style") == 2),
+            Setting.toggle("glass", "Жидкое стекло", true).when(() -> Modules.TARGET_HUD.i("style") != 2)));
 
-    static { // место на экране нужно, только когда панель не ходит за целью
-        for (String id : new String[]{"x", "y"}) TARGET_HUD.get(id).when(() -> TARGET_HUD.i("follow") == 1);
+    static { // 3D-панель стоит в мире, место на экране ей не нужно
+        for (String id : new String[]{"x", "y"}) TARGET_HUD.get(id).when(() -> TARGET_HUD.i("style") != 2);
     }
 
     public static final Module INVENTORY = new Module("inventory", "Inventory", true, with(place(1, 70),
@@ -186,7 +186,7 @@ public final class Modules {
 
     /** Skybox: цвет неба и тумана без границ + объёмные элементы прямо в мире (сияние, облака, светлячки, искры). */
     public static final Module SKYBOX = new Module("skybox", "Skybox", false,
-            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Облака", "Светлячки", "Тьма", "Световые волны", "Каустика", "Матрица", "Звёздное поле"),
+            Setting.mode("style", "Стиль", "Свой цвет", "Полярное сияние", "Облака", "Светлячки", "Тьма", "Световые волны", "Каустика", "Матрица", "Звёздное поле", "Interstellar", "BetterSky", "Space"),
             Setting.slider("sspeed", "Скорость анимации, %", 100, 0, 400, 10).when(() -> Modules.SKYBOX.i("style") >= 5),
             Setting.slider("sscale", "Масштаб рисунка, %", 100, 30, 300, 10).when(() -> Modules.SKYBOX.i("style") >= 5),
             Setting.slider("sint", "Яркость неба, %", 100, 20, 250, 10).when(() -> Modules.SKYBOX.i("style") >= 5),
@@ -197,8 +197,9 @@ public final class Modules {
             Setting.slider("density", "Плотность, %", 100, 20, 200, 10).when(() -> Modules.SKYBOX.i("style") >= 2 && Modules.SKYBOX.i("style") <= 4),
             Setting.toggle("anight", "Ночное освещение мира", true).when(() -> dev.overvisuals.visual.SkyShader.dark()),
             Setting.toggle("aclouds", "Обычные облака", false).when(() -> Modules.SKYBOX.i("style") >= 1),
-            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("style") >= 4 || Modules.SKYBOX.i("style") == 1 && Modules.SKYBOX.i("apal") == 3), sat(60),
-            Setting.slider("bright", "Яркость, %", 70, 5, 100, 5),
+            Setting.toggle("own", "Свой цвет неба", false).when(() -> Modules.SKYBOX.i("style") >= 9),
+            Setting.hue("hue", "Цвет неба", 270).when(() -> Modules.SKYBOX.i("style") == 0 || Modules.SKYBOX.i("style") >= 4 && (Modules.SKYBOX.i("style") < 9 || Modules.SKYBOX.on("own")) || Modules.SKYBOX.i("style") == 1 && Modules.SKYBOX.i("apal") == 3), sat(60),
+            Setting.slider("bright", "Яркость, %", 70, 5, 100, 5).when(() -> Modules.SKYBOX.i("style") < 9),
             Setting.slider("horizon", "Оттенок горизонта", 30, -180, 180, 5).when(() -> Modules.SKYBOX.i("style") == 0),
             Setting.toggle("nosun", "Убрать солнце, луну и звёзды", true).when(() -> Modules.SKYBOX.i("style") != 1 && Modules.SKYBOX.i("style") < 5),
             Setting.toggle("fog", "Туман", true),

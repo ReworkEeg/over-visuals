@@ -42,7 +42,6 @@ public final class Config {
                     // v4: HUD непрозрачный по умолчанию - старую прозрачность элементов сбрасываем
                     if (ver < 4 && m.hud && s.id.equals("alpha")) continue;
                     if (s.type == Setting.Type.TEXT) s.text = o.get(s.id).getAsString();
-                    else if (m == Modules.TARGET_HUD && s.id.equals("style") && o.get(s.id).getAsDouble() >= 2) s.set(0); // вид «Голограмма» убран - возвращаем компактный
                     else s.set(o.get(s.id).getAsDouble());
                     if (s.type == Setting.Type.HUE) s.rgb = o.has(s.id + "#rgb") ? o.get(s.id + "#rgb").getAsInt() : s.rgbDef;
                 }

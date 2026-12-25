@@ -11,6 +11,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SkyRendering.class)
 public class SkyRenderingMixin {
+    /** В Энде вместо его обычного неба - шейдерный купол. */
+    @Inject(method = "renderEndSky", at = @At("HEAD"), cancellable = true)
+    private void overvisuals$end(CallbackInfo ci) {
+        if (!dev.overvisuals.visual.SkyShader.active()) return;
+        dev.overvisuals.visual.SkyShader.render();
+        ci.cancel();
+    }
+
     /** Оранжевое зарево рассвета/заката ломало бы выбранный цвет горизонта. */
     @Inject(method = "renderGlowingSky", at = @At("HEAD"), cancellable = true)
     private void overvisuals$noSunrise(MatrixStack matrices, VertexConsumerProvider.Immediate consumers,

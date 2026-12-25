@@ -43,14 +43,12 @@ public final class Hud {
         RECTS.clear();
         if (mc.player == null || mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud()) return;
         if (Modules.WATERMARK.enabled) watermark(ctx, mc);
-        if (Modules.TARGET_HUD.enabled) {
+        if (Modules.TARGET_HUD.enabled && Modules.TARGET_HUD.i("style") != 2) { // вид «3D у цели» рисуется в мире: visual/TargetPlate
             LivingEntity target = Combat.target(mc);
-            if (follow() && target != null && !aim(mc, target)) target = null; // за стеной или за краем экрана - прячемся
             // при открытом чате, меню или редакторе показываем себя, чтобы было удобно настраивать позицию
             if (target == null && (mc.currentScreen instanceof ChatScreen || editing())) target = mc.player;
             // плавное появление и исчезание панели
             if (target != null) lastTarget = target;
-            anchored = follow() && lastTarget != mc.player;
             appear = Math.max(0, Math.min(1, appear + (target != null ? dt / 0.18f : -dt / 0.22f)));
             if (lastTarget != null && appear > 0.01f) targetHud(ctx, mc, lastTarget, dt);
             if (appear <= 0) lastTarget = null;
@@ -239,70 +237,6 @@ public final class Hud {
         swap = Math.min(1, swap + dt * 5);
     }
 
-    // ---------- Target HUD рядом с целью ----------
-    private static boolean anchored, leftSide;
-    /** Цель на экране: центр, половина ширины (с запасом под эффекты) и глубина в блоках. */
-    private static float aimX, aimY, aimHalf, aimZ = 4;
-    /** Где панель была и сколько ей ещё ехать после смены цели или стороны. */
-    private static float spotX, spotY, slideX, slideY;
-    private static LivingEntity spotFor;
-
-    private static boolean follow() { return Modules.TARGET_HUD.i("follow") == 0 && !editing(); }
-
-    /** Находит цель на экране; false - её не видно. */
-    private static boolean aim(MinecraftClient mc, LivingEntity t) {
-        if (!mc.player.canSee(t)) return false;
-        Proj.begin(mc);
-        var feet = t.getLerpedPos(dev.overvisuals.Compat.tickDelta());
-        float[] p = Proj.project(mc, feet.add(0, t.getHeight() * 0.72, 0));
-        if (p == null) return false;
-        float sw = mc.getWindow().getFramebufferWidth(), sh = mc.getWindow().getFramebufferHeight(), z = Math.max(0.6f, p[2]);
-        float half = (t.getWidth() / 2 + 0.35f) * Proj.m11() * sh / 2 / z;
-        if (p[0] < -half * 0.5f || p[0] > sw + half * 0.5f || p[1] < -sh * 0.25f || p[1] > sh * 1.25f) return false;
-        aimX = p[0];
-        aimY = p[1];
-        aimHalf = Math.min(half, sw * 0.3f);
-        aimZ = p[2];
-        return true;
-    }
-
-    /** Масштаб панели: рядом обычный, вдали меньше. */
-    private static float targetScale(MinecraftClient mc, Module m) {
-        return scale(mc, m) * (anchored ? Math.max(0.6f, Math.min(1, 1.16f - aimZ / 28)) : 1);
-    }
-
-    /** Левый верхний угол панели w x h: справа от цели (если не помещается - слева) или на своём месте экрана. */
-    private static float[] spot(MinecraftClient mc, Module m, LivingEntity t, float w, float h, float dt) {
-        float sw = mc.getWindow().getFramebufferWidth(), sh = mc.getWindow().getFramebufferHeight();
-        if (!anchored) {
-            float x = pos(m.f("x"), sw, w), y = pos(m.f("y"), sh, h);
-            RECTS.put(m, new float[]{x, y, w, h});
-            return new float[]{x, y};
-        }
-        float edge = 8 * Math.max(0.75f, sh / 720f);
-        boolean was = leftSide, right = aimX + aimHalf + w <= sw - edge, left = aimX - aimHalf - w >= edge;
-        if (appear < 0.05f) leftSide = !right && left;
-        else if (!leftSide && !right && left) leftSide = true;
-        else if (leftSide && (!left || aimX + aimHalf + w <= sw - edge * 8)) leftSide = false;
-        float x = leftSide ? aimX - aimHalf - w : aimX + aimHalf, y = aimY - h / 2;
-        x = Math.max(edge, Math.min(sw - w - edge, x));
-        y = Math.max(edge, Math.min(sh - h - edge * 8, y));
-        if (appear < 0.05f || spotFor == null) slideX = slideY = 0;
-        else if (spotFor != t || was != leftSide) { // не прыгаем, а переезжаем
-            slideX = spotX - x;
-            slideY = spotY - y;
-        }
-        spotFor = t;
-        float k = (float) Math.exp(-13 * dt);
-        slideX *= k;
-        slideY *= k;
-        spotX = x + slideX;
-        spotY = y + slideY;
-        // модель моба рисуется только по целым точкам интерфейса - ставим на них и панель, чтобы она не дрожала
-        float step = t instanceof AbstractClientPlayerEntity ? 1 : (float) mc.getWindow().getScaleFactor();
-        return new float[]{Math.round(spotX / step) * step, Math.round(spotY / step) * step};
-    }
-
     private static void targetHud(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
         if (Modules.TARGET_HUD.i("style") == 0) {
             compactHud(ctx, mc, t, dt);
@@ -314,13 +248,14 @@ public final class Hud {
     /** Компактный вид: голова, имя, сердце с HP, полоска здоровья; над панелью - предмет в руке и броня. */
     private static void compactHud(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
         Module m = Modules.TARGET_HUD;
-        float s = targetScale(mc, m);
+        float s = scale(mc, m);
         Fonts.Atlas f = Fonts.get(Math.round(14 * s)), small = Fonts.get(Math.round(12 * s));
         String name = t.getName().getString();
         float w = smoothW(Math.max(170 * s, 66 * s + f.width(name) + 14 * s), dt), h = 50 * s, slot = 22 * s, gap = 4 * s;
-        float[] at = spot(mc, m, t, w, h + slot + gap, dt);
-        float x = at[0], y = at[1] + slot + gap;
+        float x = pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
+        float y = pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h + slot + gap) + slot + gap;
         float a = m.f("alpha") / 100f;
+        RECTS.put(m, new float[]{x, y - slot - gap, w, h + slot + gap});
         float hp = Math.max(0, t.getHealth()), max = Math.max(1, t.getMaxHealth());
         switchTo(t, hp, max, dt);
         shownHealth += (hp - shownHealth) * Math.min(1, dt * 12);
@@ -413,14 +348,16 @@ public final class Hud {
 
     private static void targetRing(DrawContext ctx, MinecraftClient mc, LivingEntity t, float dt) {
         Module m = Modules.TARGET_HUD;
-        float s = targetScale(mc, m);
+        float s = scale(mc, m);
         Fonts.Atlas f = Fonts.get(Math.round(14 * s));
         boolean player = t instanceof PlayerEntity;
         String name = t.getName().getString();
         float w = smoothW(Math.max(260 * s, 160 * s + f.width(name)), dt);
         float h = (player ? 80 : 58) * s;
-        float[] at = spot(mc, m, t, w, h, dt);
-        float x = at[0], y = at[1], a = m.f("alpha") / 100f;
+        float x = pos(m.f("x"), mc.getWindow().getFramebufferWidth(), w);
+        float y = pos(m.f("y"), mc.getWindow().getFramebufferHeight(), h);
+        float a = m.f("alpha") / 100f;
+        RECTS.put(m, new float[]{x, y, w, h});
 
         float hp = Math.max(0, t.getHealth());
         float max = Math.max(1, t.getMaxHealth());

@@ -19,8 +19,28 @@ public final class Sky {
     /** Цвет тумана у горизонта для шейдерного купола (совпадает с туманом мира - нет шва). */
     public static int shaderFog() { return dome(true, 1f); }
 
+    /** Главный цвет готовых небес (Interstellar - диск, BetterSky - небо, Space - дымка): родной или свой. */
+    static int tint(int style) {
+        if (Modules.SKYBOX.on("own")) {
+            int c = Modules.SKYBOX.color();
+            return style == 10 ? scale(c, 0.63f, 0.63f, 0.63f) : style == 11 ? scale(c, 0.85f, 0.85f, 0.85f) : c;
+        }
+        return style == 9 ? 0xFFFF8F2E : style == 10 ? 0xFF546FA1 : 0xFF8C30D9;
+    }
+
+    private static int scale(int c, float r, float g, float b) {
+        return 0xFF000000 | Math.min(255, Math.round(((c >> 16) & 255) * r)) << 16 | Math.min(255, Math.round(((c >> 8) & 255) * g)) << 8
+                | Math.min(255, Math.round((c & 255) * b));
+    }
+
     private static int dome(boolean horizon, float brightness) {
         Module m = Modules.SKYBOX;
+        int style = m.i("style");
+        if (style >= 9) { // горизонт готовых небес: тот же цвет, в который уходит рисунок купола
+            float k = brightness * m.f("sint") / 100f * (horizon ? 1f : 0.6f);
+            return style == 9 ? scale(0xFF1B1D26, k, k, k) : style == 10 ? scale(tint(style), k * 1.06f, k * 1.06f, k * 1.06f)
+                    : scale(tint(style), k * 0.49f, k * 0.46f, k * 0.50f);
+        }
         int c = m.color();
         float[] hsb = java.awt.Color.RGBtoHSB((c >> 16) & 255, (c >> 8) & 255, c & 255, null);
         float v = Math.min(1f, (horizon ? 0.17f : 0.09f) * brightness * (0.5f + m.f("bright") / 100f) * Math.max(0.4f, m.f("sint") / 100f));

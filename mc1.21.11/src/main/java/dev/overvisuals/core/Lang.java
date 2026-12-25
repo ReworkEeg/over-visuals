@@ -86,9 +86,11 @@ public final class Lang {
         p("Инструменты", "Tools");
         p("Кристаллы 2.0", "Crystals 2.0");
         p("Превью", "Preview");
-        p("Положение", "Position");
-        p("У цели", "Near the target");
-        p("На экране", "On screen");
+        p("Свой цвет неба", "Custom sky color");
+        p("3D у цели", "3D near target");
+        p("Сторона", "Side");
+        p("Слева от цели", "Left of target");
+        p("Справа от цели", "Right of target");
         p("На месте", "Arrived");
         p("Сбросить", "Reset");
         p("Ходьба, бег, прыжки", "Walking, running, jumping");

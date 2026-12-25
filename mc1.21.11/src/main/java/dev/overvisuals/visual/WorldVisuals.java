@@ -193,6 +193,7 @@ public final class WorldVisuals {
 
         if (Modules.TARGET_ESP.enabled) espSmooth(mc, delta, dt);
         else espTarget = null;
+        TargetPlate.tick(mc, delta, dt);
         if (Modules.SKYBOX.enabled) SkyWorld.render(mc, dt);
         overlay(mc, dt);
         ambient(dt);
@@ -234,6 +235,7 @@ public final class WorldVisuals {
         MatrixStack matrices = new MatrixStack();
         GlowAura.body(dev.overvisuals.Compat.tickDelta()); // тело под эффектами, а не поверх них
         Mesh.flush(matrices, imm);
+        TargetPlate.pictures(matrices, imm);
         WorldText.flush(matrices, imm);
         imm.draw();
         Mesh.drawGlow();
