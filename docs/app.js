@@ -53,7 +53,8 @@ async function pbkdf2(password, saltHex, iter) {
   return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unhex(saltHex), iterations: iter }, key, 256));
 }
 async function accounts() {
-  const r = await fetch("accounts.json?t=" + Date.now(), { cache: "no-store" });
+  // всегда из основного репозитория: туда пишет бот регистрации, даже если сайт открыт по другому адресу
+  const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/accounts.json?t=${Date.now()}`, { cache: "no-store" });
   if (!r.ok) throw new Error("не удалось загрузить список аккаунтов");
   return (await r.json()).users || [];
 }
