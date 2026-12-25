@@ -1,0 +1,4 @@
+plugins { id 'java'; id 'org.teavm' version '0.12.3' }
+repositories { mavenCentral() }
+dependencies { implementation teavm.libs.jso; implementation teavm.libs.jsoApis }
+teavm { js { mainClass = 'web.Main'; targetFileName = 'esp.js'; obfuscated = true; optimization = org.teavm.gradle.api.OptimizationLevel.AGGRESSIVE; moduleType = org.teavm.gradle.api.JSModuleType.ES2015 } }
