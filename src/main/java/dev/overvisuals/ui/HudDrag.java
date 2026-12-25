@@ -53,6 +53,8 @@ public final class HudDrag {
             m.get("x").value = r[0] / MinecraftClient.getInstance().getWindow().getFramebufferWidth() * 100;
             m.get("y").value = r[1] / MinecraftClient.getInstance().getWindow().getFramebufferHeight() * 100;
         }
+        // Target HUD, который ходит за целью, перетащили - значит, он нужен на этом месте экрана
+        if (m == Modules.TARGET_HUD) m.get("follow").value = 1;
         dragging = m;
         offX = mx - r[0];
         offY = my - r[1];

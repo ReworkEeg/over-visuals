@@ -40,8 +40,13 @@ public final class Modules {
             Setting.text("source", "Источник музыки", "").hide()));
 
     public static final Module TARGET_HUD = new Module("targethud", "Target HUD", true, with(place(62, 58),
+            Setting.mode("follow", "Положение", "У цели", "На экране"),
             Setting.mode("style", "Вид", "Компакт", "Кольцо"),
             Setting.toggle("glass", "Жидкое стекло", true)));
+
+    static { // место на экране нужно, только когда панель не ходит за целью
+        for (String id : new String[]{"x", "y"}) TARGET_HUD.get(id).when(() -> TARGET_HUD.i("follow") == 1);
+    }
 
     public static final Module INVENTORY = new Module("inventory", "Inventory", true, with(place(1, 70),
             Setting.toggle("title", "Заголовок", true)));
