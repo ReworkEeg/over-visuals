@@ -81,6 +81,13 @@ public final class Mesh {
         up = new Vec3d(-Math.sin(y) * Math.sin(p), Math.cos(p), Math.cos(y) * Math.sin(p));
     }
 
+    /** Вернуть камеру: {место, вправо, вверх}. */
+    static void restore(Vec3d[] c) {
+        camera = c[0];
+        right = c[1];
+        up = c[2];
+    }
+
     public static Vec3d right() { return right; }
     public static Vec3d up() { return up; }
     public static Vec3d camera() { return camera; }
@@ -519,6 +526,12 @@ public final class Mesh {
         net.minecraft.client.render.BuiltBuffer built = b == null ? null : b.endNullable();
         if (built != null) glowLayer.draw(built);
         drawSoft();
+    }
+
+    /** Всё свечение - в слой, который всегда рисует прямо на экран (в интерфейсе при графике «Потрясающая»). */
+    static void glowToSoft() {
+        SOFT.addAll(GLOW);
+        GLOW.clear();
     }
 
     public static void flush(MatrixStack matrices, VertexConsumerProvider consumers) {

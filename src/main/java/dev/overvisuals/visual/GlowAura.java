@@ -301,6 +301,25 @@ public final class GlowAura {
         composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
     }
 
+    /** «Аура» вокруг фигуры в интерфейсе: draw рисует её силуэт. */
+    static void preview(Runnable draw, int color, float size) {
+        if (broken || capturing) return;
+        try {
+            capturing = true;
+            begin();
+            draw.run();
+        } catch (Throwable e) {
+            broken = true;
+            System.err.println("[Over Visuals] Аура выключена: " + e);
+        } finally {
+            capturing = false;
+            end();
+        }
+        Module g = Modules.GLOW_AURA;
+        smokeSpeed = g.f("smokespeed") / 100f;
+        composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
+    }
+
     /** Рисует существ в маску: цвет и глубина. */
     private static boolean capture(java.util.Collection<? extends net.minecraft.entity.Entity> who, float delta) {
         if (broken || capturing) return false;

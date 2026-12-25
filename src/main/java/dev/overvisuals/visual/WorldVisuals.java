@@ -280,14 +280,17 @@ public final class WorldVisuals {
             espW = gw;
         }
         espScale = 1 - (1 - espShow) * (1 - espShow);
-        targetEsp(espTarget, espPos, delta);
+        LivingEntity who = espTarget;
+        if (Modules.TARGET_ESP.i("mode") == 9) GlowAura.target(who, delta, Modules.TARGET_ESP.color(), Modules.TARGET_ESP.f("size") * espScale);
+        else targetEsp(() -> ModelCapture.capture(who, delta), espPos, espH, espW, espScale, clock, who.isOnGround());
     }
 
-    private static void targetEsp(LivingEntity t, Vec3d base, float delta) {
+    /** Все режимы Target ESP, кроме «Ауры» (она рисуется шейдером): base - ступни цели, body - её модель, если режиму она нужна. */
+    static void targetEsp(java.util.function.Supplier<List<ModelCapture.Part>> body, Vec3d base, double h, double w, float scale, float clock, boolean ground) {
         Module m = Modules.TARGET_ESP;
         int color = m.color();
-        float time = clock * m.f("speed"), size = m.f("size") * espScale;
-        double h = espH, r = Math.max(0.45, espW) * 1.15 * m.f("dist") / 100f;
+        float time = clock * m.f("speed"), size = m.f("size") * scale;
+        double r = Math.max(0.45, w) * 1.15 * m.f("dist") / 100f;
         switch (m.i("mode")) {
             case 0 -> { // вертикальные кристаллы
                 for (int i = 0; i < 8; i++) {
@@ -297,22 +300,21 @@ public final class WorldVisuals {
                     crystal(c, time * 1.5 + i, 0.2 * size, 0.065 * size, color);
                 }
             }
-            case 1 -> EspModes.ghosts(base, h, espW, r, time, size, color); // призраки: потоки светящихся частиц
-            case 2 -> scan(base, ModelCapture.capture(t, delta), time, size, color); // по самой модели
-            case 4 -> EspModes.glow(base, ModelCapture.capture(t, delta), time, size, color);
+            case 1 -> EspModes.ghosts(base, h, w, r, time, size, color); // призраки: потоки светящихся частиц
+            case 2 -> scan(base, body.get(), time, size, color); // по самой модели
+            case 4 -> EspModes.glow(base, body.get(), time, size, color);
             case 5 -> EspModes.cards(base, h, r, time, size, color);
             case 6 -> EspModes.atom(base, h, r, time, size, color);
             case 7 -> EspModes.hearts(base, h, r, time, size, color);
-            case 8 -> EspModes.square(base, h, espW, time, size, color);
-            case 9 -> GlowAura.target(t, delta, color, size);
+            case 8 -> EspModes.square(base, h, w, time, size, color);
             case 10 -> EspModes.lightning(base, h, r, time, size, color);
             case 11 -> { // Кристаллы 2.0: светятся сами и освещают цель, ауры на теле нет
                 Mesh.soft = true;
-                EspModes.crystals2(base, h, r, time, size, color, ModelCapture.capture(t, delta), t.isOnGround());
+                EspModes.crystals2(base, h, r, time, size, color, body.get(), ground);
                 Mesh.soft = false;
             }
             case 12 -> Dove.flock(base, h, r, time, size, color); // птицы
-            case 13 -> EspModes.frame(base, h, espW, clock * m.f("speed"), size, color); // рамка на груди
+            case 13 -> EspModes.frame(base, h, w, clock * m.f("speed"), size, color); // рамка на груди
             case 14 -> EspModes.crosses(base, h, r, time, size, color, m.i("cross"));
             default -> { // круг вверх-вниз со следом (режим 3)
                 double wave = (Math.sin(time * 2.4) + 1) / 2;

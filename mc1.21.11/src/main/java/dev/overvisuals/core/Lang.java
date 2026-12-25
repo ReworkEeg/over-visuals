@@ -85,6 +85,7 @@ public final class Lang {
         p("Разделы", "Sections");
         p("Инструменты", "Tools");
         p("Кристаллы 2.0", "Crystals 2.0");
+        p("Превью", "Preview");
         p("На месте", "Arrived");
         p("Сбросить", "Reset");
         p("Ходьба, бег, прыжки", "Walking, running, jumping");

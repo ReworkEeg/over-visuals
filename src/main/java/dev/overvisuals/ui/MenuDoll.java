@@ -90,6 +90,18 @@ public final class MenuDoll {
         };
     }
 
+    /** Тот же персонаж без косметики (превью Target ESP); матрица - оси сущности: ступни в нуле, Y вверх. */
+    public static void plain(MatrixStack ms, VertexConsumerProvider vcp) {
+        ms.push();
+        toModel(ms);
+        ModelPart[] parts = rest(model());
+        var vc = vcp.getBuffer(skinLayer());
+        for (ModelPart q : parts) q.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+        ms.pop();
+    }
+
+    public static net.minecraft.client.render.RenderLayer skinLayer() { return RenderLayer.getEntityTranslucent(Compat.ownSkin()); }
+
     /** Рисует 3D поверх уже нарисованного интерфейса; координаты - пиксели окна. */
     static void show(DrawContext ctx, BiConsumer<MatrixStack, VertexConsumerProvider> draw) {
         MatrixStack ms = ctx.getMatrices();
@@ -101,6 +113,14 @@ public final class MenuDoll {
         ctx.draw(vcp -> draw.accept(Cos.copy(ms), vcp));
         net.minecraft.client.render.DiffuseLighting.enableGuiDepthLighting();
         ms.pop();
+    }
+
+    /** То же, но не выходя за прямоугольник (пиксели окна). */
+    static void show(DrawContext ctx, float x, float y, float w, float h, BiConsumer<MatrixStack, VertexConsumerProvider> draw) {
+        double k = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        ctx.enableScissor((int) (x / k), (int) (y / k), (int) Math.ceil((x + w) / k), (int) Math.ceil((y + h) / k));
+        show(ctx, draw);
+        ctx.disableScissor();
     }
 
     /** Часть тела под точкой: dx, dy - доли роста от ступней (dx вправо по экрану, dy вверх); -1 - мимо. */

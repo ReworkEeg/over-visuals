@@ -90,10 +90,31 @@ public final class MenuDoll {
         };
     }
 
+    /** Тот же персонаж без косметики (превью Target ESP); матрица - оси сущности: ступни в нуле, Y вверх. */
+    public static void plain(MatrixStack ms, VertexConsumerProvider vcp) {
+        ms.push();
+        toModel(ms);
+        ModelPart[] parts = rest(model());
+        var vc = vcp.getBuffer(skinLayer());
+        for (ModelPart q : parts) q.render(ms, vc, 0xF000F0, OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);
+        ms.pop();
+    }
+
+    public static net.minecraft.client.render.RenderLayer skinLayer() { return RenderLayers.entityTranslucent(Compat.ownSkin()); }
+
     /** Рисует 3D поверх уже нарисованного интерфейса; координаты - пиксели окна. */
     static void show(DrawContext ctx, BiConsumer<MatrixStack, VertexConsumerProvider> draw) {
         ctx.state.addSpecialElement(new dev.overvisuals.compat.CosPreview.State(java.util.List.of(), draw,
                 ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight()));
+    }
+
+    /** То же, но не выходя за прямоугольник (пиксели окна). */
+    static void show(DrawContext ctx, float x, float y, float w, float h, BiConsumer<MatrixStack, VertexConsumerProvider> draw) {
+        double k = MinecraftClient.getInstance().getWindow().getScaleFactor();
+        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight(), x0 = (int) (x / k), y0 = (int) (y / k);
+        var area = new net.minecraft.client.gui.ScreenRect(x0, y0, (int) Math.ceil((x + w) / k) - x0, (int) Math.ceil((y + h) / k) - y0);
+        ctx.state.addSpecialElement(new dev.overvisuals.compat.CosPreview.State(java.util.List.of(), draw, 0, 0, sw, sh, 1f, area,
+                net.minecraft.client.gui.render.state.special.SpecialGuiElementRenderState.createBounds(0, 0, sw, sh, area)));
     }
 
     /** Часть тела под точкой: dx, dy - доли роста от ступней (dx вправо по экрану, dy вверх); -1 - мимо. */

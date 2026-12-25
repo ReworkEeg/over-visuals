@@ -85,6 +85,13 @@ public final class Mesh {
         up = new Vec3d(-Math.sin(y) * Math.sin(p), Math.cos(p), Math.cos(y) * Math.sin(p));
     }
 
+    /** Вернуть камеру: {место, вправо, вверх}. */
+    static void restore(Vec3d[] c) {
+        camera = c[0];
+        right = c[1];
+        up = c[2];
+    }
+
     public static Vec3d right() { return right; }
     public static Vec3d up() { return up; }
     public static Vec3d camera() { return camera; }

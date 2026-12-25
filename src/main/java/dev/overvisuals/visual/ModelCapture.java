@@ -138,6 +138,14 @@ public final class ModelCapture {
         return out;
     }
 
+    /** Модель, которую рисует draw одним слоем, в том же виде, что и {@link #capture}. */
+    public static List<Part> parts(RenderLayer layer, java.util.function.Consumer<VertexConsumerProvider> draw) {
+        Collector c = new Collector();
+        draw.accept(any -> c);
+        c.finish();
+        return List.of(new Part(layer, c.quads));
+    }
+
     public static int plainOverlay() { return OverlayTexture.DEFAULT_UV; }
 
     public static int whiteOverlay() {

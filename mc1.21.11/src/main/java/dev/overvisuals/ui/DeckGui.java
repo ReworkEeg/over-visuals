@@ -56,6 +56,10 @@ public class DeckGui extends Screen {
     private Module bindModule;
     private Setting binding, typing, dragging;
     private float dragX, dragW, dragY, dragH;
+    /** Превью Target ESP: насколько выехала панель, поворот персонажа, масштаб. */
+    private float pv, pvYaw = 0.4f, pvBlock, pvLast;
+    private boolean pvTurn;
+    private static final float PW = 186, PH = 280, PGAP = 10;
     /** Что тянут: 0 - ползунок, 1 - квадрат насыщенность/яркость, 2 - полоса оттенка. */
     private int dragKind;
     private Module dragModule, hexModule;
@@ -209,12 +213,61 @@ public class DeckGui extends Screen {
         MinecraftClient mc = MinecraftClient.getInstance();
         float fw = mc.getWindow().getFramebufferWidth(), fh = mc.getWindow().getFramebufferHeight();
         u = Math.max(0.8f, fh / 560f) * Modules.MENU.f("menuScale") / 100f;
-        if ((W + 30) * u > fw) u = fw / (W + 30);
+        float full = W + (PW + PGAP) * ease(pv); // с превью окно сдвигается влево, чтобы поместились оба
+        if ((full + 16) * u > fw) u = fw / (full + 16);
         if ((H + 30) * u > fh) u = fh / (H + 30);
         sw = fw / u;
         sh = fh / u;
-        wx = (sw - W) / 2f;
+        wx = (sw - full) / 2f;
         wy = (sh - H) / 2f;
+    }
+
+    // ---------- превью Target ESP ----------
+    /** Открыты настройки Target ESP и в них включено превью. */
+    private boolean previewOn() {
+        Module m = Modules.TARGET_ESP;
+        return view == 0 && m.on("preview") && expanded(m) && shownModules().contains(m);
+    }
+
+    private float previewY() { return wy + (H - PH) / 2f; }
+
+    private boolean overPreview() { return pv > 0.5f && hit(wx + W + PGAP, previewY(), PW, PH); }
+
+    /** a - появление панели 0..1. */
+    private void preview(DrawContext c, float a) {
+        float x = wx + W + PGAP, y = previewY();
+        if (pvTurn) {
+            pvYaw += (mx - pvLast) * 0.02f;
+            pvLast = mx;
+        }
+        float block = Math.min(94, (PW / 2f - 4) / dev.overvisuals.visual.EspPreview.reach());
+        block = Math.max(30, block);
+        pvBlock = pvBlock <= 0 ? block : pvBlock + (block - pvBlock) * (1 - (float) Math.exp(-10 * dt));
+        float cx = x + PW / 2f, feet = y + 26 + (PH - 34) / 2f + pvBlock * 0.96f;
+        Draw.begin(c);
+        float base = Draw.fade;
+        Draw.fade = base * a;
+        for (int i = 3; i >= 1; i--) rect(x - i * 4, y - i * 4 + 5, PW + i * 8, PH + i * 8, 8 + i * 4, Draw.alpha(0xFF000000, 0.05f));
+        if (Theme.glass()) { LiquidGlass.plasma = true; Theme.window(ctx, x * u, y * u, PW * u, PH * u, 14 * u, u); LiquidGlass.plasma = false; }
+        else {
+            grad(x, y, PW, PH, 9, BG_TOP, BG_BOT);
+            grad(x, y, PW, PH * 0.45f, 9, Draw.alpha(acc(), 0.05f), Draw.alpha(acc(), 0f));
+            outline(x, y, PW, PH, 9, 0.6f, Draw.alpha(acc(), 0.16f));
+        }
+        Setting mode = Modules.TARGET_ESP.get("mode");
+        String name = mode.modes[Math.max(0, Math.min(mode.modes.length - 1, mode.i()))];
+        text(9.5f, name, cx - fW(9.5f, name) / 2f, y + 11, TXT);
+        for (int i = 0; i < 5; i++) { // мягкая тень под ногами
+            float q = (1 - i / 6f) * pvBlock * a;
+            rect(cx - q * 0.42f, feet - q * 0.1f, q * 0.84f, q * 0.2f, q * 0.1f, 0x1C000000);
+        }
+        Draw.fade = base;
+        Draw.end(c);
+        float px = cx * u, py = feet * u, b = pvBlock * u * a, yaw = pvYaw, step = dt;
+        java.util.function.BiConsumer<net.minecraft.client.util.math.MatrixStack, net.minecraft.client.render.VertexConsumerProvider> draw =
+                (ms, vcp) -> dev.overvisuals.visual.EspPreview.draw(ms, vcp, px, py, b, yaw, step);
+        if (Modules.TARGET_ESP.i("mode") == 9) MenuDoll.show(c, draw); // шейдеру ауры обрезка мешает, а за панель он не выходит
+        else MenuDoll.show(c, (x + 2) * u, (y + 26) * u, (PW - 4) * u, (PH - 30) * u, draw);
     }
 
     private void mouse(double mouseX, double mouseY) {
@@ -325,6 +378,10 @@ public class DeckGui extends Screen {
         float k = ease(shown);
         if (MinecraftClient.getInstance().world == null) MainMenu.sky(c, width, height);
         c.fill(0, 0, width, height, (int) (0x78 * k) << 24);
+        // вместе с самим меню превью появляется сразу, а по кнопке - выезжает
+        if (shown < 0.999f && !closing) pv = previewOn() ? 1 : 0;
+        else if (!closing) pv = Math.max(0, Math.min(1, pv + (previewOn() ? dt : -dt) / 0.3f));
+        if (pv <= 0) pvTurn = false;
         mouse(mouseX, mouseY);
         ctx = c;
         hits.clear();
@@ -366,6 +423,8 @@ public class DeckGui extends Screen {
         }
         Draw.end(c);
         LiquidGlass.off = false;
+        float pa = ease(pv) * (fxOn ? Math.max(0, 1 - (1 - shown) * 3) : k);
+        if (pa > 0.02f) preview(c, pa);
     }
 
     /** Кнопки, уехавшие за край списка, не должны перехватывать клики (шапка, поиск, вкладки). */
@@ -1075,7 +1134,10 @@ public class DeckGui extends Screen {
         Object[] h = hitAt();
         if (h == null || !"search".equals(h[0])) searchFocus = false;
         if (h == null) {
-            if (!hit(wx, wy, W, H)) close();
+            if (overPreview()) {
+                pvTurn = true;
+                pvLast = mx;
+            } else if (!hit(wx, wy, W, H)) close();
             return true;
         }
         switch ((String) h[0]) {
@@ -1250,6 +1312,7 @@ public class DeckGui extends Screen {
     private void onRelease() {
         if (dragging != null) Config.save();
         dragging = null;
+        pvTurn = false;
     }
 
     private boolean onScroll(double mouseX, double mouseY, double v) {

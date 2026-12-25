@@ -123,6 +123,7 @@ public final class Modules {
 
     public static final Module TARGET_ESP = new Module("targetesp", "Target ESP", false,
             Setting.mode("mode", "Режим", "Кристаллы", "Призраки", "Scan", "Круг", "Свечение", "Карты", "Атом", "Сердца", "Квадрат", "Аура", "Молнии", "Кристаллы 2.0", "Птицы", "Рамка", "Кресты"),
+            Setting.toggle("preview", "Превью", false),
             Setting.mode("cross", "Форма крестов", "Обычные", "Готические", "Плюсы").when(() -> Modules.TARGET_ESP.i("mode") == 14),
             Setting.hue("hue", "Цвет", 200), sat(100),
             Setting.slider("speed", "Скорость", 1, 0.2, 3, 0.1),

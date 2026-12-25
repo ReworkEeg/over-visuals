@@ -177,7 +177,7 @@ public final class GlowAura {
             float aspect = mc.getWindow().getFramebufferWidth() / (float) Math.max(1, mc.getWindow().getFramebufferHeight());
             GpuBuffer u = ubo(5, ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f, 1f, strength, smoke, time, aspect);
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
-            try (RenderPass pass = enc.createRenderPass(() -> "Over Visuals glow composite", mc.getFramebuffer().getColorAttachmentView(), OptionalInt.empty())) {
+            try (RenderPass pass = enc.createRenderPass(() -> "Over Visuals glow composite", out != null ? out : mc.getFramebuffer().getColorAttachmentView(), OptionalInt.empty())) {
                 pass.setPipeline(COMPOSITE);
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setUniform("OvGlow", u);
@@ -319,6 +319,35 @@ public final class GlowAura {
         smokeSpeed = g.f("smokespeed") / 100f;
         composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
     }
+
+    /** «Аура» вокруг фигуры в интерфейсе: draw рисует её силуэт; итог ложится туда, куда сейчас рисует интерфейс. */
+    static void preview(Runnable draw, int color, float size) {
+        if (broken || capturing) return;
+        GpuTextureView outColor = RenderSystem.outputColorTextureOverride, outDepth = RenderSystem.outputDepthTextureOverride;
+        try {
+            capturing = true;
+            begin();
+            draw.run();
+        } catch (Throwable e) {
+            broken = true;
+            System.err.println("[Over Visuals] Аура выключена: " + e);
+        } finally {
+            capturing = false;
+            RenderSystem.outputColorTextureOverride = outColor;
+            RenderSystem.outputDepthTextureOverride = outDepth;
+        }
+        Module g = Modules.GLOW_AURA;
+        smokeSpeed = g.f("smokespeed") / 100f;
+        out = outColor;
+        try {
+            composite(color, 26f * size, 1f, g.on("smoke") ? g.f("smokeamt") / 100f : 0f);
+        } finally {
+            out = null;
+        }
+    }
+
+    /** Куда накладывать ауру; null - обычный экран. */
+    private static GpuTextureView out;
 
     /** Рисует существ в маску: цвет и глубина. */
     private static boolean capture(java.util.Collection<? extends net.minecraft.entity.Entity> who, float delta) {

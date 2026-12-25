@@ -230,6 +230,7 @@ public final class EspModes {
      * а в виде от третьего лица не ложится на спину самого игрока.
      */
     private static boolean inView(Vec3d base, double h, Vec3d mark) {
+        if (EspPreview.drawing) return true;
         var mc = net.minecraft.client.MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null) return false;
         Vec3d cam = Mesh.camera();
