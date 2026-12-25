@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "users": []
+  "users": [
+    {
+      "uid": 1,
+      "login": "kyiv_nebo",
+      "salt": "b0e564d0e80b5dcdaf4aef69cfbb55db",
+      "hash": "167d4a8dadab3b21f32668c37eb4a8be3d626955e41c3d60ca018eba7bfaff12",
+      "iter": 120000,
+      "created": "2026-12-25T10:43:47Z"
+    }
+  ]
 }
